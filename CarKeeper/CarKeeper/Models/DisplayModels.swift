@@ -61,7 +61,9 @@ struct ComfortModel {
     var acText: String
     var acCls: String
     var seatD: String
+    var seatDCls: String
     var seatP: String
+    var seatPCls: String
     var pmIn: String
     var pmOut: String
     var cabinTemp: String
@@ -252,6 +254,12 @@ struct ChargeDetail {
     var end: String = "--"
     var powerLine: String = "--"
     var heating: String = "--"
+    /// Round 8 addition (information-completeness audit): whether a
+    /// scheduled *battery pre-heat* is armed - distinct from `heating`
+    /// (current heating state right now) and `reservation` (reservation to
+    /// *charge*). Real backend field (`reservationBatteryHeatingStatus`)
+    /// that was never modeled or shown anywhere before this pass.
+    var heatReservation: String = "--"
     var reservation: String = "--"
     var reserveTime: String = "--"
     var timeToFull: String? = nil

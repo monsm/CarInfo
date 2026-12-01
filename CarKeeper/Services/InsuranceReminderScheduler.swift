@@ -52,8 +52,15 @@ class InsuranceReminderScheduler {
                                 endDate: Date) async {
         let calendar = Calendar.current
         guard let fireDay = calendar.date(byAdding: .day, value: -daysBefore, to: endDate) else { return }
+        // Round 7 arbitration: `fireDay` kept endDate's original hour/
+        // minute (e.g. whatever time the backend stamped the insurance
+        // end date with), so when that time was later than "today 9am"
+        // the reminder fired at that original, often odd, hour - e.g.
+        // 03:00 - instead of the intended fixed 9am slot. Normalize the
+        // day's time to 9am before comparing against "today 9am".
+        let fireDayAt9 = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: fireDay) ?? fireDay
         let today9 = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Date())
-        let fireAt = max(fireDay, today9 ?? fireDay)
+        let fireAt = max(fireDayAt9, today9 ?? fireDayAt9)
         guard fireAt > Date() else { return }
 
         let content = UNMutableNotificationContent()

@@ -19,23 +19,14 @@ struct ControlView: View {
         ("RemoteSearchCar", "远程寻车", "location", nil),
         ("UpCarCondition", "刷新车况", "arrow.clockwise", "让车端立刻上报一次状态")
     ]
-    private struct PresetScene {
-        let key: String
-        let name: String
-        let symbol: String
-        let commands: [String]
-        let temp: Int?
-        let note: String
-    }
-
-    private let presetScenes: [PresetScene] = [
-        PresetScene(key: "winterPreheat", name: "冬天预热", symbol: "snowflake",
+    private let presetScenes: [ControlScenesCard.ScenePreset] = [
+        ControlScenesCard.ScenePreset(key: "winterPreheat", name: "冬天预热", symbol: "snowflake",
                     commands: ["OpenAir"], temp: 26,
                     note: "开启空调 26℃"),
-        PresetScene(key: "summerCool", name: "夏天降温", symbol: "sun.max.fill",
+        ControlScenesCard.ScenePreset(key: "summerCool", name: "夏天降温", symbol: "sun.max.fill",
                     commands: ["OpenAir"], temp: 18,
                     note: "开启空调 18℃"),
-        PresetScene(key: "lockAll", name: "一键锁车", symbol: "lock.fill",
+        ControlScenesCard.ScenePreset(key: "lockAll", name: "一键锁车", symbol: "lock.fill",
                     commands: ["LockDoor"], temp: nil,
                     note: "发一条「锁车」")
     ]
@@ -46,11 +37,6 @@ struct ControlView: View {
     private var lastResult: ControlRun? { commands.lastResult }
     private var showResult: Bool { commands.showResult }
 
-    @State private var historyFilter = "all"
-    @State var expandedRuns: Set<UUID> = []
-    @State var historyFull = false
-    @Environment(\.cardViewport) var cardViewport
-
     @State private var showMoreCommands = true
     @State private var request: ControlRequest?
     @State private var doorPart: CarPart?
@@ -58,79 +44,67 @@ struct ControlView: View {
     private var bodyDetail: BodyState? {
         BodyState(control: ciVal(store.caches, "control"))
     }
-    private func bodyDetailCard(_ bd: BodyState) -> some View {
-        DSExpandGroup(title: "车身状态", trailing: bd.summary, trailingCls: bd.cls) {
-            if !bd.doorRows.isEmpty {
-                DSGroupRow(showsSeparator: true) { sectionLabel("车门") }
-                ForEach(Array(bd.doorRows.enumerated()), id: \.offset) { idx, r in
-                    DSGroupRow(showsSeparator: idx < bd.doorRows.count - 1) {
-                        DSKeyValueRow(key: r.label, value: r.value, valueCls: r.cls)
-                    }
-                }
-            }
-            if !bd.windowRows.isEmpty {
-                DSGroupRow(showsSeparator: true) { sectionLabel("车窗") }
-                ForEach(Array(bd.windowRows.enumerated()), id: \.offset) { idx, r in
-                    DSGroupRow(showsSeparator: idx < bd.windowRows.count - 1) {
-                        DSKeyValueRow(key: r.label, value: r.value, valueCls: r.cls)
-                    }
-                }
-            }
-            if !bd.extraRows.isEmpty {
-                DSGroupRow(showsSeparator: true) { sectionLabel("舱盖/天窗") }
-                ForEach(Array(bd.extraRows.enumerated()), id: \.offset) { idx, r in
-                    DSGroupRow(showsSeparator: idx < bd.extraRows.count - 1) {
-                        DSKeyValueRow(key: r.label, value: r.value, valueCls: r.cls)
-                    }
-                }
-            }
-            if !bd.lampRows.isEmpty {
-                DSGroupRow(showsSeparator: false) {
-                    VStack(alignment: .leading, spacing: TokensSpacing.sm) {
-                        sectionLabel("灯光")
-                        let lit = bd.lampRows.filter { $0.value == "亮" }
-                        if !lit.isEmpty {
-                            Text(lit.map { $0.label }.joined(separator: " · "))
-                                .font(TokensTypo.footnote)
-                                .foregroundStyle(TokensPalette.warning)
-                        } else {
-                            Text("全部关闭")
-                                .font(TokensTypo.footnote)
-                                .foregroundStyle(TokensPalette.secondary)
-                        }
-                    }
-                    .padding(.vertical, TokensSpacing.sm)
-                }
-            }
-        }
-    }
-    private func sectionLabel(_ t: String) -> some View {
-        DSSectionHeader(title: t)
-    }
     @MainActor
     private var cards: [StackCard] {
         var out = HomeMode.control.headCards
+        let carSel = VM.carSel(store.vehicle.cars, store.vehicle.carId)
         out.append(StackCard(id: "body", title: "车身",
                              at: store.cacheTime("control"),
                              content: AnyView(
-            VStack(alignment: .leading, spacing: TokensSpacing.md) {
-                controlHeader
-                if let bd = bodyDetail { bodyDetailCard(bd) }
-            })))
+            ControlVehicleHeaderCard(
+                bodyDetail: bodyDetail,
+                carOptions: carSel.options,
+                carIndex: carSel.index,
+                carCount: carSel.count,
+                onSelectCar: { store.selectCar($0) },
+                onTapPart: { onCarPartTap($0) }
+            ))))
+        // Round 8 redesign (information-completeness fix): `VM.comfortStatus`
+        // has computed AC/seat-heat/seat-vent/PM2.5/cabin-vs-outdoor-temp/
+        // purifier data since round 2, but nothing in the Control page ever
+        // rendered it - a driver issuing an AC command here had no way to
+        // see the car's *current* comfort state first. Placed right after
+        // the body card, before the command list, since this is exactly
+        // where that context is useful.
+        let comfort = VM.comfortStatus(store.caches)
+        out.append(StackCard(id: "comfort", title: "舒适",
+                             at: store.cacheTime("control"),
+                             content: AnyView(ControlComfortCard(comfort: comfort))))
+        // Round 11 follow-up (data-mining UI hookup): `VM.tyreStatus` has
+        // computed per-tyre pressure/temperature since round 6 and
+        // `AN.tyreAsymmetry` + `TyreHistoryStore` have been live since
+        // round 11 (AppStore.swift already records into the history store
+        // on every control-cache refresh) - but neither ever had a UI
+        // home. Placed right after the comfort card, same control-cache
+        // family as "body"/"comfort" above it.
+        let tyreModel = VM.tyreStatus(store.caches)
+        let typedControlForTyreCard = CAControlStatus(dict: ciVal(store.caches, "control"))
+        let tyreAsym = AN.tyreAsymmetry(lf: typedControlForTyreCard?.leftFrontTireTemperature,
+                                        rf: typedControlForTyreCard?.rightFrontTireTemperature,
+                                        lr: typedControlForTyreCard?.leftRearTireTemperature,
+                                        rr: typedControlForTyreCard?.rightRearTireTemperature)
+        out.append(StackCard(id: "tyre", title: "胎压",
+                             at: store.cacheTime("control"),
+                             content: AnyView(TyreCard(tyre: tyreModel, asymmetry: tyreAsym))))
         out.append(StackCard(id: "commands", title: "指令",
                              value: running == nil ? nil : "执行中", cls: "acc",
                              content: AnyView(commandCard)))
         out.append(StackCard(id: "scenes", title: "一键场景",
-                             content: AnyView(presetScenesCard)))
+                             content: AnyView(ControlScenesCard(
+                                scenes: presetScenes, busy: busy, running: running,
+                                onSelect: onPresetScene))))
         out.append(StackCard(id: "history", title: "执行记录",
-                             content: AnyView(historyCard)))
+                             content: AnyView(ControlHistoryCard(runs: store.control.commandHistory))))
         return out
     }
 
     var body: some View {
         StackPageView(accent: HomeMode.control.accent, label: "车控", cards: cards)
         .controlCommandFlow($request)
-        .confirmationDialog(doorPart?.title ?? "车门",
+        // Round 4：标题原来用的是被点那扇门的名字（比如"左前门"），但下面两个按钮
+        // 发出去的都是整车锁车/解锁指令，不是针对那一扇门——标题暗示了一种不存在的
+        // 精细控制。换成固定的"车门"，和下面 message 里"只有整车上锁与解锁"对得上。
+        .confirmationDialog("车门",
                             isPresented: Binding(get: { doorPart != nil },
                                                  set: { if !$0 { doorPart = nil } }),
                             titleVisibility: .visible) {
@@ -151,9 +125,17 @@ struct ControlView: View {
 
         .onAppear {
             commands.clearIfIdle()
-            if store.caches["control"] == nil {
+            if store.control.cache == nil {
                 Task { await refreshControlCache() }
             }
+            consumePendingQuickAction()
+        }
+        // 第三十一轮：主屏幕快捷操作在 App 已经处于前台/车控页已经挂载时
+        // （热启动/后台唤醒）会直接改 NavState.pendingQuickAction，上面的
+        // onAppear 不会重新触发——这里补一路 onReceive 兜底，覆盖"已经停在
+        // 车控页，再次长按图标点同一个/另一个快捷操作"的场景。
+        .onReceive(NavState.shared.$pendingQuickAction) { _ in
+            consumePendingQuickAction()
         }
         .onDisappear {
             commands.abandon()
@@ -164,107 +146,26 @@ struct ControlView: View {
         }
     }
 
-    private var controlHeader: some View {
-        let carSel = VM.carSel(store.cars, store.carId)
-        let name = carSel.options.indices.contains(carSel.index)
-            ? carSel.options[carSel.index].name : "未绑定车辆"
-
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: TokensSpacing.sm) {
-                if carSel.count > 1 {
-                    Picker("车辆", selection: Binding(
-                        get: { carSel.index },
-                        set: { store.selectCar($0) }
-                    )) {
-                        ForEach(Array(carSel.options.enumerated()), id: \.offset) { idx, opt in
-                            Text(opt.name).tag(idx)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .font(TokensTypo.subheadline.weight(.semibold))
-                    .tint(TokensPalette.primary)
-                } else {
-                    Text(name)
-                        .font(TokensTypo.subheadline.weight(.semibold))
-                        .foregroundStyle(TokensPalette.primary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: TokensSpacing.sm)
-                if let bd = bodyDetail {
-                    DSChip(text: bd.summary, cls: bd.cls)
-                }
-            }
-
-            CarModelView(
-                doorCls: doorStates(),
-                trunkOpen: trunkIsOpen(),
-                windowsOpen: windowsAreOpen(),
-                onTapPart: { onCarPartTap($0) }
-            )
-            .aspectRatio(4.0 / 3.0, contentMode: .fit)
-            .frame(maxHeight: carTopMaxHeight)
-            .padding(.vertical, TokensSpacing.sm)
-
-            Text(statusLineText())
-                .font(TokensTypo.footnote)
-                .foregroundStyle(TokensPalette.secondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-        }
+    // 第三十一轮：消费主屏幕快捷操作预置的待确认指令——只负责把它转成
+    // 既有的 ControlRequest 并走已有的 ControlCommandFlow（PIN/生物识别
+    // 确认后才真正 fire()），不代为执行、不新开一套反馈 UI。
+    private func consumePendingQuickAction() {
+        guard let kind = NavState.shared.pendingQuickAction else { return }
+        NavState.shared.pendingQuickAction = nil
+        guard !busy, running == nil else { return }
+        request = ControlRequest(key: kind.cmdKey, name: kind.displayName,
+                                 temp: kind.temp, skipTempConfirm: kind.skipTempConfirm)
     }
 
-
-    private var carTopMaxHeight: CGFloat? {
-        cardViewport.height > 0 ? cardViewport.height * 0.58 : nil
-    }
-
-    private func doorStates() -> [String] {
-        guard let bd = bodyDetail else { return ["ok", "ok", "ok", "ok"] }
-        return ["左前门", "右前门", "左后门", "右后门"].map { name in
-            bd.doorRows.first { $0.label == name }?.cls ?? "ok"
-        }
-    }
-
-    private func trunkIsOpen() -> Bool {
-        guard let bd = bodyDetail else { return false }
-        let all = bd.doorRows + bd.windowRows + bd.extraRows
-        return all.first { $0.label.contains("后备箱") }?.cls == "bad"
-    }
-
-    private func windowsAreOpen() -> Bool {
-        (bodyDetail?.windowRows.contains { $0.cls == "bad" }) ?? false
-    }
-
-    private func statusLineText() -> String {
-        guard let bd = bodyDetail else { return "等待车辆上报" }
-        let bad = bd.doorRows.filter { $0.cls == "bad" }.map { $0.label }
-            + bd.windowRows.filter { $0.cls == "bad" }.map { $0.label }
-        return bad.isEmpty ? "四门已锁 · 车窗已关" : bad.joined(separator: " · ") + " 未关"
-    }
-
-    private var presetScenesCard: some View {
-        DSGroup(title: "一键场景",
-                trailing: busy || running != nil ? "执行中" : nil,
-                trailingCls: "acc",
-                footer: "每个场景一条指令，先验身份再发") {
-            ForEach(Array(presetScenes.enumerated()), id: \.element.key) { idx, scene in
-                DSGroupRow(showsSeparator: idx < presetScenes.count - 1) {
-                    DSRow(icon: scene.symbol, title: scene.name, subtitle: scene.note,
-                          value: busy || running != nil ? "执行中" : nil,
-                          showsChevron: !(busy || running != nil)) {
-                        onPresetScene(scene)
-                    }
-                }
-                .disabled(busy || running != nil)
-                .opacity(busy || running != nil ? 0.5 : 1)
-            }
-        }
-    }
-
-    private func onPresetScene(_ scene: PresetScene) {
+    private func onPresetScene(_ scene: ControlScenesCard.ScenePreset) {
         guard !busy, running == nil else { return }
         guard let cmd = scene.commands.first else { return }
-        request = ControlRequest(key: cmd, name: scene.name, temp: scene.temp)
+        // Round 7 arbitration: scenes already carry a fixed temp (and the
+        // card's own footer promises "每个场景一条指令，先验身再发") - skip
+        // the redundant ACStepperView confirm step that used to contradict
+        // that "one command" wording for every AC-based preset scene.
+        request = ControlRequest(key: cmd, name: scene.name, temp: scene.temp,
+                                 skipTempConfirm: scene.temp != nil)
     }
 
     private func onCarPartTap(_ part: CarPart) {
@@ -318,10 +219,18 @@ struct ControlView: View {
                     withAnimation(TokensMotion.press) { showMoreCommands.toggle() }
                 } label: {
                     HStack(spacing: TokensSpacing.sm) {
-                        Image(safeSymbol: showMoreCommands ? "chevron.up" : "chevron.down",
-                              fallback: showMoreCommands ? "chevron.up" : "chevron.down")
+                        // Round 36: this used to swap between two distinct
+                        // SF Symbols (chevron.up/chevron.down) with no
+                        // transition, while HealthDataView's identical
+                        // expand/collapse affordance rotates one symbol
+                        // 180° - two different animation languages for the
+                        // same gesture, trained in two different pages.
+                        // Unified to the rotating single-symbol version.
+                        Image(safeSymbol: "chevron.down", fallback: "chevron.down")
                             .font(TokensTypo.footnote.weight(.bold))
                             .foregroundStyle(TokensPalette.tertiary)
+                            .rotationEffect(.degrees(showMoreCommands ? 180 : 0))
+                            .animation(TokensMotion.tap, value: showMoreCommands)
                         Text(showMoreCommands ? "收起" : "更多指令")
                             .font(TokensTypo.footnote)
                             .foregroundStyle(TokensPalette.ambient)
@@ -343,154 +252,30 @@ struct ControlView: View {
         .opacity(busy || running != nil ? 0.45 : 1)
     }
 
-    private var allRuns: [AppStore.HistoryEntry] { store.commandHistory }
-
-    var filteredRuns: [AppStore.HistoryEntry] {
-        switch historyFilter {
-        case "ok": return allRuns.filter { $0.success && $0.confirmed }
-        case "fail": return allRuns.filter { !$0.success && $0.confirmed }
-        case "unknown": return allRuns.filter { !$0.confirmed }
-        default: return allRuns
-        }
-    }
-
-    private var historyFilterOptions: [(value: String, title: String)] {
-        var o: [(value: String, title: String)] = [("all", "全部"), ("ok", "成功"), ("fail", "失败")]
-        if allRuns.contains(where: { !$0.confirmed }) { o.append(("unknown", "未确认")) }
-        return o
-    }
-
-    private var emptyFilterText: String {
-        switch historyFilter {
-        case "ok": return "没有成功的指令"
-        case "fail": return "没有失败的指令"
-        case "unknown": return "没有待确认的指令"
-        default: return "没有记录"
-        }
-    }
-
-    private var successRateText: String {
-        guard !allRuns.isEmpty else { return "—" }
-        let ok = allRuns.filter { $0.success && $0.confirmed }.count
-        return String(format: "%.0f%%", Double(ok) / Double(allRuns.count) * 100)
-    }
-
-    private var historyCard: some View {
-        DSExpandGroup(title: "做过什么",
-                      trailing: allRuns.isEmpty ? "还没有" : "\(allRuns.count) 条",
-                      footer: "本机最近 50 条") {
-            if allRuns.isEmpty {
-                DSGroupRow(showsSeparator: false) {
-                    DSPlaceholder(icon: "list.bullet.clipboard",
-                                  title: "还没有指令记录",
-                                  message: "还没有指令记录")
-                }
-            } else {
-                DSGroupRow {
-                    DSSegmentPicker(options: historyFilterOptions, selection: $historyFilter,
-                                    label: "指令筛选")
-                }
-                DSGroupRow(showsSeparator: false) {
-                    HStack(spacing: 0) {
-                        historyStat(label: "总指令", value: "\(allRuns.count)", tint: TokensPalette.primary)
-                        historyStat(label: "成功率", value: successRateText, tint: TokensPalette.primary)
-                    }
-                    .padding(.vertical, TokensSpacing.xs)
-                }
-
-                if filteredRuns.isEmpty {
-                    DSGroupRow(showsSeparator: false) {
-                        Text(emptyFilterText)
-                            .font(TokensTypo.footnote)
-                            .foregroundStyle(TokensPalette.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .frame(minHeight: TokensSpacing.row)
-                    }
-                } else {
-                    let plan = historyPlan
-                    let shown = plan.keep.map { Array(filteredRuns.prefix($0)) } ?? filteredRuns
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { idx, item in
-                        DSGroupRow(showsSeparator: idx < shown.count - 1 || plan.hidden > 0) {
-                            historyRow(item)
-                        }
-                    }
-                    if plan.hidden > 0 {
-                        DSGroupRow(showsSeparator: false) {
-                            DSCardMoreRow(rest: plan.hidden, screens: historyScreens, open: false) {
-                                withAnimation(TokensMotion.count) { historyFull = true }
-                            }
-                        }
-                    } else if historyFull, filteredRuns.count > 1 {
-                        DSGroupRow(showsSeparator: false) {
-                            DSCardMoreRow.collapse {
-                                withAnimation(TokensMotion.count) { historyFull = false }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func historyStat(label: String, value: String, tint: Color) -> some View {
-        VStack(spacing: TokensSpacing.xs) {
-            Text(value)
-                .font(TokensTypo.metric(28))
-                .foregroundStyle(tint)
-            Text(label)
-                .font(TokensTypo.caption2)
-                .foregroundStyle(TokensPalette.secondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func historyRow(_ item: AppStore.HistoryEntry) -> some View {
-        let isOpen = expandedRuns.contains(item.id)
-        return Button {
-            withAnimation(TokensMotion.value) {
-                if isOpen { expandedRuns.remove(item.id) } else { expandedRuns.insert(item.id) }
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: TokensSpacing.md) {
-                    StatusDot(cls: item.statusCls)
-                    VStack(alignment: .leading, spacing: TokensSpacing.xxs) {
-                        Text(item.name)
-                            .font(TokensTypo.footnote)
-                            .foregroundStyle(TokensPalette.primary)
-                        Text(item.startedAt.formatted(date: .omitted, time: .shortened))
-                            .font(TokensTypo.caption2)
-                            .foregroundStyle(TokensPalette.secondary)
-                    }
-                    Spacer(minLength: TokensSpacing.sm)
-                    Image(safeSymbol: item.iconName, fallback: item.iconName)
-                        .font(TokensTypo.caption)
-                        .foregroundStyle(item.statusColor)
-                }
-                if isOpen {
-                    VStack(alignment: .leading, spacing: 0) {
-                        DSKeyValueRow(key: "开始",
-                                      value: item.startedAt.formatted(date: .omitted, time: .standard))
-                        DSKeyValueRow(key: "结束",
-                                      value: item.finishedAt?.formatted(date: .omitted, time: .standard) ?? "—")
-                        DSKeyValueRow(key: "耗时", value: item.durationText)
-                        DSKeyValueRow(key: "结果", value: item.resultText,
-                                      valueCls: item.statusCls)
-                    }
-                    .padding(.top, TokensSpacing.sm)
-                }
-            }
-            .frame(minHeight: TokensSpacing.row)
-        }
-        .buttonStyle(DSRowButtonStyle())
-    }
-
     private func onCmd(_ key: String) {
         guard !busy, running == nil else { return }
-        guard !store.carId.isEmpty else {
+        guard !store.vehicle.carId.isEmpty else {
             ToastManager.shared.show("请先选择车辆", icon: "car.fill"); return
         }
+        // Round 4：UpCarCondition（"刷新车况"）只是让车端重新上报一次状态，不改变
+        // 车辆本身——MapQuickCommandMenu.swift 里这条命令早就标了
+        // `changesState: false`、直接发不弹 PIN/FaceID；但车控页这里原来对所有指令
+        // 一视同仁，走的是同一套 ControlCommandFlow 验证弹窗。同一条指令、同一个
+        // 用户，在地图快捷菜单点一下就发出去，切到车控页点同一行却要先验 PIN——
+        // 这里补上同样的例外，两处行为对齐。
+        if key == "UpCarCondition" {
+            Task { await refreshConditionDirect() }
+            return
+        }
         request = ControlRequest(key: key, name: nameOf(key))
+    }
+
+    private func refreshConditionDirect() async {
+        let ok = await store.control.sendControlCommand("UpCarCondition", carId: store.vehicle.carId,
+                                                         isLoggedIn: store.isLoggedIn)
+        TokensHaptic.result(ok)
+        ToastManager.shared.show(ok ? "车况已刷新" : "刷新失败",
+                                 icon: ok ? "arrow.clockwise" : "exclamationmark.triangle.fill")
     }
 
 
@@ -532,7 +317,7 @@ struct ControlView: View {
     }
 
     private func refreshControlCache() async {
-        if let ctrl = try? await APIClient.shared.getControl(carId: store.carId) {
+        if let ctrl = try? await APIClient.shared.getControl(carId: store.vehicle.carId) {
             store.saveCache(["control": ctrl])
         }
     }

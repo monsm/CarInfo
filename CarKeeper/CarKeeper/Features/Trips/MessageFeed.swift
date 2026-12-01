@@ -23,13 +23,21 @@ enum MessageDecoder {
             let rawLoc = ciString(m, ["Content", "content"]) ?? ""
             let location = (rawLoc != body && !rawLoc.isEmpty && rawLoc != "null" && rawLoc != "无") ? rawLoc : ""
             let cat = MessageClassifier.classify(title: title, content: body.isEmpty ? rawLoc : body)
+            // Round 5 arbitration：项目自己的调查文档（API-FIELD-MAP.md §0.1 #7 /
+            // §5.5）已经用真实抓包验证过："红点不能用 readStatus——本次 5 条全是
+            // readStatus:0 却无红点，红点/未读一律应以 new 为准"。但原来的分支
+            // 优先级正好相反：只要 readStatus 字段存在（真实数据里它永远存在）
+            // 就用它判定，new 分支实际是死代码。改成优先用 new，且 readStatus
+            // 在语义未定之前不再参与已读/未读判定。
             let serverRead: Bool
-            if let rs = ciNumber(m, ["ReadStatus", "readStatus"]) {
+            if let isNew = ciBool(m, ["New", "new"]) {
+                serverRead = !isNew
+            } else if let rs = ciNumber(m, ["ReadStatus", "readStatus"]) {
                 serverRead = rs == 1
             } else {
-                serverRead = ciBool(m, ["New", "new"]) == true ? false : true
+                serverRead = true
             }
-            let p = AppStore.jumpParams(m)
+            let p = JumpParam.params(m)
             var coord: (lat: Double, lng: Double)? = nil
             if let lat = VM.vnum(p["lat"]), let lng = VM.vnum(p["lng"]) { coord = (lat, lng) }
             return MessageItem(

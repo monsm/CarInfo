@@ -147,8 +147,16 @@ final class WeatherService: ObservableObject {
 
     private func fetch(coordinate: CLLocationCoordinate2D, at now: Date) async {
         status = .loading
-        guard let url = Self.requestURL(latitude: coordinate.latitude,
-                                        longitude: coordinate.longitude) else {
+        // Round 5 arbitration：`coordinate` 来自 `store.location.currentLocation`，
+        // 即 `getCarLocation?mapType=GCJ02` 返回的火星坐标系；Open-Meteo 和
+        // RouteService 调用的 OSRM 一样是基于真实 WGS-84 坐标系的第三方服务。
+        // RouteService.fetch 在发请求前专门做了 `ChinaDatum.wgs84(fromGCJ02:)`
+        // 转换，这里原来完全没做，直接把 GCJ-02 坐标当 WGS-84 发出去，会在境内
+        // 查到偏移几十到几百米甚至公里级的错误天气点。只转换"发给第三方接口"
+        // 这一步，`current`/`distanceMeters` 等内部状态仍然用原始 GCJ-02 坐标，
+        // 不影响既有的"车有没有挪动超过阈值"判断逻辑。
+        let wgs = ChinaDatum.wgs84(fromGCJ02: coordinate)
+        guard let url = Self.requestURL(latitude: wgs.latitude, longitude: wgs.longitude) else {
             status = .failed("坐标无效")
             return
         }

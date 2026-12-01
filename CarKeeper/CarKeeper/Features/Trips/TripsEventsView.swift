@@ -9,6 +9,8 @@ private let tripCardCap: Int = 30
 struct TripsEventsView: View {
     private let store = AppStore.shared
     @ObservedObject private var routes = RouteService.shared
+    @EnvironmentObject private var nav: NavState
+    @State private var tab: HomeSub = .journeys
 
     @State private var shownTrips = tripCardStep
 
@@ -16,14 +18,26 @@ struct TripsEventsView: View {
 
     @State private var flippedTrip: Double? = nil
 
-    @State private var tab: HomeSub = .journeys
+    // Round 5 arbitration：全项目没有任何地方响应"减弱动态效果"系统设置，这里
+    // 的 180 度 3D 翻转卡片是审计证据里明确点名的一处。开启减弱动态后改用简单
+    // 的淡入淡出代替 3D 翻转，不再有旋转位移。
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+
 
     private var trips: [AppStore.TripRecord] {
-        store.tripHistory.sorted { $0.startTime > $1.startTime }
+        store.trip.tripHistory.sorted { $0.startTime > $1.startTime }
     }
 
     private var hotspots: [MapHotspot] {
-        MapSpineData.clusterHotspots(from: store.parkingHistory, excluding: store.parkingLocation)
+        MapSpineData.clusterHotspots(from: store.location.parkingHistory, excluding: store.location.parkingLocation)
+    }
+
+    // Round 11 follow-up (data-mining UI hookup): same parkingHistory
+    // clustering as hotspots above, plus the time-of-day/weekday pattern
+    // AN.placeHabits adds on top - see PlaceHabitsCard.swift's header.
+    private var placeHabits: [PlaceHabit] {
+        AN.placeHabits(from: store.location.parkingHistory, excluding: store.location.parkingLocation)
     }
 
     private var tripsFromMessages: [AppStore.TripRecord] {
@@ -40,11 +54,27 @@ struct TripsEventsView: View {
         shownTrips = min(shownTrips + tripCardStep, tripCardCap)
     }
 
+    // Round 36: both of these used to be plain text blocks with no visual
+    // tie back to the dot-and-line timeline motif every trip card above
+    // them uses (`timelineRow`'s leading `Circle` + connecting hairline).
+    // They are genuinely different situations - one is "more is loading
+    // in this same list" (transient, one line is enough), the other is a
+    // hard structural cap that needs its "why" explained (two lines) - so
+    // their content stays different lengths, but both now sit under the
+    // same hollow "end of chain" dot in the same leading column width as
+    // every trip card, instead of one having an arrow icon and the other
+    // none. That hollow dot (vs. the solid accent dot used while the
+    // timeline is still running) is the actual unifying terminus signal.
+    private var timelineTerminusDot: some View {
+        Circle()
+            .strokeBorder(TokensPalette.tertiary, lineWidth: 1.5)
+            .frame(width: 9, height: 9)
+            .frame(width: 9)
+    }
+
     private func moreTripsNote(_ rest: Int) -> some View {
-        HStack(spacing: TokensSpacing.sm) {
-            Image(safeSymbol: "arrow.down.circle", fallback: "arrow.down.circle")
-                .font(TokensTypo.footnote)
-                .foregroundStyle(TokensPalette.tertiary)
+        HStack(alignment: .top, spacing: TokensSpacing.md) {
+            timelineTerminusDot
             Text("往下滑，剩下的 \(rest) 段接着出来")
                 .font(TokensTypo.footnote)
                 .foregroundStyle(TokensPalette.secondary)
@@ -54,15 +84,18 @@ struct TripsEventsView: View {
     }
 
     private func restAsMessagesRow(_ rest: Int) -> some View {
-        VStack(alignment: .leading, spacing: TokensSpacing.xs) {
-            Text("再往前的 \(rest) 段在「事件」那一段里，按时间列着。")
-                .font(TokensTypo.footnote)
-                .foregroundStyle(TokensPalette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("每一段在这里都会占一张地图，所以封顶 30 段。")
-                .font(TokensTypo.caption)
-                .foregroundStyle(TokensPalette.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: TokensSpacing.md) {
+            timelineTerminusDot
+            VStack(alignment: .leading, spacing: TokensSpacing.xs) {
+                Text("再往前的 \(rest) 段在「事件」那一段里，按时间列着。")
+                    .font(TokensTypo.footnote)
+                    .foregroundStyle(TokensPalette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("每一段在这里都会占一张地图，所以封顶 30 段。")
+                    .font(TokensTypo.caption)
+                    .foregroundStyle(TokensPalette.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -73,7 +106,7 @@ struct TripsEventsView: View {
         out.append(StackCard(id: "tabs", content: AnyView(
             DSSegmentPicker(options: HomeSub.tripsTabs.map { (value: $0, title: $0.title) },
                             selection: $tab,
-                            label: "段落"))))
+                            label: "出行页面分类"))))
         switch tab {
         case .events:
             out.append(StackCard(id: "events", title: "车的事件",
@@ -92,7 +125,7 @@ struct TripsEventsView: View {
         if list.isEmpty {
             out.append(StackCard(id: "empty", content: AnyView(emptyState)))
         } else {
-            out.append(StackCard(id: "summary", title: "总览",
+            out.append(StackCard(id: "summary", title: "概览",
                                  at: store.cacheTime("messages"),
                                  content: AnyView(summaryHeader(list))))
             for (idx, trip) in visible.enumerated() {
@@ -113,9 +146,28 @@ struct TripsEventsView: View {
                 out.append(StackCard(id: "hotspots", title: "常停之地",
                                      content: AnyView(hotspotsBand(hotspots))))
             }
+            // Round 14: this card used to vanish entirely whenever
+            // `placeHabits` was empty - a driver who hasn't yet revisited
+            // any single spot (within AN.clusterGroupIndices' ~80m/≥2-
+            // visit rule) never saw the feature exist at all, with no hint
+            // that it was accumulating rather than missing. Now the card
+            // always renders; PlaceHabitsCard itself picks an honest
+            // empty state when `habits` is empty, distinguishing "never
+            // parked" from "parked, nothing repeated yet" via
+            // `hasParkingHistory`.
+            out.append(StackCard(id: "habits", title: "常去地点",
+                                 content: AnyView(PlaceHabitsCard(
+                                     habits: placeHabits,
+                                     hasParkingHistory: !store.location.parkingHistory.isEmpty))))
         }
-        out.append(StackCard(id: "score", title: "评分", content: AnyView(ScoreSection())))
+        out.append(StackCard(id: "score", title: "驾驶评分", content: AnyView(ScoreSection())))
         return out
+    }
+
+    private func consumeHint() {
+        guard let hint = nav.homeSub, HomeSub.tripsTabs.contains(hint) else { return }
+        tab = hint
+        nav.homeSub = nil
     }
 
     private var reachBottom: (() -> Void)? {
@@ -131,6 +183,8 @@ struct TripsEventsView: View {
                       onReachBottom: reachBottom)
         .dsPageTitle("出行")
         .accessibilityLabel(Text("出行"))
+        .onAppear { consumeHint() }
+        .onChange(of: nav.homeSub) { _, _ in consumeHint() }
     }
 
     private var emptyState: some View {
@@ -203,16 +257,18 @@ struct TripsEventsView: View {
         let flipped = flippedTrip == key
         tripBack(trip)
             .opacity(flipped ? 1 : 0)
-            .rotation3DEffect(.degrees(flipped ? 0 : -180), axis: (x: 0, y: 1, z: 0))
+            .rotation3DEffect(.degrees(reduceMotion ? 0 : (flipped ? 0 : -180)), axis: (x: 0, y: 1, z: 0))
             .overlay {
                 tripFront(trip)
                     .opacity(flipped ? 0 : 1)
-                    .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0))
+                    .rotation3DEffect(.degrees(reduceMotion ? 0 : (flipped ? 180 : 0)), axis: (x: 0, y: 1, z: 0))
             }
         .contentShape(Rectangle())
         .onTapGesture {
             TokensHaptic.tap()
-            withAnimation(TokensMotion.value) { flippedTrip = flipped ? nil : key }
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.value) {
+                flippedTrip = flipped ? nil : key
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityHint(Text("点一下翻到背面看详情"))
@@ -343,9 +399,16 @@ struct TripsEventsView: View {
         return routes.cached(from: a, to: b)
     }
 
+    // Round 7 arbitration: the map drawer's "全部停车与旅程" button sends
+    // users here expecting the complete parking-spot list it named, but
+    // this band used to cap at the same `.prefix(3)` as the map's own
+    // preview - so the "全部" promise led to an identical truncated view,
+    // not a real list. Raised the cap to a generous bound instead of a
+    // meaningless-but-unbounded render; clusterHotspots already groups by
+    // ≥80m so this realistically covers everywhere the car has parked.
     private func hotspotsBand(_ spots: [MapHotspot]) -> some View {
         VStack(alignment: .leading, spacing: TokensSpacing.sm) {
-            ForEach(spots.prefix(3)) { s in
+            ForEach(spots.prefix(20)) { s in
                 HStack(alignment: .firstTextBaseline) {
                     Image(safeSymbol: "mappin.circle.fill", fallback: "mappin.circle.fill")
                         .font(TokensTypo.fixed(13))

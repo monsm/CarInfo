@@ -323,7 +323,7 @@ final class APIClient: @unchecked Sendable {
             "tel": phone, "picKey": phone
         ])
         let sendOnce: () async throws -> Response = { [self] in
-            try await request(url: "\(APIConfig.authURL)/smsSend", method: "POST", body: params, retryable: false)
+            try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authSmsSend)", method: "POST", body: params, retryable: false)
         }
         do {
             var res = try await sendOnce()
@@ -352,7 +352,7 @@ final class APIClient: @unchecked Sendable {
 
     func getPicCode(phone: String) async -> Data? {
         do {
-            let res = try await request(url: "\(APIConfig.authURL)/picSend?picKey=\(phone.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? phone)",
+            let res = try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authPicSend)?picKey=\(phone.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? phone)",
                                         method: "GET")
             return res.body
         } catch {
@@ -363,7 +363,7 @@ final class APIClient: @unchecked Sendable {
 
     func login(phone: String, smsCode: String, picCode: String) async throws -> String {
         let params = buildParams(phone: phone, extra: ["smsCode": smsCode, "picCode": picCode, "picKey": "null", "code": "null"])
-        let res = try await request(url: "\(APIConfig.authURL)/appLogin", method: "POST", body: params, retryable: false)
+        let res = try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authAppLogin)", method: "POST", body: params, retryable: false)
         let (ok, data, msg) = unpack(res.text)
         guard ok, let d = data else {
             throw APIError(message: "登录失败：\(msg.isEmpty ? "接口返回无效Token" : msg)")
@@ -375,6 +375,11 @@ final class APIClient: @unchecked Sendable {
         }
         let refresh = ciString(dict, ["refresh_token", "refreshToken"]) ?? ""
         TokenStore.save(TokenConfig(accessToken: t, refreshToken: refresh, mobile: phone, updateTime: Date().description))
+        // Round 29: a fresh successful login re-establishes the session,
+        // so the one-shot invalidation guard below must be armed again -
+        // otherwise a *second* dead session later in the app's lifetime
+        // would silently no-op invalidateSession() forever after the first.
+        Self.resetInvalidationGuard()
         return t
     }
 
@@ -414,7 +419,7 @@ final class APIClient: @unchecked Sendable {
 
     func getCars() async throws -> [[String: Any]] {
         try await withRefresh { [self] in
-            let res = try await authenticated("/appserver/api/car/getMyCars", query: ["isNev": "1"])
+            let res = try await authenticated(CAEndpoint.myCars, query: ["isNev": "1"])
             let env = Self.decodeEnvelope(res.text)
             guard env.ok else { throw APIError(message: env.message.isEmpty ? "获取车辆列表失败" : env.message) }
             if let arr = env.data as? [[String: Any]] { return arr }
@@ -426,7 +431,7 @@ final class APIClient: @unchecked Sendable {
 
     func getUser() async throws -> [String: Any]? {
         try await withRefresh { [self] in
-            let res = try await authenticated("/appserver/api/user/getUserInfoByToken")
+            let res = try await authenticated(CAEndpoint.userInfo)
             let env = Self.decodeEnvelope(res.text)
             guard env.ok else { throw APIError(message: env.message.isEmpty ? "获取用户信息失败" : env.message) }
             if let arr = env.data as? [Any], let first = arr.first as? [String: Any] { return first }
@@ -436,26 +441,29 @@ final class APIClient: @unchecked Sendable {
     }
 
     func getCarCheck(carId: String) async throws -> [String: Any]? {
-        try await getEntity("/appserver/api/carcheck/getCheckResult",
+        try await getEntity(CAEndpoint.carCheck,
                             query: ["carId": carId, "isNev": "1"])
     }
 
     func getCarPm25(carId: String) async throws -> [String: Any]? {
-        try await getEntity("/appserver/api/car/pm/getCarPm25ByCarId", query: ["carId": carId])
+        try await getEntity(CAEndpoint.carPm25, query: ["carId": carId])
     }
 
     func getCharge(carId: String) async throws -> [String: Any]? {
-        try await getEntity("/appserver/api/charge/info", query: ["carId": carId])
+        try await getEntity(CAEndpoint.chargeInfo, query: ["carId": carId])
     }
 
     func getControl(carId: String) async throws -> [String: Any]? {
-        try await getEntity("/api/car/getControlStatus", query: ["carId": carId])
+        try await getEntity(CAEndpoint.controlStatus, query: ["carId": carId])
     }
 
     func getControlInfo(carId: String, taskId: String) async -> (ok: Bool, data: [String: Any]?, msg: String) {
         do {
             let res = try await withRefresh { [self] in
-                try await authenticated("/api/car/getControlInfo", query: ["carId": carId, "id": taskId])
+                // Round 12：这里是指令结果确认轮询的单次 tick，外层 CommandCenter.startPolling()
+                // 本身已经是"5秒一次、最多12次"的重试循环，内层不应再叠加 Retrier 的指数重试，
+                // 否则单次 tick 最坏情况下会卡住远超 5 秒，拖垮"60 秒无终态"的承诺。
+                try await authenticated(CAEndpoint.controlInfo, query: ["carId": carId, "id": taskId], retryable: false)
             }
             let env = Self.decodeEnvelope(res.text)
             return (env.ok, env.data as? [String: Any], env.message)
@@ -465,7 +473,7 @@ final class APIClient: @unchecked Sendable {
     }
 
     func getLocation(carId: String) async throws -> [String: Any]? {
-        try await getEntity("/appserver/api/cardata/getCarLocation",
+        try await getEntity(CAEndpoint.carLocation,
                             query: ["carId": carId, "mapType": "GCJ02"])
     }
 
@@ -476,7 +484,7 @@ final class APIClient: @unchecked Sendable {
     static let messageCap = 300
 
     func getMessages() async throws -> [[String: Any]] {
-        let cars = await MainActor.run { AppStore.shared.cars }
+        let cars = await MainActor.run { AppStore.shared.vehicle.cars }
         return try await withRefresh {
             let api = APIClient.shared
             let windows = Self.messageWindows(days: Self.messageDays,
@@ -540,10 +548,15 @@ final class APIClient: @unchecked Sendable {
     static func messageHasMore(_ text: String) -> Bool {
         guard let dict = jsonToAny(text),
               let shell = ciObject(dict, ["data", "Data"]) else { return false }
+        // Round 5 arbitration：原来把 `size`（请求回显的页容量上限，真实日志里
+        // 是固定 2000）误当成"本页应有条数"的承诺值，要求
+        // `numberOfElements >= size` 才算"还有更多页"。真实抓包里
+        // `{"last":false,"numberOfElements":56,"size":2000,"totalPages":3}`
+        // 这种完全正常的情况下 `56 >= 2000` 永远是 false，导致分页在第 1 页就
+        // 被误判为"没有更多页"而提前终止，后面的消息被静默丢弃。分页判断只应
+        // 以服务端显式给出的 `last` 字段为准。
         let last = ciBool(shell, ["last"]) ?? true
-        let size = ciNumber(shell, ["size"]).map { Int($0) } ?? 0
-        let count = ciNumber(shell, ["numberOfElements"]).map { Int($0) } ?? 0
-        return !last && size > 0 && count >= size
+        return !last
     }
 
     private func messagesURL(from start: Date, to end: Date, page: Int = 1) -> String {
@@ -552,7 +565,7 @@ final class APIClient: @unchecked Sendable {
         }
         let enc: (String) -> String = { s in s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? s }
         let pageParam = page <= 1 ? "" : String(page)
-        return "\(APIConfig.baseURL)/appserver/api/information/pageReceiverInfoByTime?actionType=2&page=\(pageParam)&limit=2000&startTime=\(enc(f(start)))&endTime=\(enc(f(end)))&token=\(TokenStore.currentToken())"
+        return "\(APIConfig.baseURL)\(CAEndpoint.messages)?actionType=2&page=\(pageParam)&limit=2000&startTime=\(enc(f(start)))&endTime=\(enc(f(end)))&token=\(TokenStore.currentToken())"
     }
 
 
@@ -676,7 +689,7 @@ final class APIClient: @unchecked Sendable {
         try await withRefresh { [self] in
             var query = ["pin": pin, "cmd": cmd, "carId": carId, "phoneType": "", "phoneId": ""]
             if cmd == "OpenAir" { query["temperature"] = String(temperature) }
-            let res = try await authenticated("/api/car/control", query: query, retryable: false)
+            let res = try await authenticated(CAEndpoint.control, query: query, retryable: false)
             let env = Self.decodeEnvelope(res.text)
             guard env.ok else { throw APIError(message: env.message.isEmpty ? "执行失败" : env.message) }
             return env.data as? [String: Any]
@@ -684,6 +697,30 @@ final class APIClient: @unchecked Sendable {
     }
 
     private let refreshInFlight = AtomicTaskHolder()
+
+    // Round 29: guards invalidateSession() against concurrent/duplicate
+    // invalidation. Several calls can race here in practice -
+    // `AppStore.gather()` / `getMessages()` fire 4-6 endpoints in parallel
+    // via `withTaskGroup`, and if the token is already dead every one of
+    // them independently hits the `.expired` catch branch in `withRefresh`
+    // and calls `invalidateSession()` from its own task. Without a guard,
+    // a single real session loss could trigger `AppStore.shared.logout()`
+    // (and its "登录已过期" toast) N times back-to-back. `logout()` itself
+    // is written to be idempotent - clearing already-empty arrays, removing
+    // already-removed UserDefaults keys, stopping already-stopped timers -
+    // so repeat calls would not corrupt state, but they would re-trigger
+    // visible side effects (the toast's VoiceOver announcement/animation)
+    // and do pointless repeat work. This flag makes the real cleanup run
+    // exactly once per dead session; `login()` resets it once a new
+    // session is established.
+    private static let invalidationLock = NSLock()
+    private static var isInvalidated = false
+
+    private static func resetInvalidationGuard() {
+        invalidationLock.lock()
+        isInvalidated = false
+        invalidationLock.unlock()
+    }
 
     private func refreshOnce() async throws {
         guard let cfg = TokenStore.read(), !cfg.refreshToken.isEmpty else {
@@ -693,7 +730,7 @@ final class APIClient: @unchecked Sendable {
         }
         let generation = TokenStore.sessionGeneration()
         try await refreshInFlight.runOnce { [self] in
-            let res = try await request(url: "\(APIConfig.authURL)/refresh", method: "POST",
+            let res = try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authRefresh)", method: "POST",
                                         body: ["refreshToken": cfg.refreshToken], retryable: false)
             let env = Self.decodeEnvelope(res.text)
             guard env.ok, let d = env.data as? [String: Any] else {
@@ -748,11 +785,38 @@ final class APIClient: @unchecked Sendable {
         }
     }
 
+    // Round 29 fix: round 28's coupling audit confirmed this used to only
+    // flip `AppStore.shared.isLoggedIn = false` - a 401/refresh-failure
+    // invalidation left RefreshLoop/KeepAwake running and every sub-store's
+    // cache/history/PIN intact while the UI already looked logged-out. This
+    // now calls the real `AppStore.shared.logout()` - the same coordinator
+    // method `MineView`'s user-initiated "退出登录" button calls - so both
+    // the passive (session expired) and active (user tapped logout) paths
+    // share one cleanup implementation instead of two independently
+    // maintained ones. `logout()` is a plain synchronous `@MainActor`
+    // method with no alert/confirmation UI of its own (any confirmation
+    // dialog lives in the caller, e.g. MineView's button) - it is pure
+    // state teardown, so reusing it here does not pull in any behavior
+    // that only makes sense for a user-initiated logout. It already posts
+    // `.didLogout` itself, so this no longer posts a second time.
+    //
+    // Reentrancy: `invalidationLock`/`isInvalidated` declared above ensure
+    // this body runs at most once per dead session even when several
+    // in-flight requests (e.g. the parallel endpoints in
+    // `AppStore.gather()`) all hit `.expired` around the same time - see
+    // that property's comment for why the race is real, not hypothetical.
     private func invalidateSession() {
+        Self.invalidationLock.lock()
+        if Self.isInvalidated {
+            Self.invalidationLock.unlock()
+            return
+        }
+        Self.isInvalidated = true
+        Self.invalidationLock.unlock()
+
         TokenStore.clear()
-        NotificationCenter.default.post(name: .didLogout, object: nil)
         Task { @MainActor in
-            AppStore.shared.isLoggedIn = false
+            AppStore.shared.logout()
             ToastManager.shared.show("登录已过期，请重新登录", icon: "exclamationmark.triangle.fill")
         }
     }

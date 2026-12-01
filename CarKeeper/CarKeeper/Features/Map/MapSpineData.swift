@@ -149,16 +149,16 @@ struct MapSpineData {
     static func build() -> MapSpineData {
         let store = AppStore.shared
         let cache = store.caches
-        let e = VM.energy(cache, store.car)
+        let e = VM.energy(cache, store.vehicle.car)
         let loc = VM.locStatus(cache)
         let chips = VM.bodyStatus(cache)
-        let car = store.currentLocation
+        let car = store.location.currentLocation
 
-        let trips = spineTrips(from: store.tripHistory)
+        let trips = spineTrips(from: store.trip.tripHistory)
 
-        let holds = spineHolds(latest: store.parkingLocation,
-                              history: store.parkingHistory,
-                              lastParkingTime: store.lastParkingTime)
+        let holds = spineHolds(latest: store.location.parkingLocation,
+                              history: store.location.parkingHistory,
+                              lastParkingTime: store.location.lastParkingTime)
 
         let issues = spineIssues(car: car, chips: chips)
 
@@ -172,8 +172,8 @@ struct MapSpineData {
 
         let tyreList = tyres(cache)
 
-        let hotspots = clusterHotspots(from: store.parkingHistory,
-                                       excluding: store.parkingLocation)
+        let hotspots = clusterHotspots(from: store.location.parkingHistory,
+                                       excluding: store.location.parkingLocation)
 
         return MapSpineData(
             carCoordinate: car?.coordinate,
@@ -206,21 +206,15 @@ struct MapSpineData {
         from records: [AppStore.ParkingRecord],
         excluding latest: CLLocation?
     ) -> [MapHotspot] {
-        var used = Array(repeating: false, count: records.count)
+        // Round 11: the ≤80m proximity-grouping loop that used to live
+        // here verbatim now lives in `AN.clusterGroupIndices`
+        // (Models/Analysis+Habits.swift) so the new "常去地点" habits
+        // analysis (TripsEventsView's habits card) can reuse the exact
+        // same grouping instead of carrying a second copy. Output here is
+        // unchanged - same ids, radius, visits, lastVisit, sort order.
+        let groups = AN.clusterGroupIndices(from: records, excluding: latest)
         var out: [MapHotspot] = []
-
-        for i in records.indices where !used[i] {
-            used[i] = true
-            var group: [Int] = [i]
-            for j in records.indices where j != i && !used[j] {
-                if let p = latest, p.distance(from: records[j].location) < 25 { continue }
-                if records[j].location.distance(from: records[i].location) <= 80 {
-                    used[j] = true
-                    group.append(j)
-                }
-            }
-            guard group.count >= 2 else { continue }
-
+        for group in groups {
             var lat = 0.0, lng = 0.0
             for j in group {
                 lat += records[j].location.coordinate.latitude
@@ -233,7 +227,7 @@ struct MapSpineData {
             for j in group {
                 maxMeters = max(maxMeters, records[j].location.distance(from: centerLoc))
             }
-            let newest = group.map { records[$0].time }.max() ?? records[i].time
+            let newest = group.map { records[$0].time }.max() ?? Date()
             out.append(MapHotspot(
                 id: "hot-\(Int(center.latitude * 10000))-\(Int(center.longitude * 10000))",
                 center: center,
@@ -280,7 +274,13 @@ struct MapSpineData {
             holds.append(MapHoldPoint(
                 id: "latest",
                 coordinate: p.coordinate,
-                address: history.first?.address ?? "上次停车位置",
+                // Round 5 arbitration：`history`（= parkingPoints.map{...}）是按
+                // 时间顺序不断 append 到数组末尾的，`history.first` 是历史上
+                // 最早保留下来的那条，不是最近的——原来这里把"最旧停车记录的
+                // 地址"当成了"当前/最新停车位置"的地址标签显示，坐标是对的
+                // （来自真正的 parkingLocation），文字却是错的。改成
+                // `history.last`（最近保存的一条）。
+                address: history.last?.address ?? "上次停车位置",
                 time: lastParkingTime ?? Date(),
                 isLatest: true
             ))

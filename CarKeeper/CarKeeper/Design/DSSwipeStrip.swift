@@ -16,6 +16,11 @@ struct DSSwipeStrip: View {
 
     let items: [Item]
     @Binding var selectedID: String
+    // Round 7 arbitration: this is the single most-used navigation control
+    // in the app (bottom mode strip, all six top-level modules) and had
+    // zero Reduce Motion handling while every one of its 5+ `.animation`
+    // calls plays a spring/fade regardless of the setting.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var availableWidth: CGFloat = 212
     var spillWidth: CGFloat = 212
     var onDragging: ((Bool) -> Void)?
@@ -47,6 +52,16 @@ struct DSSwipeStrip: View {
     private var index: Int? { items.firstIndex { $0.id == selectedID } }
 
     private var loupeVisible: Bool { index != nil || dragging }
+
+    // Round 7 arbitration: Reduce Motion fallbacks for every `.animation`
+    // call below - a flat, short crossfade instead of the spring/ease
+    // curves, same pattern already used by ACStepperView/TripsEventsView.
+    private var fadeAnim: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.fade
+    }
+    private var settleAnim: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.settle
+    }
 
     private var dragging: Bool {
         if cBase != nil { return moved }
@@ -120,7 +135,7 @@ struct DSSwipeStrip: View {
             capsule(barW: barW, gap: gap)
             labels(gap: gap, barW: barW, c: cShown)
         }
-        .animation(TokensMotion.fade, value: dragging)
+        .animation(fadeAnim, value: dragging)
         .frame(width: barW, height: Self.barHeight)
         .contentShape(Rectangle())
         .highPriorityGesture(swipe(gap: gap, lim: lim, barW: barW))
@@ -135,12 +150,18 @@ struct DSSwipeStrip: View {
 
 
     private func band(barW: CGFloat) -> some View {
-        Capsule()
-            .fill(TokensPalette.barFill)
-            .overlay {
-                Capsule().strokeBorder(TokensPalette.hairline, lineWidth: TokensHair.border)
-            }
+        // Round 17: 全局唯一导航入口的背景从纯色实底换成真玻璃。这个函数
+        // 只负责画背景胶囊，不读写任何手势状态（`c`/`cBase`/`moved`/
+        // `rowBase`/`rowMoved` 等全部在 `swipe`/`rowDragChanged`/`snap`/
+        // `settle` 里，和这里完全不相交），`bottomBarDrag` 手势是挂在
+        // `MapSpineView.bottomBar` 的外层 HStack 上的，不依赖这层的填充
+        // 方式——改这里在工程上是纯视觉层改动，不触碰手势判定。tier 选
+        // `.thick`（对应真玻璃的 `.regular` 基材质 + 更高的暗化衬底），
+        // 是因为这是持久导航入口，文字标签在壁纸/地图各种背景上都要保持
+        // 稳定对比度，不能像小型浮动按钮那样追求"看穿"。
+        Color.clear
             .frame(width: barW, height: Self.barHeight)
+            .dsGlass(in: Capsule(), tier: .thick, interactive: false)
             .allowsHitTesting(false)
     }
 
@@ -149,10 +170,10 @@ struct DSSwipeStrip: View {
         let w = min(loupeWidth(pitch(gap)), max(slot, barW - 2 * TokensSpacing.xs))
         return Color.clear
             .frame(width: w, height: loupeHeight)
-            .dsGlass(in: shape, interactive: false, dim: 0)
+            .dsGlass(in: shape, tier: .ultraThin, interactive: false, dim: 0)
             .opacity(loupeVisible ? 1 : 0)
-            .animation(TokensMotion.fade, value: loupeVisible)
-            .animation(TokensMotion.settle, value: dragging)
+            .animation(fadeAnim, value: loupeVisible)
+            .animation(settleAnim, value: dragging)
             .position(x: barW / 2, y: Self.barHeight / 2)
             .allowsHitTesting(false)
     }
@@ -161,8 +182,14 @@ struct DSSwipeStrip: View {
         ZStack {
             ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                 let x = screenX(ideal(Double(i), gap: gap), barW: barW, c: c)
+                // Round 7 arbitration: this is the mode-strip label text -
+                // the primary nav affordance for the whole app - but used
+                // the "fixed, decorative-icon-sized" font token verbatim,
+                // so it never responded to Dynamic Type. `caption` tracks
+                // the system size category like every other nav-adjacent
+                // label in the app.
                 Text(item.title)
-                    .font(TokensTypo.fixed(13, weight: .semibold))
+                    .font(TokensTypo.caption.weight(.semibold))
                     .tracking(TokensTracking.label)
                     .foregroundStyle(i == index ? TokensPalette.accent
                                                 : TokensPalette.primary)
@@ -257,7 +284,7 @@ struct DSSwipeStrip: View {
         let i = min(max(Int(pv.rounded()), 0), max(0, items.count - 1))
         guard items.indices.contains(i) else { return }
         if items[i].id == selectedID {
-            withAnimation(TokensMotion.settle) {
+            withAnimation(settleAnim) {
                 c = clampC(ideal(Double(i), gap: gap), lim: lim, gap: gap)
             }
             onPosition?(Double(i))
@@ -273,7 +300,7 @@ struct DSSwipeStrip: View {
         let i = index ?? nearest
         let target = clampC(ideal(Double(i), gap: gap), lim: lim, gap: gap)
         if animated {
-            withAnimation(TokensMotion.settle) { c = target }
+            withAnimation(settleAnim) { c = target }
         } else {
             c = target
         }

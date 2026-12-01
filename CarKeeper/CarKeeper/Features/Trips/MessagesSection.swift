@@ -37,7 +37,15 @@ struct MessagesSection: View {
                 searchField
                 filterBar
 
-                if loading {
+                // Round 25 fix: `loadIfNeeded()` already replays cached
+                // messages via `apply(last)` before kicking off a background
+                // `load()` that sets `loading = true` again on every re-
+                // appear/vehicle switch - but this render condition used to
+                // ignore that and wipe the just-restored list back to the
+                // skeleton anyway. Gating on `items.isEmpty` too keeps the
+                // cached list on screen while the background refresh runs,
+                // matching VehicleTelemetryView's `loading && groups.isEmpty`.
+                if loading && items.isEmpty {
                     loadingState
                 } else if filteredItems.isEmpty {
                     DSPlaceholder(icon: "bubble.left.and.bubble.right",
@@ -64,7 +72,7 @@ struct MessagesSection: View {
             }
         }
         .onAppear { loadIfNeeded() }
-        .onChange(of: store.carId) { _, newId in
+        .onChange(of: store.vehicle.carId) { _, newId in
             guard !newId.isEmpty else { return }
             loadIfNeeded()
         }
@@ -80,6 +88,7 @@ struct MessagesSection: View {
                 .font(TokensTypo.subheadline)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .submitLabel(.search)
                 .accessibilityLabel(Text("搜索消息"))
             if !searchText.isEmpty {
                 Button {
@@ -95,7 +104,8 @@ struct MessagesSection: View {
         }
         .padding(.horizontal, TokensSpacing.md)
         .frame(height: TokensSpacing.row)
-        .background(RoundedRectangle(cornerRadius: TokensRadius.medium, style: .continuous)
+        // Round 17: 同心圆角，`minimum` 兜底到原来的 `TokensRadius.medium`。
+        .background(ConcentricRectangle(corners: .concentric(minimum: TokensRadius.medium), isUniform: true)
             .fill(TokensPalette.panel))
     }
 
@@ -124,19 +134,10 @@ struct MessagesSection: View {
     private func tagChip(_ tag: String?) -> some View {
         let selected = filterTag == tag
         let label = tag ?? "全部标签"
-        return Button {
+        return DSFilterChip(title: label, selected: selected) {
             withAnimation(TokensMotion.count) { filterTag = selected ? nil : tag }
             TokensHaptic.select()
-        } label: {
-            Text(label)
-                .font(TokensTypo.footnote.weight(selected ? .semibold : .regular))
-                .foregroundStyle(selected ? TokensPalette.ambient : TokensPalette.secondary)
-                .padding(.horizontal, TokensSpacing.md)
-                .frame(height: 30)
-                .background(Capsule().fill(selected ? TokensPalette.ambient.opacity(0.15) : TokensPalette.fillSubtle))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
     private var loadingState: some View {
@@ -144,7 +145,7 @@ struct MessagesSection: View {
     }
 
     private var emptyHint: String {
-        if store.carId.isEmpty { return "请先绑定车辆" }
+        if store.vehicle.carId.isEmpty { return "请先绑定车辆" }
         if !searchText.isEmpty { return "没有找到匹配「\(searchText)」的消息" }
         if showUnreadOnly { return "所有消息都已读" }
         if let tag = filterTag { return "「\(tag)」标签下没有消息" }
@@ -218,8 +219,14 @@ struct MessagesSection: View {
                             if !item.read { detailRow("envelope.open", "状态", "已标记为已读") }
                             if let c = item.coordinate {
                                 Button {
-                                    store.mapFocus = AppStore.MapFocus(lat: c.lat, lng: c.lng,
+                                    // Round 5 arbitration：原来只设置了 mapFocus，
+                                    // MapSpineView 收到后只移动镜头、弹 toast，不会
+                                    // 把 homeModeRaw 切回 .now（地图页）——如果用户
+                                    // 此刻停留在其它模式页，点这个按钮在视觉上什么
+                                    // 都不会发生。补上真正的页面切换。
+                                    store.location.mapFocus = AppStore.MapFocus(lat: c.lat, lng: c.lng,
                                                                        label: item.title)
+                                    NavState.shared.openMode(.now)
                                     TokensHaptic.select()
                                 } label: {
                                     HStack(spacing: TokensSpacing.sm) {
@@ -423,6 +430,7 @@ struct MessagesSection: View {
         } catch {
             lastError = error.localizedDescription
             NSLog("loadMessages: \(error.localizedDescription)")
+            TokensHaptic.warning()
             ToastManager.shared.show("消息获取失败", icon: "wifi.exclamationmark")
         }
         loading = false

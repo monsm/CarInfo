@@ -62,6 +62,30 @@ targets:
         - CFBundleURLName: com.you.CarKeeper
           CFBundleURLSchemes:
           - carkeeper
+        # 第三十一轮：主屏幕长按快捷操作（Home Screen Quick Actions）。
+        # 静态快捷项，type 必须与 CarKeeper/Features/QuickActions.swift 的
+        # QuickActionKind.shortcutType 逐一对应；图标直接复用 SiriShortcuts
+        # .swift 里 CarKeeperShortcuts 已经选定的 systemImageName，保持第
+        # 十九轮/第二十轮确立的图标与术语口径一致。真正接收点击的是
+        # QuickActions.swift 里桥接的 UIApplicationDelegate/场景代理——纯
+        # 声明这几项本身不会让快捷操作生效，必须配合那份代码。
+        UIApplicationShortcutItems:
+        - UIApplicationShortcutItemType: com.you.CarKeeper.quickaction.lockCar
+          UIApplicationShortcutItemTitle: 锁车
+          UIApplicationShortcutItemSubtitle: 锁定车门
+          UIApplicationShortcutItemIconSymbolName: lock.fill
+        - UIApplicationShortcutItemType: com.you.CarKeeper.quickaction.unlockCar
+          UIApplicationShortcutItemTitle: 解锁
+          UIApplicationShortcutItemSubtitle: 解开车门
+          UIApplicationShortcutItemIconSymbolName: lock.open.fill
+        - UIApplicationShortcutItemType: com.you.CarKeeper.quickaction.openAir
+          UIApplicationShortcutItemTitle: 开空调
+          UIApplicationShortcutItemSubtitle: 打开车内空调（22℃）
+          UIApplicationShortcutItemIconSymbolName: fan.fill
+        - UIApplicationShortcutItemType: com.you.CarKeeper.quickaction.findCar
+          UIApplicationShortcutItemTitle: 寻车
+          UIApplicationShortcutItemSubtitle: 鸣笛并闪灯
+          UIApplicationShortcutItemIconSymbolName: speaker.wave.2.fill
         # 这句必须与代码里真的在问的东西一致（用户 2026-09-25：地图右侧加
         # 「手机的位置」那枚钮）。此前写的是「用于显示车辆当前位置」—— 而车的位置
         # 是**服务端**给的（AppStore 的车端报文），一直没碰过 CoreLocation：

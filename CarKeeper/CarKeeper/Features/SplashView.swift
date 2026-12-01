@@ -10,15 +10,26 @@ struct SplashView: View {
     var body: some View {
         ZStack {
             VStack(spacing: TokensSpacing.xxl) {
-                Image(safeSymbol: "car.side.fill", fallback: "car.side.fill")
-                    .font(TokensTypo.fixed(34, weight: .light))
-                    .foregroundStyle(TokensPalette.primary)
-                    .frame(width: 80, height: 80)
-                    .background(
-                        RoundedRectangle(cornerRadius: TokensRadius.large, style: .continuous)
-                            .fill(TokensPalette.ambient)
-                    )
-                    .opacity(brandGlow)
+                // Round 9 redesign: a flat rounded-square badge in one
+                // solid ambient fill - the very first thing a driver
+                // sees reused the same plain swatch every icon container
+                // elsewhere in the app used to use. Switched to the same
+                // gradient-plus-glow badge language this round applied
+                // to the avatar/onboarding badges, so the brand mark
+                // itself looks considered from the first frame.
+                ZStack {
+                    Circle()
+                        .fill(RadialGradient(colors: [TokensPalette.accent.opacity(0.32), Color.clear],
+                                             center: .center, startRadius: 2, endRadius: 86))
+                        .frame(width: 150, height: 150)
+                    Circle()
+                        .fill(TokensPalette.heroGradient)
+                        .frame(width: 80, height: 80)
+                    Image(safeSymbol: "car.side.fill", fallback: "car.side.fill")
+                        .font(TokensTypo.fixed(32, weight: .light))
+                        .foregroundStyle(TokensPalette.labelOnTint)
+                }
+                .opacity(brandGlow)
 
                 VStack(spacing: TokensSpacing.sm) {
                     Text("长安车管家")
@@ -38,7 +49,7 @@ struct SplashView: View {
                             .fill(TokensPalette.track)
                             .frame(height: 2)
                         RoundedRectangle(cornerRadius: 1)
-                            .fill(TokensPalette.ambient)
+                            .fill(TokensPalette.lightBar)
                             .frame(width: geo.size.width * progress, height: 2)
                     }
                 }
@@ -51,7 +62,14 @@ struct SplashView: View {
             withAnimation(.linear(duration: duration)) {
                 progress = 1.0
             }
-            brandGlow = 1.0
+            // Round 37: this assignment used to sit outside any
+            // withAnimation block, so the badge snapped from 0 to full
+            // opacity in a single frame while the progress bar beside it
+            // eased in smoothly - a jump-cut next to a glide, on the
+            // first screen the app shows.
+            withAnimation(.easeOut(duration: 0.5)) {
+                brandGlow = 1.0
+            }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
                 withAnimation(.easeOut(duration: 0.4)) {

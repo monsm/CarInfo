@@ -149,6 +149,22 @@ enum CommandHistoryTracker {
     }
 }
 
+
+/// Parses the `jumpParam` / `JumpParam` field carried by push/event-message
+/// rows from `pageReceiverInfoByTime` (see real log capture, e.g. the
+/// FLAMEOUT/IGNITION rows whose `jumpParam` is itself a JSON string holding
+/// `{"action":"INNER_JUMP","uri":"...","uriParams":{"lat":...,"lng":...}}`).
+/// Pure JSON transform - lives in Models (not AppStore) so this file has no
+/// dependency back up into the app's central store.
+enum JumpParam {
+    static func params(_ m: [String: Any]) -> [String: Any] {
+        guard let raw = ciString(m, ["JumpParam", "jumpParam"]), !raw.isEmpty,
+              let obj = jsonToAny(raw) else { return [:] }
+        return (obj["uriParams"] as? [String: Any]) ?? obj
+    }
+}
+
+
 enum TripBuilder {
     struct Event: Identifiable {
         let id: String
@@ -167,7 +183,7 @@ enum TripBuilder {
             guard let kind = ciString(m, ["InfoTypeId", "infoTypeId"])?.uppercased(),
                   kind == "IGNITION" || kind == "FLAMEOUT" else { return nil }
             let id = ciString(m, ["StubId", "stubId"]) ?? ciString(m, ["Id", "id"]) ?? ""
-            let p = AppStore.jumpParams(m)
+            let p = JumpParam.params(m)
             guard let at = VM.serverDate(p["gpsTime"])
                     ?? VM.serverDate(ciPick(m, ["CreatedAt", "createdAt"])) else { return nil }
             var coord: CLLocationCoordinate2D?

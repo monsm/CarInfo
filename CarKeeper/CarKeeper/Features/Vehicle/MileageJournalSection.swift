@@ -95,14 +95,7 @@ struct MileageJournalSection: View {
                             selection: $currentPeriod,
                             label: "账期")
 
-            DSGroup(footer: "与上面同口径") {
-                ForEach(Array(TripCostType.allCases.prefix(4)), id: \.self) { type in
-                    DSGroupRow {
-                        DSKeyValueRow(key: type.displayName,
-                                      value: String(format: "¥%.1f", total(type)))
-                    }
-                }
-            }
+            costBreakdownSection
 
             entriesSection
 
@@ -163,6 +156,73 @@ struct MileageJournalSection: View {
         periodEntries.filter { $0.type == type }.map(\.amount).reduce(0, +)
     }
 
+    // Round 9 redesign: this used to be a `DSGroup` of 7 identical
+    // key-value rows plus a "总计" row at the bottom - a flat list that
+    // gives every cost type the exact same visual weight regardless of
+    // how much of the spend it actually represents. Replaced with a
+    // composition view: the total as a dominant number up top, a
+    // proportional segmented bar showing the spend mix at a glance, and
+    // a compact color-keyed legend underneath instead of 7 full-height
+    // list rows.
+    private var costBreakdownSection: some View {
+        let totalAmt = TripCostType.allCases.reduce(0) { $0 + total($1) }
+        let items = TripCostType.allCases.map { (type: $0, amt: total($0)) }.filter { $0.amt > 0 }
+        return VStack(alignment: .leading, spacing: TokensSpacing.md) {
+            HStack(alignment: .firstTextBaseline, spacing: TokensSpacing.xxs) {
+                Text("¥")
+                    .font(TokensTypo.metric(18))
+                    .foregroundStyle(TokensPalette.secondary)
+                Text(String(format: "%.1f", totalAmt))
+                    .font(TokensTypo.display(38, weight: .semibold))
+                    .foregroundStyle(TokensPalette.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text("本账期支出")
+                    .font(TokensTypo.footnote)
+                    .foregroundStyle(TokensPalette.secondary)
+                    .padding(.leading, TokensSpacing.xs)
+            }
+
+            if items.isEmpty {
+                Text("还没有记录")
+                    .font(TokensTypo.footnote)
+                    .foregroundStyle(TokensPalette.secondary)
+            } else {
+                GeometryReader { geo in
+                    HStack(spacing: TokensSpacing.xxs) {
+                        ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(costColor(idx))
+                                .frame(width: max(4, geo.size.width
+                                                   * CGFloat(item.amt / max(totalAmt, 0.01))))
+                        }
+                    }
+                }
+                .frame(height: 10)
+
+                VStack(spacing: TokensSpacing.xs) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
+                        HStack(spacing: TokensSpacing.sm) {
+                            Circle().fill(costColor(idx)).frame(width: 7, height: 7)
+                            Text(item.type.displayName)
+                                .font(TokensTypo.footnote)
+                                .foregroundStyle(TokensPalette.primary)
+                            Spacer(minLength: TokensSpacing.sm)
+                            Text(String(format: "¥%.1f", item.amt))
+                                .font(TokensTypo.dataSmall)
+                                .foregroundStyle(TokensPalette.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .dsSurface(padding: TokensSpacing.md, radius: TokensRadius.medium)
+    }
+
+    private func costColor(_ idx: Int) -> Color {
+        TokensPalette.pageAccents[idx % TokensPalette.pageAccents.count]
+    }
+
     private var entriesSection: some View {
         DSGroup(title: "明细",
                 trailing: "\(periodEntries.count)",
@@ -187,6 +247,13 @@ struct AddCostEntrySheet: View {
     @State private var showTypePicker = false
     @State private var selectedDate = Date()
     @State private var odometerText: String = ""
+    // Round 27: 这张表单原本三个文本输入框（金额/备注/里程）互相之间完全没有
+    // 焦点关联，填完金额只能手动点下一个框。补一个本地 FocusState 让它们按
+    // "金额→备注→里程"顺序串联；.decimalPad 没有回车键，用键盘工具条按钮，
+    // 默认键盘的备注框则用 submitLabel+onSubmit。不改 Double(amountText) 等
+    // 既有解析/保存逻辑。
+    private enum Field: Hashable { case amount, note, odometer }
+    @FocusState private var focusedField: Field?
 
     var body: some View {
         NavigationStack {
@@ -206,7 +273,17 @@ struct AddCostEntrySheet: View {
                 Section("金额") {
                     TextField("金额（元）", text: $amountText)
                         .keyboardType(.decimalPad)
+                        .focused($focusedField, equals: .amount)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("下一步") { focusedField = .note }
+                            }
+                        }
                     TextField("备注（可选）", text: $noteText)
+                        .focused($focusedField, equals: .note)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .odometer }
                 }
                 Section("日期") {
                     DatePicker("日期", selection: $selectedDate, displayedComponents: .date)
@@ -214,10 +291,18 @@ struct AddCostEntrySheet: View {
                 Section("里程（可选）") {
                     TextField("当前里程 km", text: $odometerText)
                         .keyboardType(.decimalPad)
+                        .focused($focusedField, equals: .odometer)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("完成") { focusedField = nil }
+                            }
+                        }
                 }
             }
             .navigationTitle("添加记录")
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }

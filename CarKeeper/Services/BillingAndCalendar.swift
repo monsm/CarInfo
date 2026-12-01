@@ -302,15 +302,40 @@ struct VehicleValuationSection: View {
                     }
                 }
 
+                // Round 9 redesign: the estimate used to be a big number
+                // followed by a plain "折旧百分比" text row - the retained-
+                // vs-lost value split (the whole point of a depreciation
+                // estimate) was never actually visualized, only stated as
+                // a number. Added a two-segment retained/depreciated bar
+                // directly under the headline figure.
                 DSGroup(title: "估算") {
-                    DSGroupRow {
-                        DSBigNumber(value: String(format: "%.0f", estimatedValue), unit: "元",
-                                    caption: "按规则算出的估算值", size: 52,
-                                    tint: TokensPalette.primary)
-                    }
                     DSGroupRow(showsSeparator: false) {
-                        DSKeyValueRow(key: "相对购车价的折旧",
-                                      value: String(format: "%.1f%%", depreciationPercent))
+                        VStack(alignment: .leading, spacing: TokensSpacing.md) {
+                            DSBigNumber(value: String(format: "%.0f", estimatedValue), unit: "元",
+                                        caption: "按规则算出的估算值", size: 52,
+                                        tint: TokensPalette.primary)
+                            GeometryReader { geo in
+                                let keptFraction = max(0, min(1, 1 - depreciationPercent / 100))
+                                HStack(spacing: TokensSpacing.xxs) {
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .fill(TokensPalette.success)
+                                        .frame(width: geo.size.width * CGFloat(keptFraction))
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .fill(TokensPalette.track)
+                                }
+                            }
+                            .frame(height: 8)
+                            HStack {
+                                Text(String(format: "保值 %.0f%%", 100 - depreciationPercent))
+                                    .font(TokensTypo.caption2)
+                                    .foregroundStyle(TokensPalette.success)
+                                Spacer(minLength: TokensSpacing.sm)
+                                Text(String(format: "折旧 %.0f%%", depreciationPercent))
+                                    .font(TokensTypo.caption2)
+                                    .foregroundStyle(TokensPalette.secondary)
+                            }
+                        }
+                        .padding(.vertical, TokensSpacing.xs)
                     }
                 }
 

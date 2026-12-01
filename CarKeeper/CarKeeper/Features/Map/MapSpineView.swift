@@ -5,6 +5,11 @@ import CoreLocation
 struct MapSpineView: View {
     let store = AppStore.shared
     @EnvironmentObject var nav: NavState
+    // Round 7 arbitration: the bottom bar and toast cross-fade were two of
+    // the handful of `.animation` call sites never covered by Reduce
+    // Motion anywhere in the app, despite being the highest-frequency
+    // navigation surface (every mode switch plays this).
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
     @Environment(\.horizontalSizeClass) private var sizeClass
     @ObservedObject private var weather = WeatherService.shared
@@ -48,10 +53,11 @@ struct MapSpineView: View {
     var layer: MapSpineLayer { MapSpineLayer(rawValue: layerRaw) ?? .now }
     private var homeMode: HomeMode { HomeMode(rawValue: homeModeRaw) ?? .now }
 
+    // Round 6: `vehicle` is a normal strip member now (see HomeMode.swift's
+    // file header), so the special "it isn't really in the strip" branch
+    // that used to live here is gone - every mode, `vehicle` included,
+    // reads its drag position the same way.
     private var deckPos: Double {
-        if homeMode == .vehicle {
-            return barRowDrag != nil ? max(0, modePosition) : Double(modeIndex)
-        }
         return modePosition >= 0 ? modePosition : Double(modeIndex)
     }
 
@@ -111,7 +117,7 @@ struct MapSpineView: View {
             }
         }
         .environment(\.stackTopInset, topSafeGap + TokensSpacing.md)
-        .animation(.easeOut(duration: 0.2), value: nav.currentToast?.text)
+        .animation(reduceMotion ? nil : TokensMotion.fade, value: nav.currentToast?.text)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
@@ -124,7 +130,7 @@ struct MapSpineView: View {
         }
         .controlCommandFlow($quickRequest)
         .task {
-            if let last = store.parkingLocation {
+            if let last = store.location.parkingLocation {
                 camera = .camera(MapCamera(centerCoordinate: last.coordinate,
                                            distance: cameraDistance,
                                            heading: 0,
@@ -141,13 +147,13 @@ struct MapSpineView: View {
             drawerOpen = true
             if new == .charge { Task { await searchChargersIfNeeded() } }
         }
-        .onChange(of: store.currentLocation?.coordinate.latitude) { _, _ in centerOnCar(force: false) }
-        .onChange(of: store.mapFocus) { _, f in if let f { focusOn(f) } }
+        .onChange(of: store.location.currentLocation?.coordinate.latitude) { _, _ in centerOnCar(force: false) }
+        .onChange(of: store.location.mapFocus) { _, f in if let f { focusOn(f) } }
         .onReceive(NotificationCenter.default.publisher(for: .locationUpdated)) { _ in
             centerOnCar(force: false)
         }
         .onChange(of: PhoneLocation.shared.mapCoordinate?.latitude) { _, _ in
-            guard follow == .phone, !store.isCarMoving else { return }
+            guard follow == .phone, !store.location.isCarMoving else { return }
             fly(to: PhoneLocation.shared.mapCoordinate)
         }
     }
@@ -176,8 +182,21 @@ struct MapSpineView: View {
 
     private func bottomBar(pageWidth: CGFloat) -> some View {
         HStack(spacing: Self.barSeam) {
-            arm(icon: "car.fill", current: homeMode == .vehicle) { nav.openMode(.vehicle) }
-                .accessibilityLabel(Text(homeMode == .vehicle ? "车辆（当前所在）" : "车辆"))
+            // Round 6: this used to always open 车辆, the one mode that was
+            // deliberately missing from the strip below. Now that 车辆 is a
+            // normal strip member (see HomeMode.swift), this arm is
+            // repurposed as a "jump back to 现在/地图" shortcut - the
+            // conventional always-available recenter button, and no longer
+            // the only way to reach an entire feature module.
+            // Round 7 arbitration: this shortcut only switches the bottom
+            // mode strip back to "现在" - it never recenters the camera or
+            // touches location at all, yet shared `location.fill` with the
+            // genuinely location-based "手机的位置" button in
+            // MapQuickButtons (same screen, visible at the same time).
+            // `map.fill` doesn't collide with the location-pin family used
+            // for real recenter/locate actions elsewhere in the app.
+            arm(icon: "map.fill", current: homeMode == .now) { nav.openMode(.now) }
+                .accessibilityLabel(Text(homeMode == .now ? "现在（当前所在）" : "回到现在 / 地图"))
             Spacer(minLength: 0)
             DSSwipeStrip(items: HomeMode.stripItems,
                          selectedID: $homeModeRaw,
@@ -195,7 +214,7 @@ struct MapSpineView: View {
         .padding(.bottom, Self.barGap)
         .frame(minWidth: pageWidth, maxWidth: pageWidth)
         .contentShape(Rectangle())
-        .animation(TokensMotion.fade, value: barDragging)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.fade, value: barDragging)
         .simultaneousGesture(bottomBarDrag)
     }
 
@@ -242,7 +261,7 @@ struct MapSpineView: View {
     private var armDisc: some View {
         Color.clear
             .frame(width: Self.armSize, height: Self.armSize)
-            .dsGlass(in: Circle(), interactive: true)
+            .dsGlass(in: Circle(), tier: .ultraThin, interactive: true)
             .contentShape(Circle())
     }
 
@@ -256,56 +275,8 @@ struct MapSpineView: View {
 
     @ViewBuilder
     private var quickArm: some View {
-        if barDragging {
-            armPlaceholder
-        } else {
-            Menu {
-                ForEach(Self.quickCommands, id: \.key) { c in
-                    Button {
-                        TokensHaptic.tap()
-                        if c.changesState {
-                            quickRequest = ControlRequest(key: c.key, name: c.name)
-                        } else {
-                            Task { await refreshCondition(c) }
-                        }
-                    } label: {
-                        Label(c.name, systemImage: c.symbol)
-                    }
-                }
-            } label: {
-                armDisc.overlay { armGlyph(icon: "key.fill") }
-            }
-            .buttonStyle(.plain)
-            .transition(.opacity)
-            .accessibilityLabel(Text("快捷车控"))
-            .accessibilityHint(Text("锁车、解锁、闪灯、鸣笛、远程寻车（需控车码）、刷新车况"))
-        }
+        MapQuickCommandMenu(quickRequest: $quickRequest, barDragging: barDragging, armSize: Self.armSize)
     }
-
-    private struct QuickCommand {
-        let key: String
-        let name: String
-        let symbol: String
-        var changesState: Bool = true
-    }
-
-    private static let quickCommands: [QuickCommand] = [
-        QuickCommand(key: "LockDoor", name: "锁车", symbol: "lock.fill"),
-        QuickCommand(key: "UnLockDoor", name: "解锁", symbol: "lock.open.fill"),
-        QuickCommand(key: "FlashLight", name: "闪灯", symbol: "lightbulb.fill"),
-        QuickCommand(key: "Whistle", name: "鸣笛", symbol: "speaker.wave.2.fill"),
-        QuickCommand(key: "RemoteSearchCar", name: "远程寻车", symbol: "location.fill"),
-        QuickCommand(key: "UpCarCondition", name: "刷新车况", symbol: "arrow.clockwise",
-                     changesState: false)
-    ]
-
-    private func refreshCondition(_ c: QuickCommand) async {
-        let ok = await store.sendControlCommand(c.key)
-        ToastManager.shared.show(ok ? "\(c.name)指令已发送" : "\(c.name)发送失败",
-                                         icon: ok ? c.symbol : "exclamationmark.triangle.fill")
-    }
-
-
 
     @ViewBuilder
     private func pageDeck(pageWidth: CGFloat) -> some View {
@@ -362,6 +333,11 @@ struct MapSpineView: View {
         .mapScope(mapScope)
     }
 
+    // Round 5 arbitration：原来这个菜单外观只暗示"选图层"（按钮只显示当前图层
+    // 名字+上下箭头），但点开后除了 4 个图层选项还塞进了"全局刷新""此刻的光"
+    // （regular 宽度下还有"新车况窗口"）——三类完全不同作用域的操作被合并进
+    // 同一个外观单一的入口。现在这里只保留与外观一致的图层切换职责，其余三个
+    // 操作拆到 moreMenu(_:) 这个独立、外观上就暗示"更多操作"的入口。
     func layerMenu(_ d: MapSpineData) -> some View {
         Menu {
             ForEach(MapSpineLayer.allCases) { l in
@@ -372,7 +348,36 @@ struct MapSpineView: View {
                     Label(l.title, systemImage: l == layer ? "checkmark.circle.fill" : "circle")
                 }
             }
-            Divider()
+        } label: {
+            HStack(spacing: TokensSpacing.xs) {
+                Text(layer.title)
+                    .font(TokensTypo.caption)
+                    .tracking(TokensTracking.label)
+                Image(safeSymbol: "chevron.up.chevron.down", fallback: "chevron.down")
+                    .font(TokensTypo.micro)
+            }
+            .foregroundStyle(TokensPalette.accent)
+            .padding(.horizontal, TokensSpacing.snug)
+            // Round 37: this capsule used to size purely to its caption-
+            // font content (~24-26pt tall), while moreMenu right next to
+            // it in the same HStack is an explicit 44pt tap circle - two
+            // controls on the same row, same baseline, one at the HIG
+            // minimum touch target and one well under it, with no design
+            // reason for the gap. Height now matches moreMenu; the
+            // capsule shape itself is unchanged (it still needs the
+            // extra width for "layer name + chevron").
+            .frame(minHeight: TokensSize.tap)
+            .background(Capsule().fill(TokensPalette.fillSubtle))
+            .overlay(Capsule().strokeBorder(TokensPalette.hairline,
+                                            lineWidth: TokensHair.border))
+            .contentShape(Capsule())
+        }
+        .accessibilityLabel(Text("图层：\(layer.title)"))
+        .accessibilityHint(Text("点开：看哪一层、回到车"))
+    }
+
+    func moreMenu(_ d: MapSpineData) -> some View {
+        Menu {
             Button {
                 TokensHaptic.tap()
                 Task { await RefreshLoop.shared.refreshAll() }
@@ -394,23 +399,23 @@ struct MapSpineView: View {
                 }
             }
         } label: {
-            HStack(spacing: TokensSpacing.xs) {
-                Text(layer.title)
-                    .font(TokensTypo.caption)
-                    .tracking(TokensTracking.label)
-                Image(safeSymbol: "chevron.up.chevron.down", fallback: "chevron.down")
-                    .font(TokensTypo.micro)
-            }
-            .foregroundStyle(TokensPalette.accent)
-            .padding(.horizontal, TokensSpacing.snug)
-            .padding(.vertical, TokensSpacing.xs)
-            .background(Capsule().fill(TokensPalette.fillSubtle))
-            .overlay(Capsule().strokeBorder(TokensPalette.hairline,
-                                            lineWidth: TokensHair.border))
-            .contentShape(Capsule())
+            Image(safeSymbol: "ellipsis.circle", fallback: "ellipsis.circle")
+                .font(TokensTypo.caption)
+                .foregroundStyle(TokensPalette.accent)
+                .padding(TokensSpacing.xs)
+                .background(Circle().fill(TokensPalette.fillSubtle))
+                .overlay(Circle().strokeBorder(TokensPalette.hairline, lineWidth: TokensHair.border))
+                .frame(minWidth: TokensSize.tap, minHeight: TokensSize.tap)
+                .contentShape(Circle())
         }
-        .accessibilityLabel(Text("图层：\(layer.title)"))
-        .accessibilityHint(Text("点开：看哪一层、重取数据、此刻的光、回到车"))
+        .accessibilityLabel(Text("更多：重取数据、此刻的光"))
+        // Round 7 arbitration: this hint used to promise "看哪一层" (that's
+        // `layerMenu`, a separate adjacent control) and "回到车" (that's
+        // `MapQuickButtons.recenterCar`, a different button entirely) -
+        // neither action actually lives in this menu. Describe only what
+        // opening this menu really shows.
+        .accessibilityHint(Text(sizeClass == .regular ? "点开：全局刷新、此刻的光、新车况窗口"
+                                                       : "点开：全局刷新、此刻的光"))
     }
 
 
@@ -452,7 +457,7 @@ struct MapSpineView: View {
         didCenterOnce = true
         ToastManager.shared.show(f.label.isEmpty ? "已移到事件位置" : f.label,
                                  icon: "mappin.and.ellipse")
-        store.mapFocus = nil
+        store.location.mapFocus = nil
     }
 
 
@@ -467,7 +472,7 @@ struct MapSpineView: View {
 
     @MainActor
     private func searchChargersIfNeeded(force: Bool = false) async {
-        guard let car = store.currentLocation else {
+        guard let car = store.location.currentLocation else {
             return
         }
         let key = String(format: "%.4f,%.4f", car.coordinate.latitude, car.coordinate.longitude)

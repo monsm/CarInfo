@@ -20,7 +20,7 @@ struct MapCarPin: View {
             .foregroundStyle(TokensInk.primary)
             .padding(.horizontal, TokensSpacing.snug)
             .padding(.vertical, TokensSpacing.xs)
-            .dsGlassCapsule()
+            .dsGlassCapsule(tier: .ultraThin)
             .accessibilityHidden(true)
     }
 

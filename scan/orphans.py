@@ -78,6 +78,9 @@ ENTRY_MARKERS = [
 WHITELIST = {
     "CarKeeper/CarKeeper/Features/SiriShortcuts.swift":
         "AppIntent 由系统按定义发现（Siri/快捷指令），代码里不需要引用 —— 见该文件头部说明",
+    "CarKeeper/CarKeeper/Design/DSGlass.swift":
+        "DSGlassTier 是 dsGlass 系列修饰符的参数类型：调用点只写默认值或枚举 case，"
+        "从不显式命名类型名；它由本文件的公开方法签名消费，不是死代码",
 }
 
 TOP_TYPE_RE = re.compile(

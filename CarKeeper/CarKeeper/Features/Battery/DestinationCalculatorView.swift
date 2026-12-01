@@ -5,6 +5,9 @@ struct DestinationCalculatorSection: View {
     private let store = AppStore.shared
     @State private var distance = ""
     @State private var canReach: Bool?
+    // Round 27: .decimalPad 没有回车键，输完距离后用户只能点别处才能收起键盘；
+    // 补一个本地 FocusState，配合键盘工具条的"完成"按钮，不涉及 calculate() 逻辑。
+    @FocusState private var distanceFocused: Bool
 
     var body: some View {
         DSSection(title: "目的地续航", footer: footer) {
@@ -13,6 +16,13 @@ struct DestinationCalculatorSection: View {
                     TextField("目的地距离", text: $distance)
                         .keyboardType(.decimalPad)
                         .font(TokensTypo.body)
+                        .focused($distanceFocused)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("完成") { distanceFocused = false }
+                            }
+                        }
                     Text("km")
                         .font(TokensTypo.footnote)
                         .foregroundStyle(TokensPalette.secondary)
@@ -20,8 +30,14 @@ struct DestinationCalculatorSection: View {
                         .font(TokensTypo.footnote.weight(.semibold))
                         .foregroundStyle(TokensPalette.ambient)
                         .disabled(Double(distance) == nil)
+                        // Round 7 arbitration: editing the distance field
+                        // used to leave the previous calculation's result
+                        // on screen until the user tapped "算一算" again -
+                        // easy to misread a stale "够用" as the answer for
+                        // the number currently in the box.
                 }
             }
+            .onChange(of: distance) { _, _ in canReach = nil }
             if let reach = canReach {
                 DSGroupRow(showsSeparator: false) {
                     DSKeyValueRow(key: "能否到达",
@@ -43,9 +59,14 @@ struct DestinationCalculatorSection: View {
 
     private func calculate() {
         guard let dist = Double(distance), dist > 0 else { canReach = nil; return }
-        let e = VM.energy(store.caches, store.car)
+        let e = VM.energy(store.caches, store.vehicle.car)
         let range = Double(Int(e.range) ?? 0)
         let usable = e.socPct > 0 ? range * 0.85 : 0
-        canReach = usable >= dist
+        let reach = usable >= dist
+        canReach = reach
+        // Round 35: this result used to be a silent label swap - matching
+        // the same success/error buzz every other instant-answer action in
+        // the app already uses (PIN check, command results, ...).
+        TokensHaptic.result(reach)
     }
 }

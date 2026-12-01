@@ -49,10 +49,10 @@ extension MapSpineView {
 
     @MainActor
     func centerOnCar(force: Bool) {
-        guard let c = store.currentLocation?.coordinate else { return }
-        if didCenterOnce && !force && !store.isCarMoving { return }
+        guard let c = store.location.currentLocation?.coordinate else { return }
+        if didCenterOnce && !force && !store.location.isCarMoving { return }
         didCenterOnce = true
-        let heading = store.carHeadingDeg
+        let heading = store.location.carHeadingDeg
         guard let pos = MapCameraFollow.camera(on: c, heading: heading,
                                                distance: cameraDistance,
                                                pitch: cameraPitch) else { return }

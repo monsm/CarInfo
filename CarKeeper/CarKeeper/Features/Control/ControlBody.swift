@@ -69,7 +69,11 @@ struct BodyState {
             ("后雾灯", "RearFoglamp", "RearFogLight"),
             ("示廓灯", "PositionLamp", "PositionLight"),
             ("左转向灯", "LeftTurnSignal", "TurnLndicatorLeft"),
-            ("右转向灯", "RightTurnSignal", "TurnLndicatorRight")
+            ("右转向灯", "RightTurnSignal", "TurnLndicatorRight"),
+            // Round 6 addition (requirement B gap): real field, never shown
+            // anywhere before this pass - fits naturally alongside the
+            // other instrument-cluster lamps already rendered here.
+            ("充电指示灯", "BatteryChargeLightStatus", nil)
         ]
         for (label, k1, k2) in lampDefs {
             let x1 = num(k1), x2 = k2.map { num($0) }
@@ -86,6 +90,18 @@ struct BodyState {
         if let sunroof = ciNumber(ctrl, ["Sunroof", "sunroof"]) {
             extraRows.append(Row(label: "天窗", value: sunroof == 0 ? "关闭" : "开启",
                                  cls: sunroof != 0 ? "bad" : "ok"))
+        }
+        // Round 7 arbitration: `trunk` is a real, already-modeled field
+        // (CAControlStatus.trunk, confirmed present in real network capture
+        // as `"trunk":0`) and the exact same field VM.bodyStatus already
+        // surfaces elsewhere as "后备箱" - but this BodyState (the one that
+        // actually drives the Control page's 3D car model and detail card)
+        // never parsed it, so `trunkIsOpen()`'s `.contains("后备箱")` lookup
+        // below always came up empty and the 3D model's trunk was always
+        // rendered as "closed" regardless of its real state.
+        if let trunk = ciNumber(ctrl, ["Trunk", "trunk"]) {
+            extraRows.append(Row(label: "后备箱", value: trunk == 0 ? "已关" : "开启",
+                                 cls: trunk != 0 ? "bad" : "ok"))
         }
 
         let badCount = doorRows.filter { $0.cls == "bad" }.count

@@ -4,6 +4,7 @@ import PhotosUI
 struct MineView: View {
     private let store = AppStore.shared
     @State private var logoutConfirm = false
+    @State private var showPinSetup = false
     @EnvironmentObject var nav: NavState
     @State private var tab: HomeSub = .settings
     @ObservedObject private var wallpaper = WallpaperService.shared
@@ -15,7 +16,7 @@ struct MineView: View {
         out.append(StackCard(id: "tabs", content: AnyView(
             DSSegmentPicker(options: HomeSub.mineTabs.map { (value: $0, title: $0.title) },
                             selection: $tab,
-                            label: "段落"))))
+                            label: "我的页面分类"))))
         switch tab {
         case .emergency:
             out.append(StackCard(id: "emergency", title: "应急",
@@ -60,6 +61,14 @@ struct MineView: View {
         } message: {
             Text("退出后需要重新登录，本机记录不会删除。")
         }
+        .sheet(isPresented: $showPinSetup) {
+            PINKeypadView(mode: .setup)
+                .onReceive(NotificationCenter.default.publisher(for: .pinConfirmed)) { note in
+                    guard let pin = note.object as? String else { return }
+                    store.control.savePin(pin)
+                    ToastManager.shared.show("控车码已更新", icon: "key.fill")
+                }
+        }
     }
 
     private var profileCard: some View {
@@ -67,11 +76,20 @@ struct MineView: View {
         return DSCard(padding: TokensSpacing.md, radius: TokensRadius.large) {
             VStack(alignment: .leading, spacing: TokensSpacing.lg) {
                 HStack(spacing: TokensSpacing.lg) {
+                    // Round 9 redesign: the avatar used to be a single
+                    // letter on a flat neutral fill - visually
+                    // indistinguishable from a disabled/placeholder
+                    // state. Wrapped in the same accent gradient used for
+                    // this round's "hero" treatments elsewhere, so the
+                    // one element representing the signed-in person reads
+                    // as deliberately styled.
                     Text(um?.avatar ?? "主")
                         .font(TokensTypo.title2.weight(.semibold))
-                        .foregroundStyle(TokensPalette.secondary)
+                        .foregroundStyle(TokensPalette.labelOnTint)
                         .frame(width: 64, height: 64)
-                        .background(Circle().fill(TokensPalette.fillSubtle))
+                        .background(Circle().fill(TokensPalette.heroGradient))
+                        .overlay(Circle().strokeBorder(TokensPalette.surface, lineWidth: 2))
+                        .shadow(color: TokensPalette.accent.opacity(0.25), radius: 8, y: 3)
 
                     VStack(alignment: .leading, spacing: TokensSpacing.xs) {
                         Text(um?.name ?? "车主")
@@ -95,7 +113,7 @@ struct MineView: View {
                 DSDivider()
 
                 HStack(spacing: TokensSpacing.xl) {
-                    profileStat(label: "车辆", value: "\(store.cars.count)", unit: "辆")
+                    profileStat(label: "车辆", value: "\(store.vehicle.cars.count)", unit: "辆")
                     if let gt = um?.gender, !gt.isEmpty {
                         profileStat(label: "性别", value: gt, unit: nil)
                     }
@@ -141,11 +159,28 @@ struct MineView: View {
     private var settingsGroups: some View {
         VStack(spacing: TokensSpacing.xl) {
 
+            // Round 36: wallpaperRow used to share this flat "应用" group
+            // with two one-tap settings (控车码/退出登录) even though it is
+            // itself a small feature - a segmented source picker, a 120pt
+            // preview, and up to 3 conditional buttons plus footnotes, all
+            // inside one DSGroupRow. Next to two genuinely single-line
+            // rows it read as something stuffed into a box too small for
+            // it. It now gets a title of its own, big enough to carry a
+            // standalone group header, and the remaining two rows stay
+            // together as the actual "一次点击完成" settings they are.
+            DSGroup(title: "背景图") {
+                customRow(last: true) { wallpaperRow }
+            }
+
             DSGroup(title: "应用") {
-                customRow { wallpaperRow }
+                customRow { pinRow }
                 customRow(last: true) { logoutRow }
             }
 
+            // Round 4：原来挂在"车辆 → 保养"页最底下，和保养没关系（导出的是行程/
+            // 充电/指令/诊断数据，不是保养记录）。搬到这里，和下面"隐私与数据"的
+            // 清除操作放一类——都是"整个 App 的数据"，该在同一个地方找到。
+            ExportDataSection()
 
             PrivacySection()
         }
@@ -271,6 +306,28 @@ struct MineView: View {
                 wallpaperPickItem = nil
             }
         }
+    }
+
+    // Round 5 arbitration：Siri 捷径的 .noPin 提示一直说"请先在 App 里设置 PIN"，
+    // 但全仓库找不到任何"设置/修改控车 PIN"的入口——PIN 只会在用户第一次通过
+    // Control 页/地图快捷菜单发指令、走完 PINKeypadView 时被动隐式保存。这里补上
+    // 这个一直被承诺、却从未存在过的入口。
+    private var pinRow: some View {
+        Button { showPinSetup = true } label: {
+            HStack(spacing: TokensSpacing.sm) {
+                Image(safeSymbol: "key.fill", fallback: "key.fill")
+                    .font(TokensTypo.fixed(15))
+                Text(store.control.readPin() == nil ? "设置控车码" : "修改控车码").font(TokensTypo.body)
+                Spacer()
+                Image(safeSymbol: "chevron.right", fallback: "chevron.right")
+                    .font(TokensTypo.fixed(13, weight: .semibold))
+                    .foregroundStyle(TokensPalette.tertiary)
+            }
+            .foregroundStyle(TokensPalette.primary)
+            .padding(.vertical, TokensSpacing.snug)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func pickSource(_ s: WallpaperSource) {

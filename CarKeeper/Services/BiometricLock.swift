@@ -5,6 +5,7 @@ import UIKit
 
 struct BiometricLockOverlay: View {
     @Binding var isAuthenticated: Bool
+    var onCancel: (() -> Void)? = nil
     @State private var errorMessage: String?
     @State private var showUnlock = false
 
@@ -35,6 +36,12 @@ struct BiometricLockOverlay: View {
                         Label("解锁", systemImage: "faceid")
                     }
                     .buttonStyle(DSPrimaryButtonStyle())
+
+                    if let onCancel {
+                        Button("取消", action: onCancel)
+                            .font(TokensTypo.footnote)
+                            .foregroundStyle(TokensPalette.secondary)
+                    }
                 }
                 .frame(maxWidth: 320)
             }

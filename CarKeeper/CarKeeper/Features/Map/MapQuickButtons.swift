@@ -59,7 +59,7 @@ extension MapSpineView {
             .font(TokensTypo.fixed(17, weight: .semibold))
             .foregroundStyle(dimmed ? TokensInk.tertiary : TokensInk.primary)
             .frame(width: TokensSize.tap, height: TokensSize.tap)
-            .dsGlass(in: Circle(), interactive: true)
+            .dsGlass(in: Circle(), tier: .ultraThin, interactive: true)
             .contentShape(Circle())
     }
 

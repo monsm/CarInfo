@@ -79,10 +79,6 @@ func unwrapEntity(_ any: Any?) -> [String: Any]? {
 func ciVal(_ cache: [String: Any?], _ key: String) -> [String: Any]? {
     (cache[key]) as? [String: Any]
 }
-func nestedObject(_ o: [String: Any]?, _ key: String) -> [String: Any]? {
-    guard let o else { return nil }
-    return (o[key]) as? [String: Any]
-}
 
 func cacheObject(_ cache: [String: Any?], _ key: String) -> [String: Any]? {
     (cache[key]) as? [String: Any]

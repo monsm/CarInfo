@@ -777,7 +777,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 
 ---
 
-## 6. 本机持久化清单（24 个 `carkeeper_*` 键）
+## 6. 本机持久化清单（31 个 `carkeeper_*` 键）
 
 > 判据：**服务端有这个字段吗？** 有 → 不落盘；没有（只能本机攒）→ 落盘，并在文档与界面上说清它是本机的。
 >
@@ -808,7 +808,14 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 | `carkeeper_maintenance_photos` | 保养单据照（base64） | 账号 | ✅ |
 | `carkeeper_insurance_policies` | 保单 | 账号 | ✅ |
 | `carkeeper_inspections` | 年检记录 | 账号 | ✅ |
+| `carkeeper_hist_cellhealth_v1` | 电芯一致性曲线（20 分钟一点 ≈ 7 天） | 账号 | ✅ |
+| `carkeeper_hist_tyrediff_v1` | 胎温不对称曲线（15 分钟一点 ≈ 6 天） | 账号 | ✅ |
+| `carkeeper_pending_control_task` | 未收尾的车控指令（冷启动后向服务端补问一次结果） | 账号 | ✅ |
 | `carkeeper_biometric_setup` | 生物识别已设置 | 设备 | ❌ |
+| `carkeeper_app_lock_enabled` | App 启动/前台恢复锁开关 | 设备 | ❌ |
+| `carkeeper_siri_feedback_pending` | Siri 指令反馈：是否有待展示的结果 | 设备 | ❌ |
+| `carkeeper_siri_feedback_name` | Siri 指令反馈：指令名称 | 设备 | ❌ |
+| `carkeeper_siri_feedback_success` | Siri 指令反馈：成功与否 | 设备 | ❌ |
 | `carkeeper_home_mode` | 上次停留的档位 | 设备 | ❌ |
 | `carkeeper_map_layer` | 地图「现在」层的子层 | 设备 | ❌ |
 | `carkeeper_map_drawer` | 地图抽屉拉出来了没有（2026-09-25「给它一点记忆」） | 设备 | ❌ |
@@ -3703,6 +3710,8 @@ Combine 发布者可以订阅**（这一点在 `AppStore` 自己的头注里就�
 - `RefreshLoop.Cadence.moving`：2 → **1**。每一拍走新的 `AppStore.fetchMotion()`（只取定位那一份）。
 - **每 10 拍**（第 10、20、30…拍）改取一整趟 `fetchCore()`（车况四项）：电量 / 续航 / 胎压 /
   车锁这些读数的变化尺度是分钟级，1 秒问一次它们不会有新答案。
+  ⚠️ **2026-09-27 之后又校准为 1.5s**（见 `Services/RefreshLoop.swift` 内联注释与
+  changan_net_log_20260922.log 的真实抓包间隔），此处"1"已过期，不要照这个数字改回去。
 - 算账：旧版 2 秒 × 4 接口 = **2.0 请求/秒**；新版 1 + 4/10 = **1.4 请求/秒**。运动那部分快一倍，
   而总请求量少三成 —— 「不要浪费请求」与「1 秒」不冲突，前提是分清「一秒一变」与「分钟一变」。
 - **车速的出处跟着搬了**：`VM.driveStatus` 的车速与 `isMoving` 从 control 的 `VehicleSpeed`

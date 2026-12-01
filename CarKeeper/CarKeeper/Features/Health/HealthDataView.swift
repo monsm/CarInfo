@@ -14,7 +14,14 @@ struct HealthDataView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if loading {
+            // Round 25 fix: `loading` goes back to true whenever
+            // `loadIfNeeded()`/`reload()` re-fires (re-appear, retry button),
+            // not only on the very first load. Gating on `model == nil` too
+            // means a background refresh no longer wipes an already-shown
+            // health report back to the skeleton - it only appears before
+            // any report has ever loaded, matching VehicleTelemetryView's
+            // `loading && groups.isEmpty` convention.
+            if loading && model == nil {
                 loadingState
             } else if let model {
                 scoreSection(model)
@@ -26,14 +33,13 @@ struct HealthDataView: View {
                               title: "读取失败",
                               message: err,
                               actionTitle: "重新加载",
-                              cls: "warn") { Task { await load() } }
+                              cls: "warn") { reload() }
             } else {
                 DSPlaceholder(icon: "checkmark.shield",
                               title: "暂无检测报告",
                               message: "完成一次全车检测后显示",
-                              actionTitle: "重新加载") { Task { await load() } }
+                              actionTitle: "重新加载") { reload() }
             }
-            RawDataSection(kind: .check)
         }
         .onAppear {
             autoOpenBadSystems()
@@ -49,16 +55,24 @@ struct HealthDataView: View {
     }
 
 
+    // Round 9 redesign: this used to be a horizontal "ring on the left,
+    // verdict text on the right" row - a layout borrowed from every
+    // generic fitness-score widget. Flipping it into a vertical gauge
+    // panel (big dial centered on top, verdict/chip/timestamp centered
+    // underneath, like a dashboard instrument cluster) plus growing the
+    // ring itself to 168pt makes the score read as the page's single
+    // dominant instrument instead of one item in a row.
     private func scoreSection(_ m: HealthModel) -> some View {
         let tint = scoreColor(m.scorePct)
         return VStack(alignment: .leading, spacing: 0) {
             DSSectionHeader(title: "健康评分")
 
-            HStack(alignment: .center, spacing: TokensSpacing.lg) {
-                DSRing(progress: Double(max(0, min(100, m.scorePct))) / 100.0, tint: tint) {
+            VStack(spacing: TokensSpacing.md) {
+                DSRing(progress: Double(max(0, min(100, m.scorePct))) / 100.0,
+                       tint: tint, size: 168, lineWidth: 16) {
                     VStack(spacing: TokensSpacing.xxs) {
                         Text(m.score.isEmpty ? "--" : m.score)
-                            .font(TokensTypo.display(44, weight: .semibold))
+                            .font(TokensTypo.display(56, weight: .semibold))
                             .foregroundStyle(tint)
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
@@ -70,10 +84,11 @@ struct HealthDataView: View {
                 .accessibilityLabel(Text("健康评分"))
                 .accessibilityValue(Text(m.score.isEmpty ? "没有报告" : "\(m.score) 分"))
 
-                VStack(alignment: .leading, spacing: TokensSpacing.sm) {
+                VStack(spacing: TokensSpacing.sm) {
                     Text(verdict(m.scorePct))
                         .font(TokensTypo.title3)
                         .foregroundStyle(TokensPalette.primary)
+                        .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     if let vs = m.vehicleStatus, !vs.isEmpty {
                         DSChip(text: vehicleText(vs), cls: vehicleCls(vs), icon: vehicleIcon(vs))
@@ -86,8 +101,8 @@ struct HealthDataView: View {
                             .minimumScaleFactor(0.8)
                     }
                 }
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity)
             .padding(.top, TokensSpacing.sm)
             .padding(.bottom, TokensSpacing.lg)
 
@@ -269,9 +284,18 @@ struct HealthDataView: View {
                             .minimumScaleFactor(0.85)
                     }
                     Spacer(minLength: TokensSpacing.sm)
+                    // Round 36: this row's percentage used to carry full
+                    // semibold + status-hue weight at all times, which let
+                    // a small warm-toned (orange/red) badge visually
+                    // outcompete the page's actual headline instrument -
+                    // the 168pt score ring above, often rendered in the
+                    // cooler `info` teal when the overall score is still
+                    // good. Warm hues draw the eye regardless of size, so
+                    // the full status color is now reserved for the
+                    // row the user has actually opened.
                     Text("\(sys.healthPct)%")
-                        .font(TokensTypo.data.weight(.semibold))
-                        .foregroundStyle(tint)
+                        .font(TokensTypo.data)
+                        .foregroundStyle(isOpen ? tint : TokensPalette.secondary)
                         .lineLimit(1)
                     Image(safeSymbol: "chevron.down", fallback: "chevron.down")
                         .font(TokensTypo.caption.weight(.semibold))
@@ -475,20 +499,35 @@ struct HealthDataView: View {
 
 
     private func loadIfNeeded() {
+        guard loadTask == nil || loadTask!.isCancelled else { return }
+        loadTask = Task { await load() }
+    }
+
+    // Round 5 arbitration：和 ChargeView 同样的问题——"重新加载"按钮原来直接
+    // `Task { await load() }`，`load()` 只在结束时写 loading = false、从未在
+    // 开头写 true，点击后界面不会出现任何加载态，也不会取消上一个还没完成的
+    // 请求。改成统一的 reload() 模式。
+    private func reload() {
+        loadTask?.cancel()
+        loading = true
         loadTask = Task { await load() }
     }
 
     @MainActor
     private func load() async {
-        guard !store.carId.isEmpty else { loading = false; return }
+        guard !store.vehicle.carId.isEmpty else { loading = false; return }
+        loading = true
         let api = APIClient.shared
         do {
-            let checkRaw = try await api.getCarCheck(carId: store.carId)
+            let checkRaw = try await api.getCarCheck(carId: store.vehicle.carId)
             store.saveCache(["check": checkRaw])
-            model = VM.healthModel(store.caches["check"] as? [String: Any])
+            model = store.health.healthModel
             errText = nil
         } catch {
             errText = error.localizedDescription
+            // Round 18: see ChargeView.load() - passive load failure,
+            // light warning haptic rather than a full error buzz.
+            TokensHaptic.warning()
             if model == nil { loading = false }
         }
         loading = false

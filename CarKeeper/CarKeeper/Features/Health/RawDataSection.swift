@@ -36,7 +36,13 @@ struct RawDataSection: View {
         Group {
             VStack(alignment: .leading, spacing: TokensSpacing.lg) {
                 sectionBar
-                if loading {
+                // Round 25 fix: `loading` is re-set to true by the manual
+                // refresh button and by `onKindChange()`/`loadIfNeeded()`,
+                // not only on the very first load for this `kind`. Gating on
+                // `blocks.isEmpty` too means re-fetching no longer discards
+                // already-shown rows back to the skeleton - it only appears
+                // before any rows have ever loaded for the current `kind`.
+                if loading && blocks.isEmpty {
                     loadingState
                 } else if blocks.isEmpty {
                     if !errText.isEmpty {
@@ -48,7 +54,7 @@ struct RawDataSection: View {
                     } else {
                         DSPlaceholder(icon: "doc.text.magnifyingglass",
                                       title: "暂无数据",
-                                      message: store.carId.isEmpty ? "请先绑定车辆" : "下拉或点右上角刷新重试",
+                                      message: store.vehicle.carId.isEmpty ? "请先绑定车辆" : "下拉或点右上角刷新重试",
                                       actionTitle: "重新加载") { reload() }
                     }
                 } else {
@@ -73,14 +79,20 @@ struct RawDataSection: View {
             kindMenu
             Button { copyAll() } label: { Image(safeSymbol: "doc.on.doc", fallback: "doc.on.doc") }
                 .accessibilityLabel(Text("复制全部数据"))
+                .frame(width: TokensSize.tap, height: TokensSize.tap)
+                .contentShape(Rectangle())
             Button { reload() } label: { Image(safeSymbol: "arrow.clockwise", fallback: "arrow.clockwise") }
                 .accessibilityLabel(Text("刷新"))
+                .frame(width: TokensSize.tap, height: TokensSize.tap)
+                .contentShape(Rectangle())
             ShareLink(item: shareText,
                       subject: Text("全量数据 · \(kind.title)"),
                       preview: SharePreview(kind.title)) {
                 Image(safeSymbol: "square.and.arrow.up", fallback: "square.and.arrow.up")
             }
             .accessibilityLabel(Text("分享"))
+            .frame(width: TokensSize.tap, height: TokensSize.tap)
+            .contentShape(Rectangle())
         }
         .font(TokensTypo.fixed(15))
         .foregroundStyle(TokensPalette.ambient)
@@ -201,7 +213,7 @@ struct RawDataSection: View {
     }
 
     private func loadIfNeeded() {
-        guard !store.carId.isEmpty else { loading = false; return }
+        guard !store.vehicle.carId.isEmpty else { loading = false; return }
         guard loadTask == nil || loadTask!.isCancelled else { return }
         switch kind {
         case .status, .charge, .location, .env, .check:
@@ -218,13 +230,13 @@ struct RawDataSection: View {
         loadTask = nil
         blocks = reloadBlocks()
         errText = ""
-        loading = blocks.isEmpty && !store.carId.isEmpty
+        loading = blocks.isEmpty && !store.vehicle.carId.isEmpty
         if loading { loadTask = Task { await load() } }
     }
 
     @MainActor
     private func load() async {
-        let carId = store.carId
+        let carId = store.vehicle.carId
         var newBlocks: [Block] = []
         var err = ""
 
@@ -256,7 +268,7 @@ struct RawDataSection: View {
             newBlocks = raw.map { userBlocks($0) } ?? []
             if newBlocks.isEmpty { err = "暂无用户资料" }
         case .car:
-            let raw = store.car
+            let raw = store.vehicle.car
             newBlocks = raw.map { carBlocks($0) } ?? []
             if newBlocks.isEmpty { err = "暂无车辆档案" }
         }
@@ -269,12 +281,16 @@ struct RawDataSection: View {
 
         blocks = newBlocks
         errText = err
+        // Round 18: same policy as ChargeView/HealthDataView - a quiet
+        // background fetch coming back empty/failed gets the light
+        // warning haptic, not silence and not a full error buzz.
+        if !err.isEmpty { TokensHaptic.warning() }
         loading = false
     }
 
     private func fetchMissing() async {
         let api = APIClient.shared
-        let carId = store.carId
+        let carId = store.vehicle.carId
         switch kind {
         case .status: if let v = try? await api.getControl(carId: carId) { store.saveCache(["control": v]) }
         case .charge: if let v = try? await api.getCharge(carId: carId) { store.saveCache(["charge": v]) }
@@ -367,7 +383,7 @@ struct RawDataSection: View {
                 var childRows: [(String, String)] = []
                 for item in ciArray(sys, ["Child"]) ?? [] {
                     let name = ciString(item, ["ItemName"]) ?? ""
-                    let status = ciString(item, ["Status"]) ?? "正常"
+                    let status = ciString(item, ["Status"]) ?? "--"
                     childRows.append((name, "状态 \(status) · 检测值 \(ciString(item, ["DetectValue"]) ?? "--")"))
                 }
                 out.append(Block(h: sName, rows: childRows))
@@ -377,7 +393,7 @@ struct RawDataSection: View {
     }
 
     private func analysisBlocks() -> [Block] {
-        let s = AN.summarize(store.caches, store.car)
+        let s = AN.summarize(store.caches, store.vehicle.car)
         var out: [Block] = []
         out.append(Block(h: "综合结论", rows: [
             ("状态", s.overall.title), ("说明", s.overall.sub)

@@ -7,11 +7,11 @@ struct ScoreSection: View {
     private let store = AppStore.shared
 
     private var efforts: [Double] {
-        store.tripHistory.compactMap { $0.avgEfficiency }
+        store.trip.tripHistory.compactMap { $0.avgEfficiency }
     }
 
     private var percents: [Double] {
-        store.tripHistory.compactMap { $0.kmPerPercent }
+        store.trip.tripHistory.compactMap { $0.kmPerPercent }
     }
 
     private var score: DriveScore { DriveScore(efforts: efforts, percents: percents) }
@@ -54,34 +54,57 @@ struct ScoreSection: View {
         .accessibilityLabel(Text("驾驶评分详情"))
     }
 
+    // Round 9 redesign: this used to be a left-aligned "64pt number + 等级
+    // 文字" row, unrelated in shape to the health-score gauge the rest of
+    // the app now uses for "overall score out of 100" readouts. Moved to
+    // the same centered `DSRing` gauge-panel pattern as HealthDataView's
+    // score section, so the two "score out of 100" moments in the app
+    // (health, driving) share one visual language instead of two.
     private var hero: some View {
-        VStack(alignment: .leading, spacing: TokensSpacing.sm) {
-            HStack(alignment: .firstTextBaseline, spacing: TokensSpacing.sm) {
-                if let s = overallScore {
-                    DSBigNumber(value: "\(s)", unit: "分", size: 64, tint: scoreTint)
-                    if let g = grade {
-                        Text("等级 \(g)")
-                            .font(TokensTypo.subheadline)
+        VStack(spacing: TokensSpacing.md) {
+            if let s = overallScore {
+                DSRing(progress: Double(s) / 100.0, tint: scoreTint,
+                       size: 136, lineWidth: 13, gapDegrees: 104,
+                       showsTicks: true, tickCount: 22) {
+                    VStack(spacing: TokensSpacing.xxs) {
+                        Text("\(s)")
+                            .font(TokensTypo.display(44, weight: .semibold))
                             .foregroundStyle(scoreTint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        if let g = grade {
+                            Text("等级 \(g)")
+                                .font(TokensTypo.caption)
+                                .foregroundStyle(scoreTint)
+                        }
                     }
-                } else {
+                }
+                .accessibilityLabel(Text("驾驶评分"))
+                .accessibilityValue(Text("\(s) 分"))
+            } else {
+                DSRing(progress: 0, tint: TokensPalette.tertiary,
+                       size: 136, lineWidth: 13, gapDegrees: 104, showsTicks: false) {
                     Text("—")
-                        .font(TokensTypo.display(64))
+                        .font(TokensTypo.display(44))
                         .foregroundStyle(TokensPalette.tertiary)
                 }
-                Spacer(minLength: 0)
             }
 
-            Text("\(store.tripHistory.count) 段行程 · 其中 \(percents.count) 段有每 1% SOC 的续航读数")
-                .font(TokensTypo.caption)
-                .foregroundStyle(TokensPalette.secondary)
+            VStack(spacing: TokensSpacing.xs) {
+                Text("\(store.trip.tripHistory.count) 段行程 · 其中 \(percents.count) 段有每 1% SOC 的续航读数")
+                    .font(TokensTypo.caption)
+                    .foregroundStyle(TokensPalette.secondary)
+                    .multilineTextAlignment(.center)
 
-            Text(usesPercent
-                 ? "每 1% SOC 的续航，基准是自己的中位数"
-                 : "基准 \(Int(DriveScore.baselineEfficiency)) kWh/100km · 每高出 1 度扣 4 分")
-                .font(TokensTypo.caption2)
-                .foregroundStyle(TokensPalette.tertiary)
+                Text(usesPercent
+                     ? "每 1% SOC 的续航，基准是自己的中位数"
+                     : "基准 \(Int(DriveScore.baselineEfficiency)) kWh/100km · 每高出 1 度扣 4 分")
+                    .font(TokensTypo.caption2)
+                    .foregroundStyle(TokensPalette.tertiary)
+                    .multilineTextAlignment(.center)
+            }
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var dimensions: some View {
@@ -143,7 +166,7 @@ struct ScoreSection: View {
 
     @ViewBuilder
     private var perTrip: some View {
-        let recent = Array(store.tripHistory.prefix(8)).reversed()
+        let recent = Array(store.trip.tripHistory.prefix(8)).reversed()
         let base = baseline
         let points: [ScorePoint] = recent.enumerated().compactMap { idx, t in
             guard let base else { return nil }
@@ -167,10 +190,25 @@ struct ScoreSection: View {
                 }
                 .chartYScale(domain: 0...100)
                 .frame(height: 130)
+                // Round 7 arbitration: Swift Charts renders nothing for
+                // VoiceOver by default - this was the only chart in the app
+                // still missing the accessibility summary pattern that
+                // ChargeView/DSTrendChart already established elsewhere.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("逐段得分趋势"))
+                .accessibilityValue(Text(chartAccessibilitySummary(points)))
             }
         } else {
             emptyNotice("至少两段才连得成线")
         }
+    }
+
+    private func chartAccessibilitySummary(_ points: [ScorePoint]) -> String {
+        guard let first = points.first, let last = points.last else { return "没有数据" }
+        let values = points.map(\.v)
+        let maxV = values.max() ?? 0
+        let minV = values.min() ?? 0
+        return "共 \(points.count) 段，最新 \(last.v) 分（第一段 \(first.v) 分），最高 \(maxV) 分，最低 \(minV) 分"
     }
 
     private var emptyState: some View {
@@ -184,7 +222,8 @@ struct ScoreSection: View {
         }
         .padding(TokensSpacing.md)
         .background {
-            RoundedRectangle(cornerRadius: TokensRadius.medium, style: .continuous)
+            // Round 17: 同心圆角，`minimum` 兜底到原来的 `TokensRadius.medium`。
+            ConcentricRectangle(corners: .concentric(minimum: TokensRadius.medium), isUniform: true)
                 .fill(TokensPalette.panel)
         }
     }

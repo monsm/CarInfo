@@ -175,17 +175,25 @@ final class CarRig {
             * simd_quatf(angle: pitch, axis: [1, 0, 0])
     }
 
-    func applyState(doorCls: [String], trunkOpen: Bool, windowsOpen: Bool) {
+    // Round 38 fix: this used to take a single `windowsOpen: Bool` and, if
+    // true, overwrite EVERY door's material to warning color regardless
+    // of that door's own `doorCls` - so one open window anywhere on the
+    // car painted all four doors orange, even when all four were
+    // correctly locked. The status strip right below this model
+    // (ControlHeaderSection.statusTelltaleStrip) already names the exact
+    // window at fault and says nothing about doors, so the two were
+    // contradicting each other on the same screen. `windowCls` carries
+    // the same four-quadrant granularity `doorCls` already has (both come
+    // from BodyState.doorRows/.windowRows, which are defined in the same
+    // 左前/右前/左后/右后 order), so each door now reflects only its own
+    // door-lock state plus its own window's state, never its neighbors'.
+    func applyState(doorCls: [String], trunkOpen: Bool, windowCls: [String]) {
         install()
         for (i, door) in doors.enumerated() {
-            let cls = doorCls.indices.contains(i) ? doorCls[i] : "ok"
-            let color = cls == "bad" ? TokensPalette.warning : TokensPalette.success
+            let doorBad = doorCls.indices.contains(i) && doorCls[i] == "bad"
+            let windowBad = windowCls.indices.contains(i) && windowCls[i] == "bad"
+            let color = (doorBad || windowBad) ? TokensPalette.warning : TokensPalette.success
             door.model?.materials = [paint(color, roughness: 0.3)]
-        }
-        if windowsOpen {
-            for door in doors {
-                door.model?.materials = [paint(TokensPalette.warning.opacity(0.55), roughness: 0.3)]
-            }
         }
         if let trunk {
             trunk.model?.materials = [paint(trunkOpen ? TokensPalette.warning : TokensPalette.success, roughness: 0.3)]
@@ -204,7 +212,7 @@ final class CarRig {
 struct CarModelView: View {
     var doorCls: [String]
     var trunkOpen: Bool
-    var windowsOpen: Bool
+    var windowCls: [String]
     var onTapPart: (CarPart) -> Void
 
     private let rig = CarRig.shared
@@ -215,7 +223,7 @@ struct CarModelView: View {
     @State private var pitchAtDragStart: Float = 0.34
 
     private var stateKey: String {
-        doorCls.joined(separator: ",") + "|\(trunkOpen)|\(windowsOpen)"
+        doorCls.joined(separator: ",") + "|\(trunkOpen)|" + windowCls.joined(separator: ",")
     }
 
     var body: some View {
@@ -223,10 +231,10 @@ struct CarModelView: View {
             let car = CarRig.shared
             car.install()
             content.add(car.root)
-            car.applyState(doorCls: doorCls, trunkOpen: trunkOpen, windowsOpen: windowsOpen)
+            car.applyState(doorCls: doorCls, trunkOpen: trunkOpen, windowCls: windowCls)
         }
         .onChange(of: stateKey) { _, _ in
-            rig.applyState(doorCls: doorCls, trunkOpen: trunkOpen, windowsOpen: windowsOpen)
+            rig.applyState(doorCls: doorCls, trunkOpen: trunkOpen, windowCls: windowCls)
         }
         .gesture(
             DragGesture(minimumDistance: 2)
@@ -252,9 +260,39 @@ struct CarModelView: View {
         .onAppear { rig.setPose(yaw: yaw, pitch: pitch) }
         .onChange(of: yaw) { _, y in rig.setPose(yaw: y, pitch: pitch) }
         .onChange(of: pitch) { _, p in rig.setPose(yaw: yaw, pitch: p) }
-        .accessibilityElement()
+        // Round 5 arbitration：原来整个 RealityView 被包成一个不可拆分的
+        // accessibilityElement，VoiceOver 用户完全点不到四门/大灯/喇叭——这些
+        // 可点击目标全部只存在于 RealityKit 内部的 TapGesture 命中测试里，不在
+        // 无障碍树上。改成 `children: .contain` 并叠加与 CarPart 一一对应的独立
+        // 可访问元素，每个都绑定 accessibilityAction 直接调用 onTapPart，这样
+        // VoiceOver 用户可以逐个滑动选中每个部件并触发指令，和用手指点击等价。
+        .accessibilityElement(children: .contain)
+        .overlay {
+            VStack(spacing: 0) {
+                ForEach(CarPart.allCases, id: \.self) { part in
+                    Color.clear
+                        .frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityLabel(Text(accessibilityName(part)))
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            TokensHaptic.tap()
+                            onTapPart(part)
+                        }
+                }
+            }
+            .accessibilityHidden(false)
+        }
         .accessibilityLabel(Text("车辆三维模型"))
         .accessibilityValue(Text("四门与后备箱的状态用颜色标出"))
         .accessibilityHint(Text("左右拖动可以转动车身"))
+    }
+
+    private func accessibilityName(_ part: CarPart) -> String {
+        switch part {
+        case .headLight: return "前灯，双击闪灯"
+        case .horn: return "喇叭，双击鸣笛"
+        default: return "\(part.title)，双击锁车/解锁"
+        }
     }
 }

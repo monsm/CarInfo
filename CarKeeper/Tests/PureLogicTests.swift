@@ -356,11 +356,15 @@ final class APIEnvelopeTests: XCTestCase {
     }
 
     func testMessageHasMoreOnlyWhenFullPageAndNotLast() {
+        // Round 5 arbitration：`short` 用例原来断言 messageHasMore 为 false，
+        // 但这正是真实抓包里天天出现的正常分页响应（size:2000 只是请求回显的页
+        // 容量上限，不是"本页应有条数"的承诺值）——按服务端明确给出的 last
+        // 字段判断，这里应为 true（还有 2 页没取）。
         let more = #"{"data":{"size":20,"numberOfElements":20,"last":false}}"#
         let short = #"{"data":{"size":2000,"numberOfElements":56,"last":false}}"#
         let last = #"{"data":{"size":20,"numberOfElements":20,"last":true}}"#
         XCTAssertTrue(APIClient.messageHasMore(more))
-        XCTAssertFalse(APIClient.messageHasMore(short))
+        XCTAssertTrue(APIClient.messageHasMore(short))
         XCTAssertFalse(APIClient.messageHasMore(last))
     }
 }
@@ -483,6 +487,18 @@ final class MessageFeedTests: XCTestCase {
                                 "createdAt": "2026-09-22 07:08:25", "new": true]
         XCTAssertFalse(MessageDecoder.decode([m], readSet: []).first!.read)
         XCTAssertTrue(MessageDecoder.decode([m], readSet: ["s2"]).first!.read)
+    }
+
+    // Round 5 arbitration：真实抓包（changan_net_log_20260922.log 第398/425等行）
+    // 里事件消息永远同时带 `readStatus:0` 和 `new:false`，且项目自己验证过这些
+    // 消息"无未读红点"。`new` 必须优先于 `readStatus` 生效，否则这条用例会被
+    // 误判为未读。
+    func testDecodeResolvesRealWorldReadStatusNewConflictWithNewWinning() {
+        let m: [String: Any] = ["stubId": "s3", "title": "点火信息", "content": "C",
+                                "createdAt": "2026-09-22 07:08:25",
+                                "readStatus": 0, "new": false]
+        XCTAssertTrue(MessageDecoder.decode([m], readSet: []).first!.read,
+                      "readStatus:0 与 new:false 同时出现时应以 new 为准，判定为已读/无未读红点")
     }
 }
 
@@ -674,7 +690,11 @@ final class MapSpineHelpersTests: XCTestCase {
                                            lastParkingTime: Date(timeIntervalSince1970: 100))
         XCTAssertEqual(holds.count, 2)
         XCTAssertTrue(holds.first?.isLatest == true)
-        XCTAssertEqual(holds.first?.address, "near")
+        // Round 5 arbitration：原来断言取 history.first（数组里最早追加的一条，
+        // 这里是 "near"），但 history 是按时间顺序追加到末尾的，最近保存的一条
+        // 应该是 history.last（这里是 "far"）。修复 spineHolds 后更新这个断言，
+        // 不能让测试继续把"取最旧记录当最新地址"的 bug 固化成"正确行为"。
+        XCTAssertEqual(holds.first?.address, "far")
         XCTAssertEqual(holds.last?.address, "far")
     }
 

@@ -1,21 +1,34 @@
 import SwiftUI
 
+// MARK: - Round 6 IA redesign
+//
+// Case order now follows the frequency-based mental model from
+// REFACTOR_SUMMARY.md 第六轮 (highest-frequency actions first):
+// 现在(map/status) → 车控(control) → 充电(charge) → 车辆(archive/health/
+// service/参数) → 出行(trips) → 我的(account/settings, lowest frequency).
+// `vehicle` used to be deliberately excluded from `stripItems` and reached
+// only through an isolated, unlabeled icon button to the left of the strip
+// (MapSpineView.bottomBar) - a real inconsistency the app's own
+// accessibility hint had to explain away rather than fix. It is now a
+// first-class member of the swipe strip like every other mode; that left
+// icon button is repurposed as a "jump back to 现在/地图" shortcut (see
+// MapSpineView.swift).
 enum HomeMode: String, CaseIterable, Identifiable {
-    case trips
-    case charge
     case now
     case control
-    case mine
+    case charge
     case vehicle
+    case trips
+    case mine
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .now: return "现在"
-        case .vehicle: return "车辆"
-        case .charge: return "充电"
         case .control: return "车控"
+        case .charge: return "充电"
+        case .vehicle: return "车辆"
         case .trips: return "出行"
         case .mine: return "我的"
         }
@@ -26,6 +39,9 @@ enum HomeMode: String, CaseIterable, Identifiable {
         case .vehicle: return (.vehicle, .profile)
         case .health: return (.vehicle, .health)
         case .service: return (.vehicle, .service)
+        // Round 7 arbitration: matches the Deeplink.telemetry case added
+        // in CarKeeperApp.swift - see that file's comment for why.
+        case .telemetry: return (.vehicle, .telemetry)
         case .battery: return (.charge, nil)
         case .control: return (.control, nil)
         case .trips, .parking, .score, .dashboard: return (.trips, nil)
@@ -37,9 +53,10 @@ enum HomeMode: String, CaseIterable, Identifiable {
 
     static let storageKey = "carkeeper_home_mode"
 
+    // Round 6: `vehicle` no longer excluded - every mode, including 车辆,
+    // is now reachable from the same swipe strip (see file header note).
     static var stripItems: [DSSwipeStrip.Item] {
-        allCases.filter { $0 != .vehicle }
-            .map { DSSwipeStrip.Item(id: $0.rawValue, title: $0.title) }
+        allCases.map { DSSwipeStrip.Item(id: $0.rawValue, title: $0.title) }
     }
 
     var accent: Color {
@@ -75,6 +92,7 @@ enum HomeSub: String, CaseIterable, Identifiable {
     case profile
     case health
     case service
+    case telemetry
     case journeys
     case events
     case settings
@@ -88,6 +106,7 @@ enum HomeSub: String, CaseIterable, Identifiable {
         case .profile: return "档案"
         case .health: return "健康"
         case .service: return "保养"
+        case .telemetry: return "参数"
         case .journeys: return "行程"
         case .events: return "事件"
         case .settings: return "设置"
@@ -96,7 +115,10 @@ enum HomeSub: String, CaseIterable, Identifiable {
         }
     }
 
-    static let vehicleTabs: [HomeSub] = [.profile, .health, .service]
+    // Round 6: added `.telemetry`（参数）作为第四个子 Tab —— 需求 B 新增的
+    // “全车参数”功能点必须从一开始就安排进这里，而不是事后再找地方塞
+    // （见 REFACTOR_SUMMARY.md 第六轮）。
+    static let vehicleTabs: [HomeSub] = [.profile, .health, .service, .telemetry]
     static let tripsTabs: [HomeSub] = [.journeys, .events]
     static let mineTabs: [HomeSub] = [.settings, .emergency, .dev]
 }

@@ -27,7 +27,7 @@ final class KeepAwake {
     private func arm() {
         guard started else { return }
         withObservationTracking {
-            _ = AppStore.shared.isCarMoving
+            _ = AppStore.shared.location.isCarMoving
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.started else { return }
@@ -38,7 +38,7 @@ final class KeepAwake {
     }
 
     private func apply() {
-        let moving = AppStore.shared.isCarMoving
+        let moving = AppStore.shared.location.isCarMoving
         guard applied != moving else { return }
         applied = moving
         UIApplication.shared.isIdleTimerDisabled = moving

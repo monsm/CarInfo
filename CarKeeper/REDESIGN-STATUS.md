@@ -4736,6 +4736,8 @@ actor 归属。只有真机能验：胶囊的质感、行程是否整条居中�
 - `RefreshLoop.Cadence.moving`：2 → **1**；每一拍走新的 `AppStore.fetchMotion()`（只取定位那一份），
   **每 10 拍**改取一整趟 `fetchCore()`（车况四项）—— 电量 / 续航 / 胎压 / 车锁的变化尺度是分钟级，
   1 秒问一次它们不会有新答案。
+  ⚠️ **2026-09-27 之后又校准为 1.5s**（见 `Services/RefreshLoop.swift` 内联注释与
+  changan_net_log_20260922.log 的真实抓包间隔），此处"1"已过期，不要照这个数字改回去。
 - 算账：旧版 2 秒 × 4 接口 = **2.0 请求/秒**；新版 1 + 4/10 = **1.4 请求/秒** ——
   运动那部分快一倍，总请求量反而少三成。
 - **车速的出处跟着搬了**：`VM.driveStatus` 的车速与 `isMoving` 从 control 的 `VehicleSpeed`

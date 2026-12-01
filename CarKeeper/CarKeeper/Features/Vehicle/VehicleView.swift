@@ -12,12 +12,12 @@ struct VehicleView: View {
     @State private var selectedPhoto: UIImage? = nil
     @State private var tab: HomeSub = .profile
 
-    private var isLoading: Bool { store.carId.isEmpty }
-    private var isEmpty:   Bool { !store.carId.isEmpty && store.car == nil }
+    private var isLoading: Bool { store.vehicle.carId.isEmpty }
+    private var isEmpty:   Bool { !store.vehicle.carId.isEmpty && store.vehicle.car == nil }
 
 
     private var isNev: Bool {
-        guard let v = ciString(store.car, ["IsNev"])?.lowercased() else { return false }
+        guard let v = ciString(store.vehicle.car, ["IsNev"])?.lowercased() else { return false }
         return v == "1" || v == "true" || v == "yes" || v == "是"
     }
 
@@ -34,7 +34,7 @@ struct VehicleView: View {
                               title: "未绑定车辆",
                               message: "请先绑定车辆",
                               actionTitle: "重新加载") { reloadVehicle() }
-            } else if VM.vehicleSummary(store.car, store.controlCache) != nil {
+            } else if VM.vehicleSummary(store.vehicle.car, store.control.cache) != nil {
                 content()
             } else {
                 DSPlaceholder(icon: "exclamationmark.triangle",
@@ -77,7 +77,12 @@ struct VehicleView: View {
         out.append(StackCard(id: "tabs", content: AnyView(
             DSSegmentPicker(options: HomeSub.vehicleTabs.map { (value: $0, title: $0.title) },
                             selection: $tab,
-                            label: "段落"))))
+                            // Round 7 arbitration: "段落" is generic enough
+                            // that two segment pickers on screen at once
+                            // would be indistinguishable to VoiceOver -
+                            // ChargeView/MessagesSection already use a more
+                            // specific label for the same component.
+                            label: "车辆信息分类"))))
         switch tab {
         case .health:
             out.append(StackCard(id: "health", title: "体检",
@@ -86,6 +91,10 @@ struct VehicleView: View {
         case .service:
             out.append(StackCard(id: "service", title: "保养",
                                  content: AnyView(MaintenanceMoneyView())))
+        case .telemetry:
+            out.append(StackCard(id: "telemetry", title: "参数",
+                                 at: store.cacheTime("control"),
+                                 content: AnyView(VehicleTelemetryView())))
         default:
             out.append(contentsOf: sectionCards)
         }
@@ -100,7 +109,7 @@ struct VehicleView: View {
 
     @MainActor
     private var sectionCards: [StackCard] {
-        guard let sum = VM.vehicleSummary(store.car, store.controlCache) else {
+        guard let sum = VM.vehicleSummary(store.vehicle.car, store.control.cache) else {
             return [StackCard(id: "empty", content: AnyView(
                 GlassCardEmpty(text: "车辆数据不完整", icon: "exclamationmark.triangle")))]
         }
@@ -127,12 +136,16 @@ struct VehicleView: View {
 
     private func identitySection(_ sum: VehicleSummary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: TokensSpacing.sm) {
-                Text(sum.plate.isEmpty ? "未绑定车牌" : sum.plate)
-                    .font(TokensTypo.metric(34).weight(.semibold))
-                    .foregroundStyle(TokensPalette.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+            // Round 9 redesign: the plate used to be plain bold text next
+            // to a generic "新能源" chip - the single most identity-
+            // defining piece of data on this screen rendered with zero
+            // visual distinction from any other headline. It now renders
+            // as an actual plate-shaped badge (rounded block, white
+            // border, bold tracked letters) colored the way real Chinese
+            // plates are - green for NEVs, blue otherwise - so the color
+            // itself carries the NEV signal instead of only the chip.
+            HStack(alignment: .center, spacing: TokensSpacing.sm) {
+                plateBadge(sum)
                 if isNev {
                     DSChip(text: "新能源", cls: "acc", icon: "bolt.fill")
                 }
@@ -170,6 +183,25 @@ struct VehicleView: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private func plateBadge(_ sum: VehicleSummary) -> some View {
+        Text(sum.plate.isEmpty ? "未绑定车牌" : sum.plate)
+            .font(TokensTypo.metric(20).weight(.bold))
+            .tracking(2)
+            .foregroundStyle(TokensPalette.labelOnTint)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, TokensSpacing.md)
+            .padding(.vertical, TokensSpacing.xs)
+            .background(
+                RoundedRectangle(cornerRadius: TokensRadius.small, style: .continuous)
+                    .fill(isNev ? TokensPalette.success : TokensPalette.accent)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: TokensRadius.small, style: .continuous)
+                    .strokeBorder(TokensPalette.labelOnTint.opacity(0.85), lineWidth: 1.5)
+            )
     }
 
     private func statItems(_ sum: VehicleSummary) -> [DSStatStrip.Item] {
@@ -325,7 +357,7 @@ struct VehicleView: View {
     private struct Grp { let name: String; let rows: [Row] }
 
     private var groups: [Grp] {
-        guard let c = store.car else { return [] }
+        guard let c = store.vehicle.car else { return [] }
         func s2(_ k: String) -> String? {
             let v = ciString(c, [k])
             return (v?.isEmpty ?? true) ? nil : v
@@ -355,7 +387,7 @@ struct VehicleView: View {
         var svc = [row("MaintainSpaceMileage", "保养间隔", suffix: " km"),
                    row("LastMaintainMileage", "上次保养里程", suffix: " km"),
                    row("LastOnlineTime", "最后在线"), row("ActiveTime", "激活时间")].compactMap { $0 }
-        if let plan = store.maintenancePlan {
+        if let plan = store.vehicle.maintenancePlan(control: store.control.cache) {
             let timesSince = max(0, (plan.current - plan.last) / max(1, plan.interval))
             let estPrice = timesSince >= 3 ? AppStore.majorServicePriceEstimate : AppStore.servicePriceEstimate
             let gap = plan.remaining >= 0 ? "再跑 \(plan.remaining) km" : "已超 \(abs(plan.remaining)) km"
@@ -379,15 +411,13 @@ struct VehicleView: View {
             extra.append(Row(k: "实名认证", v: authed ? "已认证" : "未认证"))
         }
         if !extra.isEmpty { out.append(Grp(name: "扩展信息", rows: extra)) }
-
-        let ctl = store.caches["control"] as? [String: Any]
-        var ctlRows: [Row] = []
-        if let ctl, let pv = ciNumber(ctl, ["protocolVer"]) {
-            ctlRows.append(Row(k: "协议版本", v: "V\(pv)"))
-        }
-        if let tl = ciString(ctl, ["ignitionTime"]), !tl.isEmpty { ctlRows.append(Row(k: "点火时间", v: tl)) }
-        if let ll = ciString(ctl, ["lastLoginTime"]), !ll.isEmpty { ctlRows.append(Row(k: "登录时间", v: ll)) }
-        if !ctlRows.isEmpty { out.append(Grp(name: "车况", rows: ctlRows)) }
+        // Round 16 note: the old "车况" group (protocolVer/ignitionTime/
+        // lastLoginTime) was removed from here - those three fields are
+        // technical/专业层 data, not overview content, and have been
+        // migrated to VehicleTelemetryView's "整车状态"/"车联网与隐私"
+        // groups (the "参数" tab) instead. See REFACTOR_SUMMARY.md round
+        // 16 section. Nothing else lived in "车况", so the group is simply
+        // gone rather than left behind half-empty.
         return out
     }
 }
@@ -430,7 +460,7 @@ struct PhotoPickerSheet: View {
     private func present(_ source: UIImagePickerController.SourceType, _ label: String) {
         selectedImage = nil
         guard UIImagePickerController.isSourceTypeAvailable(source) else {
-            ToastManager.shared.show("此设备不支持\(label)", icon: "exclamationmark.triangle")
+            ToastManager.shared.show("此设备不支持\(label)", icon: "exclamationmark.triangle.fill")
             return
         }
         let picker = UIImagePickerController()

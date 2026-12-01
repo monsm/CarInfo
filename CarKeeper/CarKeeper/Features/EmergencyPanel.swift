@@ -2,11 +2,42 @@
 import SwiftUI
 import UIKit
 
+// MARK: - Round 4 note
+//
+// 这四个"快捷操作"原来每个按钮一碰就直接发车控指令（锁车/鸣笛/闪灯/开空调），
+// 零确认 —— 而同一屏顶部的 SOS 按钮反而有"确认拨打"弹窗。锁车、开空调都是会真的
+// 作用在车上的动作（空调会耗电、错按锁车可能把人锁在车外），比打一个随时能挂断的
+// 电话后果更不可逆，却是这屏里唯一没有二次确认的操作。补一个和 SOS 一样风格的
+// confirmationDialog，四个按钮共用同一套。
+//
+// MARK: - Round 5 arbitration note
+//
+// 第五轮审计（交互反馈/信息架构/功能缺陷三份报告独立指出同一问题）发现：上面的
+// confirmationDialog 只是“要不要发”的二次确认，四个操作本身仍然直接调
+// `store.control.sendControlCommand(...)`，完全绕开了 Control 页/地图快捷菜单
+// 统一走的 `ControlCommandFlow`（PIN/生物识别验证闸门），而且用 `_ = await ...`
+// 丢弃了成功/失败结果、无条件弹"成功"Toast。现在改为设置 `controlRequest`，
+// 复用与 ControlView/MapQuickCommandMenu 完全一致的验证与结果反馈路径
+// （`ControlCommandFlow` → `CommandCenter.send`，真实成功/失败 Toast 由
+// `CommandCenter.finish` 给出）。这顺带修复了"开空调"默认温度被硬编码成
+// APIClient 默认值 17℃（空调最低档）的问题：现在和 Control 页/场景卡一样，
+// 通过 `OpenAir` 自动进入 `ACStepperView` 温度选择步骤（默认 25℃，用户可调）。
+enum EmergencyQuickAction: Identifiable {
+    case lock, honk, flash, ac
+    var id: Self { self }
+}
+
 struct EmergencyPanel: View {
     private let store = AppStore.shared
     @State private var showConfirm = false
+    @State private var pendingAction: EmergencyQuickAction?
     @State private var emergencyContact: String = UserDefaults.standard.string(forKey: "emergency_contact") ?? "110"
     @State private var activeEmergency = false
+    @State private var controlRequest: ControlRequest?
+    // Round 27: 紧急联系人号码是 .phonePad 键盘，没有回车键，之前完全没有办法
+    // 从键盘上收起——只能等用户点到屏幕别处。补一个专属的 FocusState，
+    // 配合下面键盘工具条的"完成"按钮使用，不影响 emergencyContact 本身的读写。
+    @FocusState private var contactFieldFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: TokensSpacing.lg) {
@@ -24,6 +55,20 @@ struct EmergencyPanel: View {
         } message: {
             Text("将拨打紧急电话 \(emergencyContact)，是否继续？")
         }
+        .confirmationDialog(confirmTitle(pendingAction),
+                            isPresented: Binding(get: { pendingAction != nil },
+                                                 set: { if !$0 { pendingAction = nil } }),
+                            titleVisibility: .visible) {
+            if let action = pendingAction {
+                Button(confirmTitle(action), role: .destructive) {
+                    pendingAction = nil
+                    Task { await run(action) }
+                }
+            }
+            Button("取消", role: .cancel) { pendingAction = nil }
+        } message: {
+            Text("会立即对你的车生效。")
+        }
         .overlay(
             Group {
                 if activeEmergency {
@@ -31,6 +76,7 @@ struct EmergencyPanel: View {
                 }
             }
         )
+        .controlCommandFlow($controlRequest)
         .accessibilityLabel(Text("紧急求助面板"))
     }
 
@@ -44,7 +90,7 @@ struct EmergencyPanel: View {
                     .strokeBorder(TokensPalette.error, lineWidth: 3)
                     .frame(width: 100, height: 100)
                     .opacity(activeEmergency ? 0.3 : 1)
-                    .animation(.easeInOut(duration: 0.2), value: activeEmergency)
+                    .animation(TokensMotion.fade, value: activeEmergency)
 
                 VStack(spacing: TokensSpacing.xs) {
                     Image(safeSymbol: "exclamationmark.octagon.fill", fallback: "exclamationmark.octagon.fill")
@@ -57,32 +103,63 @@ struct EmergencyPanel: View {
             }
         }
         .accessibilityLabel(Text("紧急呼叫"))
-        .accessibilityHint(Text("长按拨打紧急电话"))
+        // Round 7 arbitration: the button is a plain single-tap `Button`
+        // (`action: { showConfirm = true }`) with no LongPressGesture
+        // anywhere - VoiceOver users double-tap exactly like everywhere
+        // else in the app, then meet a confirmation alert. The old hint
+        // described a gesture that doesn't exist.
+        .accessibilityHint(Text("双击后会出现确认框，确认后拨打紧急电话"))
     }
 
+    // Round 9 redesign: four emergency actions used to sit in a plain
+    // `DSGroup` of chevron rows - identical to a settings list, which
+    // implies "navigate to a details screen", not "fire this action
+    // right now". In a panel whose whole point is fast, unambiguous
+    // action under stress, a 2x2 grid of large color-coded tiles (no
+    // chevron, no navigation framing) is the right shape - same idiom
+    // iOS's own Emergency SOS screen uses.
     private var quickActions: some View {
-        DSGroup(title: "快捷操作") {
-            DSGroupRow {
-                DSRow(icon: "car.fill", title: "远程锁车", showsChevron: true) {
-                    Task { await lockCar() }
+        VStack(alignment: .leading, spacing: TokensSpacing.sm) {
+            DSSectionHeader(title: "快捷操作")
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())],
+                      spacing: TokensSpacing.md) {
+                emergencyTile(icon: "car.fill", title: "远程锁车", tint: TokensPalette.accent) {
+                    pendingAction = .lock
                 }
-            }
-            DSGroupRow {
-                DSRow(icon: "speaker.wave.3.fill", title: "鸣笛寻车", showsChevron: true) {
-                    Task { await honkCar() }
+                emergencyTile(icon: "speaker.wave.2.fill", title: "鸣笛", tint: TokensPalette.warning) {
+                    pendingAction = .honk
                 }
-            }
-            DSGroupRow {
-                DSRow(icon: "lightbulb.fill", title: "闪灯", showsChevron: true) {
-                    Task { await flashLights() }
+                emergencyTile(icon: "lightbulb.fill", title: "闪灯", tint: TokensPalette.warning) {
+                    pendingAction = .flash
                 }
-            }
-            DSGroupRow {
-                DSRow(icon: "fan.fill", title: "开空调", showsChevron: true) {
-                    Task { await turnOnAC() }
+                emergencyTile(icon: "snowflake", title: "开空调", tint: TokensPalette.info) {
+                    pendingAction = .ac
                 }
             }
         }
+    }
+
+    private func emergencyTile(icon: String, title: String, tint: Color,
+                               action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: TokensSpacing.sm) {
+                Image(safeSymbol: icon, fallback: "circle")
+                    .font(TokensTypo.fixed(26, weight: .semibold))
+                    .foregroundStyle(tint)
+                Text(title)
+                    .font(TokensTypo.subheadline.weight(.semibold))
+                    .foregroundStyle(TokensPalette.primary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, TokensSpacing.lg)
+            .background(RoundedRectangle(cornerRadius: TokensRadius.medium, style: .continuous)
+                .fill(tint.opacity(0.12)))
+            .overlay(RoundedRectangle(cornerRadius: TokensRadius.medium, style: .continuous)
+                .strokeBorder(tint.opacity(0.3), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(.isButton)
     }
 
     private var contactCard: some View {
@@ -93,7 +170,15 @@ struct EmergencyPanel: View {
                         .foregroundStyle(TokensPalette.ambient)
                     TextField("输入紧急电话", text: $emergencyContact)
                         .keyboardType(.phonePad)
+                        .textContentType(.telephoneNumber)
                         .font(TokensTypo.data)
+                        .focused($contactFieldFocused)
+                        .toolbar {
+                            ToolbarItemGroup(placement: .keyboard) {
+                                Spacer()
+                                Button("完成") { contactFieldFocused = false }
+                            }
+                        }
                     Button(action: saveContact) {
                         Image(safeSymbol: "checkmark.circle.fill", fallback: "checkmark.circle.fill")
                             .foregroundStyle(TokensPalette.success)
@@ -138,7 +223,15 @@ struct EmergencyPanel: View {
                         .foregroundStyle(TokensPalette.labelOnTint)
                         .padding(.horizontal, TokensSpacing.xl)
                         .padding(.vertical, TokensSpacing.snug)
-                        .background(Capsule().fill(TokensPalette.track))
+                        // Round 38: `TokensPalette.track` is this app's
+                        // "disabled/inert" token elsewhere (ACStepperView's
+                        // unusable +/- buttons, PINKeypadView's empty dot
+                        // outline) - here it was reused for the one
+                        // interactive element on a full-screen "emergency
+                        // call in progress" overlay, which undersells the
+                        // urgency of the only thing a user can tap.
+                        .background(Capsule().strokeBorder(TokensPalette.labelOnTint.opacity(0.6),
+                                                           lineWidth: 1.4))
                 }
             }
         }
@@ -156,24 +249,39 @@ struct EmergencyPanel: View {
         activeEmergency = false
     }
 
+    private func confirmTitle(_ action: EmergencyQuickAction?) -> String {
+        switch action {
+        case .lock: return "远程锁车"
+        case .honk: return "鸣笛"
+        case .flash: return "闪灯"
+        case .ac: return "开空调"
+        case nil: return ""
+        }
+    }
+
+    private func run(_ action: EmergencyQuickAction) async {
+        switch action {
+        case .lock: await lockCar()
+        case .honk: await honkCar()
+        case .flash: await flashLights()
+        case .ac: await turnOnAC()
+        }
+    }
+
     private func lockCar() async {
-        _ = await store.sendControlCommand("LockDoor")
-        ToastManager.shared.show("锁车指令已发送", icon: "lock.fill")
+        controlRequest = ControlRequest(key: "LockDoor", name: "远程锁车")
     }
 
     private func honkCar() async {
-        _ = await store.sendControlCommand("Whistle")
-        ToastManager.shared.show("鸣笛中...", icon: "speaker.wave.3.fill")
+        controlRequest = ControlRequest(key: "Whistle", name: "鸣笛")
     }
 
     private func flashLights() async {
-        _ = await store.sendControlCommand("FlashLight")
-        ToastManager.shared.show("闪灯中...", icon: "lightbulb.fill")
+        controlRequest = ControlRequest(key: "FlashLight", name: "闪灯")
     }
 
     private func turnOnAC() async {
-        _ = await store.sendControlCommand("OpenAir")
-        ToastManager.shared.show("空调已开启", icon: "fan.fill")
+        controlRequest = ControlRequest(key: "OpenAir", name: "开空调")
     }
 
     private func saveContact() {
@@ -182,7 +290,7 @@ struct EmergencyPanel: View {
     }
 
     private func shareLocation() {
-        guard let loc = store.currentLocation else {
+        guard let loc = store.location.currentLocation else {
             ToastManager.shared.show("暂无位置数据", icon: "location.slash")
             return
         }

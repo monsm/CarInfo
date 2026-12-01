@@ -20,3 +20,7 @@ CarKeeper/CarKeeper/TODO_FULL_PLAN.md
 scan/baseline/
 __pycache__/
 *.pyc
+
+# 抓包日志与会话记录（含真实姓名/手机号/车牌/VIN，不进仓库）
+changan_net_log_*.log
+conversation.md

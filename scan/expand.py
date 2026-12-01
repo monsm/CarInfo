@@ -67,16 +67,20 @@ def key(rel):
 
 
 ALLOWED = {
-    key("Features/Battery/ChargeView.swift") + ":96":
+    key("Design/DSRows.swift") + ":30":
+        "分段控件胶囊的高度（控件自身形状，不是内容高度）",
+    key("Features/Battery/BatteryDetailView.swift") + ":96":
         "单体电压柱图（Swift Charts 没有固有高度，不写就是 0）",
-    key("Features/Battery/ChargeView.swift") + ":80":
+    key("Features/Battery/BatteryDetailView.swift") + ":80":
         "温度探针柱图，同上",
+    key("Features/Vehicle/MileageJournalSection.swift") + ":10":
+        "费用占比条（一条 10pt 的图形，不是行高）",
+    "CarKeeper/Services/BillingAndCalendar.swift:8":
+        "保值/折旧两段条（一条 8pt 的图形，不是行高）",
     key("Features/Mine/MineView.swift") + ":120":
         "壁纸缩略图（按宽度填满后裁切，120 是它的展示高度）",
     key("Features/SplashView.swift") + ":2":
         "开场那一横线（2pt 的图形，不是行高）",
-    key("Features/Trips/MessagesSection.swift") + ":30":
-        "标签胶囊自己的形状（分段控件那一档高度，不是内容高度）",
     key("Features/Trips/ScoreSection.swift") + ":5":
         "评分条（一条 5pt 的走线）",
     key("Features/Trips/ScoreSection.swift") + ":130":

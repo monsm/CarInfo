@@ -96,6 +96,7 @@ extension MapSpineView {
             HStack(alignment: .center, spacing: TokensSpacing.sm) {
                 drawerSub(d)
                 Spacer(minLength: TokensSpacing.sm)
+                moreMenu(d)
                 layerMenu(d)
             }
             switch layer {
@@ -130,7 +131,7 @@ extension MapSpineView {
 
     @ViewBuilder
     func drawerSub(_ d: MapSpineData) -> some View {
-        let mileage = VM.vehicleSummary(store.car, store.controlCache)?.mileage
+        let mileage = VM.vehicleSummary(store.vehicle.car, store.control.cache)?.mileage
         let line = Self.join([mileage.map { "表显 \($0) km" },
                               d.chargeText])
         if !line.isEmpty {

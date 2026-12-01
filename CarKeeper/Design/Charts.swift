@@ -34,7 +34,12 @@ struct DSTrendChart: View {
                     y: .value(unit, p.v)
                 )
                 .foregroundStyle(
-                    LinearGradient(colors: [tint.opacity(0.18), tint.opacity(0.01)],
+                    // Round 8 redesign: flat single-hue fade -> a slightly
+                    // richer two-stop fade (brighter just under the line,
+                    // same end point) so trend charts read as a deliberate
+                    // "glow under the line" rather than a plain opacity
+                    // ramp. Same `tint` input, no API change.
+                    LinearGradient(colors: [tint.opacity(0.28), tint.opacity(0.10), tint.opacity(0.01)],
                                    startPoint: .top, endPoint: .bottom)
                 )
                 .interpolationMethod(.monotone)
@@ -98,17 +103,54 @@ struct DSTrendChart: View {
 
 
 
+// MARK: - Round 14 redesign (empty-state emotional design pass)
+//
+// Was a static icon + two lines of text, no sense of progress or of
+// being "alive" - every one of this component's 5 call sites is a case
+// where the underlying history store genuinely *is* accumulating points
+// in the background (or, for one call site, genuinely is not - waiting
+// on the car to report data at all, not on time to pass), so a user
+// looking at this had no way to tell "coming back later will actually
+// help" from "this is broken".
+//
+// `progress` is new and optional, default nil. When a call site can
+// compute a *real* ratio - current accumulated points over a
+// deliberately-chosen "meaningful trend" target point count derived
+// from that store's own sampling interval (see each call site's own
+// comment for how its target was picked - never the literal `>= 2`
+// technical minimum the chart itself gates on, which is far too low to
+// read as a trend) - it passes that ratio and the static icon becomes a
+// small `DSRing` (the same progress-ring primitive already used by
+// `HealthDataView`/`ACStepperView`/`ScoreSection`/`ControlHistorySection`/
+// `MapSpineReadouts`, not a new shape) with the icon nested inside it.
+// When no honest denominator exists for a call site, `progress` stays
+// nil and the icon stays a plain icon - no fabricated percentage.
+//
+// Motion: a one-shot reveal on appear (ring sweeps in / icon fades in),
+// using the same `TokensMotion.draw` + `reduceMotion` fallback pattern
+// `DSLightBar`/`ACStepperView` already use elsewhere, not a
+// `repeatForever` pulse - this project has no `repeatForever` animation
+// anywhere (verified with `ripgrep`), and a view that is empty precisely
+// because the car/background loop hasn't produced new data yet is not a
+// place to spend a perpetual animation's battery cost for a payoff
+// (users don't stare at this screen) that one-shot motion already gives.
 struct DSTrendEmpty: View {
     var icon: String
     var title: String
     var message: String
+    /// 0...1, how far a store genuinely is toward a "meaningful" trend.
+    /// nil (default) when no honest denominator exists for this call
+    /// site - see the type-level comment above.
+    var progress: Double? = nil
+
+    @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var clamped: Double? { progress.map { max(0, min(1, $0)) } }
 
     var body: some View {
         HStack(alignment: .top, spacing: TokensSpacing.md) {
-            Image(safeSymbol: icon, fallback: "chart.xyaxis.line")
-                .font(TokensTypo.fixed(20, weight: .light))
-                .foregroundStyle(TokensPalette.tertiary)
-                .frame(width: 28)
+            glyph
             VStack(alignment: .leading, spacing: TokensSpacing.xxs) {
                 Text(title)
                     .font(TokensTypo.subheadline.weight(.semibold))
@@ -122,5 +164,30 @@ struct DSTrendEmpty: View {
         }
         .padding(.vertical, TokensSpacing.xs)
         .accessibilityElement(children: .combine)
+        .onAppear {
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.draw) {
+                appeared = true
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var glyph: some View {
+        if let clamped {
+            DSRing(progress: appeared ? clamped : 0, tint: TokensPalette.tertiary,
+                   size: 28, lineWidth: 3, showsTicks: false) {
+                Image(safeSymbol: icon, fallback: "chart.xyaxis.line")
+                    .font(TokensTypo.fixed(10, weight: .light))
+                    .foregroundStyle(TokensPalette.tertiary)
+            }
+            .accessibilityHidden(true)
+        } else {
+            Image(safeSymbol: icon, fallback: "chart.xyaxis.line")
+                .font(TokensTypo.fixed(20, weight: .light))
+                .foregroundStyle(TokensPalette.tertiary)
+                .frame(width: 28)
+                .opacity(appeared ? 1 : 0.45)
+                .accessibilityHidden(true)
+        }
     }
 }

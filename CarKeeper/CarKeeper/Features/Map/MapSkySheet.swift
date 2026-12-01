@@ -137,6 +137,9 @@ struct SkyFactTable: View {
                         .foregroundStyle(TokensPalette.primary)
                         .fixedSize()
                 }
+                // Round 7 arbitration: combine label/note/value into one
+                // VoiceOver swipe instead of three separate fragments.
+                .accessibilityElement(children: .combine)
                 .padding(.vertical, TokensSpacing.sm)
                 .overlay(alignment: .top) {
                     Rectangle()

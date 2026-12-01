@@ -73,6 +73,17 @@ extension MapSpineView {
                     .font(TokensTypo.digits(16))
                     .foregroundStyle(r.cls == "na" ? TokensPalette.primary
                                                    : TokensPalette.statusColor(r.cls))
+                    // Round 24 audit: this cell sits in a row of 2-3 equal-width
+                    // columns (`readoutRow`/`readoutsMore`/`readoutsRest`) - the
+                    // column itself flexes with `.frame(maxWidth: .infinity)`, so
+                    // it isn't a fixed-size container. `digits(16)` is already
+                    // capped at 1.3x via `scaledSize`, but it had no line-limit of
+                    // its own, so a long value (e.g. a multi-digit kPa/°C reading)
+                    // at the top
+                    // accessibility size could wrap and break the tidy
+                    // value-over-label column shape. Shrink before wrapping.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if let unit = r.unit {
                     Text(unit)
                         .font(TokensTypo.caption2)
@@ -87,32 +98,80 @@ extension MapSpineView {
         .frame(maxWidth: .infinity, alignment: .center)
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(r.unit.map { "\(r.key) \(r.value) \($0)" } ?? "\(r.key) \(r.value)"))
+        // Round 7 arbitration: colour is the only channel that currently
+        // carries the "胎压过低 / 车锁未锁" warning for these readouts -
+        // VoiceOver users heard a bare number with no sense anything was
+        // wrong. Append the same ok/bad wording DSKeyValueRow/DSChip
+        // already bake into their own accessibility text elsewhere.
+        .accessibilityLabel(Text(
+            (r.unit.map { "\(r.key) \(r.value) \($0)" } ?? "\(r.key) \(r.value)")
+            + (r.cls == "bad" ? "，异常" : "")))
     }
 
 
     @MainActor
     func drawerHead(_ d: MapSpineData, handle: DrawerHandle) -> some View {
-        VStack(alignment: .leading, spacing: TokensSpacing.sm) {
+        VStack(alignment: .leading, spacing: TokensSpacing.md) {
             drawerGrabber(handle)
             summaryBar(d)
         }
     }
 
+    // Round 9 redesign: this used to be three equal-width DSBigNumber
+    // columns (range / SOC / speed) in a plain grid - no visual hierarchy,
+    // just three numbers of identical size fighting for attention. Broke
+    // that symmetry: SOC becomes a dashboard-style gauge dial on the
+    // left (the one reading most people actually glance at first), a
+    // hairline divider separates it from a stacked range/speed pair on
+    // the right where range is large and speed is clearly secondary.
     @MainActor
     func summaryBar(_ d: MapSpineData) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: TokensSpacing.sm) {
-            ForEach(readoutsPrimary(d)) { r in
-                DSBigNumber(value: r.value,
-                            unit: r.unit,
-                            caption: r.key,
-                            size: 30,
-                            tint: r.cls == "na" ? TokensPalette.primary
-                                                : TokensPalette.statusColor(r.cls),
-                            alignment: .center,
-                            weight: .bold)
-                    .frame(maxWidth: .infinity, alignment: .center)
+        let items = readoutsPrimary(d)
+        let range = items[0]
+        let soc = items[1]
+        let speedItem = items[2]
+        let socTint = soc.cls == "na" ? TokensPalette.primary : TokensPalette.statusColor(soc.cls)
+        return HStack(alignment: .center, spacing: TokensSpacing.lg) {
+            DSRing(progress: Double(d.socPct) / 100.0, tint: socTint,
+                   size: 92, lineWidth: 10, gapDegrees: 112, showsTicks: true, tickCount: 20) {
+                VStack(spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 1) {
+                        Text(soc.value)
+                            .font(TokensTypo.display(28, weight: .bold))
+                            .foregroundStyle(socTint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        if let unit = soc.unit {
+                            Text(unit)
+                                .font(TokensTypo.caption2)
+                                .foregroundStyle(TokensPalette.secondary)
+                        }
+                    }
+                    Text(soc.key)
+                        .font(TokensTypo.caption2)
+                        .foregroundStyle(TokensPalette.tertiary)
+                }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(soc.key))
+            .accessibilityValue(Text(soc.unit.map { "\(soc.value)\($0)" } ?? soc.value))
+
+            Rectangle()
+                .fill(TokensPalette.hairline)
+                .frame(width: TokensHair.line, height: 58)
+
+            VStack(alignment: .leading, spacing: TokensSpacing.sm) {
+                DSBigNumber(value: range.value, unit: range.unit, caption: range.key,
+                            size: 32,
+                            tint: range.cls == "na" ? TokensPalette.primary
+                                                     : TokensPalette.statusColor(range.cls),
+                            alignment: .leading, weight: .bold)
+                DSBigNumber(value: speedItem.value, unit: speedItem.unit, caption: speedItem.key,
+                            size: 19,
+                            tint: TokensPalette.secondary,
+                            alignment: .leading, weight: .semibold)
+            }
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
     }
@@ -123,7 +182,10 @@ extension MapSpineView {
             .fill(TokensPalette.track)
             .frame(width: 36, height: 5)
             .frame(maxWidth: .infinity)
-            .frame(height: TokensSpacing.lg)
+            // Round 5 arbitration：原来热区只有 TokensSpacing.lg（24pt），低于 44pt
+            // 的最小点按标准，而这是地图主屏常驻的展开/收起把手。视觉胶囊仍保持
+            // 5pt 高，只放大点击/拖拽判定区域。
+            .frame(height: TokensSize.tap)
             .contentShape(Rectangle())
             .onTapGesture {
                 TokensHaptic.select()
