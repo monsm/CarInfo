@@ -50,7 +50,7 @@ struct TyreCard: View {
             // `StackSpec.Card.padH`），用同心圆角让它的圆角跟外层卡片真正
             // 对齐，而不是各自取一个固定值凑巧看起来差不多；`minimum` 兜底，
             // 算不出同心值时退回原来的 `TokensRadius.medium`，视觉不会变差。
-            .clipShape(.rect(corners: .concentric(minimum: TokensRadius.medium), isUniform: true))
+            .clipShape(.rect(corners: .concentric(minimum: .fixed(TokensRadius.medium)), isUniform: true))
             if tyre.tempRange != "--" {
                 Text("胎温范围 \(tyre.tempRange)")
                     .font(TokensTypo.footnote)

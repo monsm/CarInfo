@@ -242,6 +242,7 @@ final class NavState: ObservableObject, @unchecked Sendable {
     // 标记——Siri 指令后台静默执行完，下次真正回到前台时用 toast 告诉用户
     // 刚执行了什么、结果如何，并像主屏幕快捷操作一样导航到车控页。只在
     // 已登录时处理，避免还在登录页/引导页就被导航打断。
+    @MainActor
     func consumePendingSiriFeedback() {
         guard AppStore.shared.isLoggedIn,
               let feedback = SiriActionFeedback.consumePending() else { return }
@@ -258,6 +259,7 @@ final class NavState: ObservableObject, @unchecked Sendable {
     // （Widget/Siri/系统分享等传入）直接被丢弃，登录成功后也不会把用户带回
     // 原本想去的目的地。改成暂存到 pendingDeeplink，并提示用户，等
     // isLoggedIn 变为 true 后在 root 的 onChange 里消费。
+    @MainActor
     func handle(_ link: Deeplink) {
         guard AppStore.shared.isLoggedIn else {
             pendingDeeplink = link

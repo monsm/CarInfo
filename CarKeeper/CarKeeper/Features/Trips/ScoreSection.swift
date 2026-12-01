@@ -223,7 +223,7 @@ struct ScoreSection: View {
         .padding(TokensSpacing.md)
         .background {
             // Round 17: 同心圆角，`minimum` 兜底到原来的 `TokensRadius.medium`。
-            ConcentricRectangle(corners: .concentric(minimum: TokensRadius.medium), isUniform: true)
+            ConcentricRectangle(corners: .concentric(minimum: .fixed(TokensRadius.medium)), isUniform: true)
                 .fill(TokensPalette.panel)
         }
     }

@@ -81,7 +81,7 @@ struct ControlScenesCard: View {
             .padding(.vertical, TokensSpacing.md)
             // Round 17: 同心圆角，`minimum` 兜底到原来的 `TokensRadius.medium`。
             .background {
-                ConcentricRectangle(corners: .concentric(minimum: TokensRadius.medium), isUniform: true)
+                ConcentricRectangle(corners: .concentric(minimum: .fixed(TokensRadius.medium)), isUniform: true)
                     .fill(TokensPalette.fillSubtle)
             }
             .opacity(disabled ? 0.5 : 1)

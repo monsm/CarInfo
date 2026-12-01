@@ -256,6 +256,6 @@ struct BatteryDetailView: View {
         .padding(.vertical, TokensSpacing.sm)
         // Round 17: 同心圆角，`minimum` 兜底到原来的 `TokensRadius.medium`。
         .background(TokensPalette.fillSubtle,
-                    in: .rect(corners: .concentric(minimum: TokensRadius.medium), isUniform: true))
+                    in: .rect(corners: .concentric(minimum: .fixed(TokensRadius.medium)), isUniform: true))
     }
 }

@@ -249,13 +249,13 @@ struct LoginView: View {
         .frame(height: TokensSize.button)
         .background {
             // Round 17: 同心圆角，`minimum` 兜底到原来的 `TokensRadius.medium`。
-            ConcentricRectangle(corners: .concentric(minimum: TokensRadius.medium), isUniform: true)
+            ConcentricRectangle(corners: .concentric(minimum: .fixed(TokensRadius.medium)), isUniform: true)
                 .fill(TokensPalette.fillSubtle)
         }
         .overlay {
-            ConcentricRectangle(corners: .concentric(minimum: TokensRadius.medium), isUniform: true)
-                .strokeBorder(isFocused ? TokensPalette.accent : TokensPalette.hairline,
-                             lineWidth: isFocused ? 1.6 : TokensHair.border)
+            ConcentricRectangle(corners: .concentric(minimum: .fixed(TokensRadius.medium)), isUniform: true)
+                .stroke(isFocused ? TokensPalette.accent : TokensPalette.hairline,
+                        lineWidth: isFocused ? 1.6 : TokensHair.border)
         }
         .animation(TokensMotion.press, value: isFocused)
     }
