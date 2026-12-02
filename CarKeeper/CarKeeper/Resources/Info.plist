@@ -12,53 +12,91 @@
     <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>zh_CN</string>
+    </array>
     <key>CFBundleName</key>
     <string>$(PRODUCT_NAME)</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
     <string>$(MARKETING_VERSION)</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.you.CarKeeper</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>carkeeper</string>
+            </array>
+        </dict>
+    </array>
     <key>CFBundleVersion</key>
     <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+    <key>NSCameraUsageDescription</key>
+    <string>用于拍摄车辆照片</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>用于验证身份后访问敏感信息</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>用于在地图上显示手机与车辆的位置</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>用于选择车辆照片</string>
+    <key>UIApplicationShortcutItems</key>
+    <array>
+        <dict>
+            <key>UIApplicationShortcutItemType</key>
+            <string>com.you.CarKeeper.quickaction.lockCar</string>
+            <key>UIApplicationShortcutItemTitle</key>
+            <string>锁车</string>
+            <key>UIApplicationShortcutItemSubtitle</key>
+            <string>锁定车门</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key>
+            <string>lock.fill</string>
+        </dict>
+        <dict>
+            <key>UIApplicationShortcutItemType</key>
+            <string>com.you.CarKeeper.quickaction.unlockCar</string>
+            <key>UIApplicationShortcutItemTitle</key>
+            <string>解锁</string>
+            <key>UIApplicationShortcutItemSubtitle</key>
+            <string>解开车门</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key>
+            <string>lock.open.fill</string>
+        </dict>
+        <dict>
+            <key>UIApplicationShortcutItemType</key>
+            <string>com.you.CarKeeper.quickaction.openAir</string>
+            <key>UIApplicationShortcutItemTitle</key>
+            <string>开空调</string>
+            <key>UIApplicationShortcutItemSubtitle</key>
+            <string>打开车内空调（22℃）</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key>
+            <string>fan.fill</string>
+        </dict>
+        <dict>
+            <key>UIApplicationShortcutItemType</key>
+            <string>com.you.CarKeeper.quickaction.findCar</string>
+            <key>UIApplicationShortcutItemTitle</key>
+            <string>寻车</string>
+            <key>UIApplicationShortcutItemSubtitle</key>
+            <string>鸣笛并闪灯</string>
+            <key>UIApplicationShortcutItemIconSymbolName</key>
+            <string>speaker.wave.2.fill</string>
+        </dict>
+    </array>
     <key>UILaunchScreen</key>
     <dict/>
-    <key>UIApplicationSceneManifest</key>
-    <dict>
-        <key>UIApplicationSupportsMultipleScenes</key>
-        <true/>
-    </dict>
     <key>UIRequiredDeviceCapabilities</key>
     <array>
         <string>arm64</string>
-        <string>location-services</string>
     </array>
-    <key>NSLocationWhenInUseUsageDescription</key>
-    <string>用于显示车辆当前位置</string>
-    <key>NSCameraUsageDescription</key>
-    <string>用于拍摄车辆照片</string>
-    <key>NSPhotoLibraryUsageDescription</key>
-    <string>用于选择车辆照片</string>
-    <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>用于保存车辆照片到相册</string>
-    <key>NSFaceIDUsageDescription</key>
-    <string>用于验证身份后访问敏感信息</string>
-    <!-- 2026-09-23 删掉的死键（留着就是在说一件不存在的事）：
-           · NSHealthShareUsageDescription / NSHealthUpdateUsageDescription
-             —— HealthKit 的用途说明。读健康数据的代码早已删除，HealthKit
-                也是要注册的能力（免费账号用不了），系统只会问一个永远不会发生的权限。
-           · CKCloudKitEnabled —— iCloud/CloudKit 的残留开关，同步那套代码早已删光。 -->
-    <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSAllowsArbitraryLoads</key>
-        <true/>
-    </dict>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>
-    </array>
-    <key>CFBundleLocalizations</key>
-    <array>
-        <string>zh_CN</string>
     </array>
 </dict>
 </plist>

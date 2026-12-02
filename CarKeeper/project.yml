@@ -47,6 +47,9 @@ targets:
     resources:
     - path: CarKeeper/Resources/Assets.xcassets
       group: Resources/Assets.xcassets
+    # App Store 隐私清单：UserDefaults 属于 required-reason API。
+    # 侧载不校验它，但缺失会让任何一次上架尝试被 ITMS-91053 拦下。
+    - path: CarKeeper/Resources/PrivacyInfo.xcprivacy
     # 原本这里还有 en.lproj / zh-Hans.lproj 两条资源 —— 但两个目录是空的
     # （一个 .strings 都没有），而且在干净检出里根本不存在（只有开发机的未跟踪目录）。
     # CFBundleLocalizations 只声明 zh_CN，界面文案全部是内联中文，所以这两条是死配置。
@@ -95,27 +98,22 @@ targets:
         # 以下是实际调用了对应 API 就必须存在的键，缺失会直接杀进程（不是报错）
         NSCameraUsageDescription: 用于拍摄车辆照片
         NSPhotoLibraryUsageDescription: 用于选择车辆照片
-        NSPhotoLibraryAddUsageDescription: 用于保存车辆照片到相册
         NSFaceIDUsageDescription: 用于验证身份后访问敏感信息
         # ⚠️ 原本还有 NSHealthShare/UpdateUsageDescription 两条。
         # 用车数据写进 Apple 健康的那套代码（HealthKit 目录）已随死代码清理删除，
         # 全仓再没有任何 HKHealthStore / HealthKit API 调用 —— 留着这两条会让
         # 审核与用户以为 App 在读健康数据。缺声明不会闪退（只有真的调用才会）。
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
+        # 2026-12-02：删除 NSAllowsArbitraryLoads。全仓端点均为 https；
+        # ATS 保持默认。若将来确有单域明文需求，用 NSExceptionDomains
+        # 精确白名单，不要恢复全局放行。
         UISupportedInterfaceOrientations:
         - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
-        # ⚠️ UIRequiresFullScreen 曾在此声明为 true，已移除 —— 它于 iOS 26.0 被 Apple 弃用（迁移指引 TN3192），
-        # 而它的作用恰恰是「把 iPad app 放进兼容模式、退出多任务与动态缩放」，与 #47 的 iPad 分屏目标正相反。
-        # 若将来确需限制窗口尺寸，改用 UISceneSizeRestrictions，不要再把这个键加回来。
-        #
-        # #47 iPad 多窗口/分屏：UIApplicationSupportsMultipleScenes 必须嵌在 UIApplicationSceneManifest
-        # 字典里 —— 写成顶层键系统读不到，此时 openWindow(id:) 会以「app does not support multiple scenes」
-        # 静默失败，界面上的入口点了没有任何反应。
-        UIApplicationSceneManifest:
-          UIApplicationSupportsMultipleScenes: true
+        # 2026-12-02 决策：只支持 iPhone（TARGETED_DEVICE_FAMILY=1）。
+        # 多场景声明已移除：此前它与「全局仅竖屏、无横屏/分栏适配」矛盾，
+        # 且让 App 级锁屏与 NavState 在多窗口下共享同一份状态。
+        # 若将来真支持 iPad，再同时补方向、布局与场景级状态，不要只把 true 加回来。
         # ⚠️ 这里曾有 `NSSupportsLiveActivities: true`。实时活动的界面必须住在
         # 小组件扩展里，而那个扩展已随免费账号清理删除 —— 留着这个键等于告诉系统
         # 「本 App 提供实时活动」，实际却永远不会有。
@@ -126,7 +124,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.you.CarKeeper
         PRODUCT_NAME: CarKeeper
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: 1,2
+        TARGETED_DEVICE_FAMILY: 1
         ENABLE_USER_SCRIPT_SANDBOXING: 'NO'
         # 无 entitlements：本 App 唯一需要过的是 App Group，而它随小组件一起删了。
         # 删掉这个键之前先确认过：现在没有任何能力需要签名文件，少一份文件就少一处

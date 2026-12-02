@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$SCRIPT_DIR"
+cd "$PROJECT_ROOT"
 SCHEME="CarKeeper"
 XCODE_PROJ="$PROJECT_ROOT/$SCHEME.xcodeproj"
 
@@ -43,7 +44,7 @@ for arg in "$@"; do
 done
 
 echo "╔══════════════════════════════════════════════════════════════╗"
-echo "║          长安车管家 — Kansei Design Build System            ║"
+echo "║              长安车管家 — CarKeeper Build System            ║"
 echo "╚══════════════════════════════════════════════════════════════╝"
 echo ""
 log_info "Project: $PROJECT_ROOT"
@@ -69,20 +70,19 @@ run_swiftlint() {
     fi
     
     local lint_output
-    lint_output=$(swiftlint lint --strict $SWIFTLINT_OPTS 2>&1) || true
-    
+    local lint_status=0
+    lint_output=$(swiftlint lint --strict $SWIFTLINT_OPTS 2>&1) || lint_status=$?
+
     if [ -n "$lint_output" ]; then
         echo "$lint_output" | head -50
-        local error_count=$(echo "$lint_output" | grep -c "error" || true)
-        if [ "$error_count" -gt 0 ]; then
-            log_error "发现 $error_count 个 lint 错误"
-            return 1
-        else
-            log_warn "发现 $error_count 个 lint 警告"
-        fi
-    else
-        log_success "SwiftLint 检查通过"
     fi
+
+    if [ "$lint_status" -ne 0 ]; then
+        log_error "SwiftLint 检查失败（exit $lint_status）"
+        return 1
+    fi
+
+    log_success "SwiftLint 检查通过"
 }
 
 run_typecheck() {
@@ -94,16 +94,24 @@ run_typecheck() {
         return 1
     fi
     
+    if command -v xcodegen &> /dev/null; then
+        log_info "生成 Xcode 工程..."
+        xcodegen generate
+    else
+        log_warn "未安装 xcodegen，使用现有工程（可能已过期）"
+    fi
+
     local build_args=(
+        -project "$XCODE_PROJ"
         -scheme "$SCHEME"
-        -destination 'platform=iOS Simulator,name=iPhone 15 Pro'
+        -destination 'generic/platform=iOS Simulator'
         -quiet
         build-for-testing
     )
-    
+
     if [ "$CLEAN_BUILD" = true ]; then
         log_info "执行 Clean..."
-        xcodebuild clean -scheme "$SCHEME" > /dev/null 2>&1 || true
+        xcodebuild clean -project "$XCODE_PROJ" -scheme "$SCHEME" > /dev/null 2>&1 || true
     fi
     
     local build_output

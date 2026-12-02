@@ -67,7 +67,11 @@ extension VM {
             statusRows.append(TelemetryRow(label: "整车模式代码", value: "\(mode)", cls: "na"))
         }
         if let spd = control?.vehicleSpeed {
-            statusRows.append(TelemetryRow(label: "实时车速（车端上报）", value: "\(Int(spd.rounded())) km/h", cls: "na", isNumeric: true))
+            statusRows.append(
+                TelemetryRow(label: "实时车速（车端上报）",
+                             value: "\(Int(spd.rounded())) km/h",
+                             cls: "na", isNumeric: true)
+            )
         }
         // Round 16 addition: migrated from VehicleView's default "车况"
         // group (see REFACTOR_SUMMARY.md round 16 section for why) - this
@@ -126,7 +130,11 @@ extension VM {
         // MARK: 踏板与换挡
         var pedalRows: [TelemetryRow] = []
         if let v = control?.accPedal {
-            pedalRows.append(TelemetryRow(label: "加速踏板开度（原始值）", value: "\(Int(v.rounded()))", cls: "na", isNumeric: true))
+            pedalRows.append(
+                TelemetryRow(label: "加速踏板开度（原始值）",
+                             value: "\(Int(v.rounded()))",
+                             cls: "na", isNumeric: true)
+            )
         }
         if let v = control?.brakePedal {
             pedalRows.append(TelemetryRow(label: "制动踏板", value: v == 0 ? "未踩下" : "踩下", cls: "na"))

@@ -94,7 +94,10 @@ final class RawLogStore: @unchecked Sendable {
 
     func logRequest(method: String, url: String, body: Data?) {
         let bodyText = body.map { String(data: $0, encoding: .utf8) ?? "[二进制 \($0.count)B]" } ?? "nil"
-        let entry = "[\(now())] REQ \(method) \(redact(url))\nbody=\(clip(redact(clip(bodyText, maxChars * 2)), maxChars))\nheaders=Authorization=…(已打码)"
+        let clippedBody = clip(redact(clip(bodyText, maxChars * 2)), maxChars)
+        let entry = "[\(now())] REQ \(method) \(redact(url))"
+            + "\nbody=\(clippedBody)"
+            + "\nheaders=Authorization=…(已打码)"
         push(entry)
         NSLog("[CarKeeper] REQ %@ %@", method, shortURL(url))
     }
@@ -102,7 +105,9 @@ final class RawLogStore: @unchecked Sendable {
     func logResponse(status: Int, url: String, body: Data, contentType: String) {
         let isBinary = contentType.hasPrefix("image/") || contentType.contains("octet-stream")
         let bodyText = isBinary ? "[二进制 \(body.count)B, \(contentType)]" : (String(data: body, encoding: .utf8) ?? "")
-        let entry = "[\(now())] RES \(status) \(redact(url))\nbody=\(clip(redact(clip(bodyText, maxChars * 2)), maxChars))"
+        let clippedBody = clip(redact(clip(bodyText, maxChars * 2)), maxChars)
+        let entry = "[\(now())] RES \(status) \(redact(url))"
+            + "\nbody=\(clippedBody)"
         push(entry)
         NSLog("[CarKeeper] RES %d %@", status, shortURL(url))
     }

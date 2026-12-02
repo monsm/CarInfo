@@ -33,8 +33,14 @@ extension AN {
         let srvDays: Int? = car.flatMap { VM.daysUntil(ciPick($0, ["TserviceEndtime"])) }
         var d = DomainVerdict(key: "service", label: "服务", url: "/pages/vehicle/vehicle",
                               cls: NA, short: "--", title: "暂无到期信息", reasons: [], metrics: [])
-        if let insDays { d.metrics.append(Metric(k: "保险到期", v: insDays < 0 ? "已过 \(abs(insDays)) 天" : "剩 \(insDays) 天")) }
-        if let srvDays { d.metrics.append(Metric(k: "服务到期", v: srvDays < 0 ? "已过 \(abs(srvDays)) 天" : "剩 \(srvDays) 天")) }
+        if let insDays {
+            d.metrics.append(Metric(k: "保险到期",
+                                    v: insDays < 0 ? "已过 \(abs(insDays)) 天" : "剩 \(insDays) 天"))
+        }
+        if let srvDays {
+            d.metrics.append(Metric(k: "服务到期",
+                                    v: srvDays < 0 ? "已过 \(abs(srvDays)) 天" : "剩 \(srvDays) 天"))
+        }
         if insDays == nil && srvDays == nil { return d }
         d.cls = OK; d.short = "正常"; d.title = "保险 / 服务未到期"
         let insExpired = insDays.map { $0 < 0 } ?? false

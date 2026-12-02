@@ -10,8 +10,6 @@ struct MapSpineView: View {
     // Motion anywhere in the app, despite being the highest-frequency
     // navigation surface (every mode switch plays this).
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @ObservedObject private var weather = WeatherService.shared
 
     @AppStorage(MapSpineLayer.storageKey) private var layerRaw: String = MapSpineLayer.now.rawValue
@@ -390,14 +388,6 @@ struct MapSpineView: View {
             } label: {
                 Label(lightTitle(d), systemImage: "sun.max")
             }
-            if sizeClass == .regular {
-                Button {
-                    TokensHaptic.tap()
-                    openWindow(id: SceneID.detail)
-                } label: {
-                    Label("新车况窗口", systemImage: "rectangle.on.rectangle")
-                }
-            }
         } label: {
             Image(safeSymbol: "ellipsis.circle", fallback: "ellipsis.circle")
                 .font(TokensTypo.caption)
@@ -414,8 +404,7 @@ struct MapSpineView: View {
         // `MapQuickButtons.recenterCar`, a different button entirely) -
         // neither action actually lives in this menu. Describe only what
         // opening this menu really shows.
-        .accessibilityHint(Text(sizeClass == .regular ? "点开：全局刷新、此刻的光、新车况窗口"
-                                                       : "点开：全局刷新、此刻的光"))
+        .accessibilityHint(Text("点开：全局刷新、此刻的光"))
     }
 
 

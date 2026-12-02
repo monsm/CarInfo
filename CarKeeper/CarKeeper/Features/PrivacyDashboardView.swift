@@ -146,11 +146,7 @@ struct PrivacySection: View {
         }
         .alert("清除行程与能耗记录", isPresented: $showClearHistoryConfirm) {
             Button("清除行程与能耗记录", role: .destructive) {
-                let n = store.trip.tripHistory.count + store.charge.energyHistory.count
-                    + store.control.commandHistory.count
-                store.trip.tripHistory = []
-                store.charge.energyHistory = []
-                store.control.commandHistory = []
+                let n = store.clearDerivedHistory()
                 TokensHaptic.result(true)
                 ToastManager.shared.show("已清除 \(n) 条记录", icon: "checkmark.circle.fill")
             }
@@ -190,35 +186,5 @@ struct PrivacyCategorySection: View {
                 }
             }
         }
-    }
-}
-
-extension AppStore {
-    func clearAllData() {
-        let defaults = UserDefaults.standard
-        if let domain = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") {
-            for key in domain.keys where key.hasPrefix("carkeeper_") || key == tokenStorageKey {
-                defaults.removeObject(forKey: key)
-            }
-        }
-        for key in ["carkeeper_hist_cellhealth_v1", "carkeeper_hist_tyrediff_v1"] {
-            defaults.removeObject(forKey: key)
-        }
-
-        TokenStore.clear()
-        control.deletePin()
-
-        isLoggedIn = false
-        phone = ""
-        vehicle.cars = []
-        vehicle.carId = ""
-        vehicle.car = nil
-        user = nil
-        charge.energyHistory = []
-        trip.tripHistory = []
-        control.commandHistory = []
-        clearCache()
-
-        NotificationCenter.default.post(name: .didLogout, object: nil)
     }
 }

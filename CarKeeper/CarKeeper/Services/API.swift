@@ -323,7 +323,8 @@ final class APIClient: @unchecked Sendable {
             "tel": phone, "picKey": phone
         ])
         let sendOnce: () async throws -> Response = { [self] in
-            try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authSmsSend)", method: "POST", body: params, retryable: false)
+            try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authSmsSend)",
+                              method: "POST", body: params, retryable: false)
         }
         do {
             var res = try await sendOnce()
@@ -335,7 +336,8 @@ final class APIClient: @unchecked Sendable {
             if ok { return (true, false, "短信发送成功") }
             let raw = String(res.text.prefix(160))
             let noRecord = isNoRecordResp(res.text)
-            let codeMismatch = !noRecord && res.text.range(of: #"\"code\"\s*:\s*500"#, options: .regularExpression) != nil
+            let codeMismatch = !noRecord
+                && res.text.range(of: #"\"code\"\s*:\s*500"#, options: .regularExpression) != nil
             let m: String
             if codeMismatch {
                 m = "验证码不正确或已失效，请刷新后重新发送"
@@ -352,8 +354,11 @@ final class APIClient: @unchecked Sendable {
 
     func getPicCode(phone: String) async -> Data? {
         do {
-            let res = try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authPicSend)?picKey=\(phone.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? phone)",
-                                        method: "GET")
+            let key = phone.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? phone
+            let res = try await request(
+                url: "\(APIConfig.authURL)\(CAEndpoint.authPicSend)?picKey=\(key)",
+                method: "GET"
+            )
             return res.body
         } catch {
             RawLogStore.shared.logError(method: "GET", url: "picSend", message: error.localizedDescription)
@@ -362,11 +367,17 @@ final class APIClient: @unchecked Sendable {
     }
 
     func login(phone: String, smsCode: String, picCode: String) async throws -> String {
-        let params = buildParams(phone: phone, extra: ["smsCode": smsCode, "picCode": picCode, "picKey": "null", "code": "null"])
-        let res = try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authAppLogin)", method: "POST", body: params, retryable: false)
+        let params = buildParams(
+            phone: phone,
+            extra: ["smsCode": smsCode, "picCode": picCode,
+                    "picKey": "null", "code": "null"]
+        )
+        let res = try await request(url: "\(APIConfig.authURL)\(CAEndpoint.authAppLogin)",
+                                    method: "POST", body: params, retryable: false)
         let (ok, data, msg) = unpack(res.text)
         guard ok, let d = data else {
-            throw APIError(message: "登录失败：\(msg.isEmpty ? "接口返回无效Token" : msg)")
+            let reason = msg.isEmpty ? "未收到有效登录凭证" : msg
+            throw APIError(message: "登录失败：\(reason)")
         }
         let dict = d as? [String: Any] ?? [:]
         let token = ciString(dict, ["access_token", "accessToken", "access_Token"])
@@ -374,7 +385,10 @@ final class APIClient: @unchecked Sendable {
             throw APIError(message: "登录失败：凭证无效")
         }
         let refresh = ciString(dict, ["refresh_token", "refreshToken"]) ?? ""
-        TokenStore.save(TokenConfig(accessToken: t, refreshToken: refresh, mobile: phone, updateTime: Date().description))
+        TokenStore.save(TokenConfig(accessToken: t,
+                                    refreshToken: refresh,
+                                    mobile: phone,
+                                    updateTime: Date().description))
         // Round 29: a fresh successful login re-establishes the session,
         // so the one-shot invalidation guard below must be armed again -
         // otherwise a *second* dead session later in the app's lifetime
@@ -565,7 +579,11 @@ final class APIClient: @unchecked Sendable {
         }
         let enc: (String) -> String = { s in s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? s }
         let pageParam = page <= 1 ? "" : String(page)
-        return "\(APIConfig.baseURL)\(CAEndpoint.messages)?actionType=2&page=\(pageParam)&limit=2000&startTime=\(enc(f(start)))&endTime=\(enc(f(end)))&token=\(TokenStore.currentToken())"
+        var url = "\(APIConfig.baseURL)\(CAEndpoint.messages)?actionType=2"
+        url += "&page=\(pageParam)&limit=2000"
+        url += "&startTime=\(enc(f(start)))&endTime=\(enc(f(end)))"
+        url += "&token=\(TokenStore.currentToken())"
+        return url
     }
 
 
@@ -685,7 +703,8 @@ final class APIClient: @unchecked Sendable {
         return []
     }
 
-    func sendControlCommand(cmd: String, carId: String, pin: String, temperature: Int = 17) async throws -> [String: Any]? {
+    func sendControlCommand(cmd: String, carId: String, pin: String,
+                            temperature: Int = 17) async throws -> [String: Any]? {
         try await withRefresh { [self] in
             var query = ["pin": pin, "cmd": cmd, "carId": carId, "phoneType": "", "phoneId": ""]
             if cmd == "OpenAir" { query["temperature"] = String(temperature) }

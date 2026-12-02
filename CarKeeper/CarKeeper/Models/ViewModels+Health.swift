@@ -45,7 +45,10 @@ extension VM {
         }
         let timeStr = d.checkTime ?? ""
         let idStr = d.checkHistoryId
-        let statusMap: [String: String] = ["normal": "正常", "fault": "故障", "warning": "预警", "risk": "风险", "abnormal": "异常", "ok": "正常"]
+        let statusMap: [String: String] = [
+            "normal": "正常", "fault": "故障", "warning": "预警",
+            "risk": "风险", "abnormal": "异常", "ok": "正常"
+        ]
         let vehicleStatus = d.status.flatMap { statusMap[$0] ?? $0 }
         return HealthModel(
             time: timeStr,

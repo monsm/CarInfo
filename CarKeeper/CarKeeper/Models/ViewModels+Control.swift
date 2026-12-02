@@ -33,9 +33,12 @@ extension VM {
             ("绝缘报警", control.insulationAlarm), ("高压互锁", control.highVoltageInterlockStateAlarm),
             ("单体过压", control.singleBatteryOverVoltageAlarm), ("单体欠压", control.singleBatteryUnderVoltageAlarm),
             ("SOC 过低", control.socLowAlarm), ("SOC 过高", control.socHighAlarm), ("SOC 跳变", control.socJumpAlarm),
-            ("温差过大", control.temperatureDifferenceAlarm), ("电机过热", control.driveMotorTemperatureAlarm),
-            ("控制器过热", control.driveMotorControllerTemperatureAlarm), ("储能过压", control.vehicleStorageDeviceOvervoltageAlarm),
-            ("储能欠压", control.vehicleStorageDeviceUndervoltageAlarm), ("储能不匹配", control.rechargeableStorageDeviceMismatchAlarm),
+            ("温差过大", control.temperatureDifferenceAlarm),
+            ("电机过热", control.driveMotorTemperatureAlarm),
+            ("控制器过热", control.driveMotorControllerTemperatureAlarm),
+            ("储能过压", control.vehicleStorageDeviceOvervoltageAlarm),
+            ("储能欠压", control.vehicleStorageDeviceUndervoltageAlarm),
+            ("储能不匹配", control.rechargeableStorageDeviceMismatchAlarm),
             ("过充保护", control.vehiclePureDeviceTypeOvercharge),
             ("DC-DC 状态报警", control.dcdcStatusAlarm), ("DC-DC 温度报警", control.dcdcTemperatureAlarm)
         ]
@@ -160,16 +163,30 @@ extension VM {
         // split: no data -> na, data present but both off -> off
         // (still neutral gray, same as na, but a distinct state), either
         // one on -> ok (green).
-        let seatDOn = (typedControl?.driverSeatAirStatus ?? 0) == 1 || (typedControl?.driverSeatHeatStatus ?? 0) == 1
-        let seatPOn = (typedControl?.passengerSeatAirStatus ?? 0) == 1 || (typedControl?.passengerSeatHeatStatus ?? 0) == 1
+        let seatDOn = (typedControl?.driverSeatAirStatus ?? 0) == 1
+            || (typedControl?.driverSeatHeatStatus ?? 0) == 1
+        let seatPOn = (typedControl?.passengerSeatAirStatus ?? 0) == 1
+            || (typedControl?.passengerSeatHeatStatus ?? 0) == 1
 
+        let acText = air == nil
+            ? "暂无数据"
+            : "\(acOnFinal == true ? "运行中" : "已关闭 · 上次设定") "
+                + "\(air?.temperature ?? "26")℃ · 风量\(air?.wind ?? "0")档"
+        let seatDText = hasCtrl
+            ? "通风\((typedControl?.driverSeatAirStatus ?? 0) == 1 ? "开" : "关")"
+                + " · 加热\((typedControl?.driverSeatHeatStatus ?? 0) == 1 ? "开" : "关")"
+            : "--"
+        let seatPText = hasCtrl
+            ? "通风\((typedControl?.passengerSeatAirStatus ?? 0) == 1 ? "开" : "关")"
+                + " · 加热\((typedControl?.passengerSeatHeatStatus ?? 0) == 1 ? "开" : "关")"
+            : "--"
         return ComfortModel(
             acOn: acOnFinal,
-            acText: air == nil ? "暂无数据" : "\(acOnFinal == true ? "运行中" : "已关闭 · 上次设定") \(air?.temperature ?? "26")℃ · 风量\(air?.wind ?? "0")档",
+            acText: acText,
             acCls: acOnFinal == nil ? "na" : (acOnFinal == true ? "ok" : "off"),
-            seatD: hasCtrl ? "通风\((typedControl?.driverSeatAirStatus ?? 0) == 1 ? "开" : "关") · 加热\((typedControl?.driverSeatHeatStatus ?? 0) == 1 ? "开" : "关")" : "--",
+            seatD: seatDText,
             seatDCls: !hasCtrl ? "na" : (seatDOn ? "ok" : "off"),
-            seatP: hasCtrl ? "通风\((typedControl?.passengerSeatAirStatus ?? 0) == 1 ? "开" : "关") · 加热\((typedControl?.passengerSeatHeatStatus ?? 0) == 1 ? "开" : "关")" : "--",
+            seatP: seatPText,
             seatPCls: !hasCtrl ? "na" : (seatPOn ? "ok" : "off"),
             pmIn: pmIn, pmOut: pmOut,
             cabinTemp: (vehTemp == nil || Int(vehTemp!) == 0) ? "--" : "\(Int(vehTemp!))℃",
@@ -194,10 +211,18 @@ extension VM {
             )
         }
         let items = [
-            item("左前", typedControl?.lfTyrePressure, typedControl?.leftFrontTireTemperature, typedControl?.lfPressureWarning),
-            item("右前", typedControl?.rfTyrePressure, typedControl?.rightFrontTireTemperature, typedControl?.rfPressureWarning),
-            item("左后", typedControl?.lrTyrePressure, typedControl?.leftRearTireTemperature, typedControl?.lrPressureWarning),
-            item("右后", typedControl?.rrTyrePressure, typedControl?.rightRearTireTemperature, typedControl?.rrPressureWarning)
+            item("左前", typedControl?.lfTyrePressure,
+                 typedControl?.leftFrontTireTemperature,
+                 typedControl?.lfPressureWarning),
+            item("右前", typedControl?.rfTyrePressure,
+                 typedControl?.rightFrontTireTemperature,
+                 typedControl?.rfPressureWarning),
+            item("左后", typedControl?.lrTyrePressure,
+                 typedControl?.leftRearTireTemperature,
+                 typedControl?.lrPressureWarning),
+            item("右后", typedControl?.rrTyrePressure,
+                 typedControl?.rightRearTireTemperature,
+                 typedControl?.rrPressureWarning)
         ]
         let warnAny = items.contains { $0.warn }
         let temps: [Double] = [

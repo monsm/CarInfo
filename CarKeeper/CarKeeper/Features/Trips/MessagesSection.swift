@@ -417,6 +417,7 @@ struct MessagesSection: View {
             return
         }
         loading = true
+        let gen = store.currentGeneration
         do {
             let list = try await APIClient.shared.getMessages()
             apply(list)
@@ -425,7 +426,7 @@ struct MessagesSection: View {
                 NSLog("loadMessages: 区间内 0 条（近 \(APIClient.messageDays) 天）")
             }
             if !list.isEmpty {
-                store.saveCache(["messages": list])
+                store.saveCache(["messages": list], generation: gen)
             }
         } catch {
             lastError = error.localizedDescription

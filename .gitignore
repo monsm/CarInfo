@@ -1,8 +1,13 @@
 /.freebuff
+/.impeccable
 # Build artifacts
 DerivedData/
 *.xcodeproj/
 *.xcworkspace/
+*.ipa
+Payload/
+.DS_Store
+.pytest_cache/
 
 # Temp logs
 clogs*.txt

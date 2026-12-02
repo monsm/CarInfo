@@ -13,7 +13,9 @@ extension AN {
         let b = batteryModel(cache)
         var d = DomainVerdict(key: "battery", label: "电池", url: "/pages/battery/battery",
                               cls: NA, short: "--", title: "暂无数据", reasons: [], metrics: [])
-        d.metrics.append(Metric(k: "SOC", v: (b.hasCtrl && !b.charging.soc.isEmpty && b.charging.soc != "--") ? "\(b.charging.soc)%" : "--"))
+        let socText = (b.hasCtrl && !b.charging.soc.isEmpty && b.charging.soc != "--")
+            ? "\(b.charging.soc)%" : "--"
+        d.metrics.append(Metric(k: "SOC", v: socText))
         if let dv = b.diffV { d.metrics.append(Metric(k: "压差", v: String(format: "%.3f", dv) + " V")) }
         if let dt = b.diffT { d.metrics.append(Metric(k: "温差", v: String(format: "%.1f", dt) + " ℃")) }
         if !b.hasCtrl { return d }
@@ -86,7 +88,10 @@ extension AN {
             d.cls = BAD; d.short = "异常"; d.title = "驱动电机故障码 \(mf.count) 条"
             d.reasons.append(Reason(t: "电机故障码 \(mf.count) 条" + (mf.codes.isEmpty ? "" : "：" + mf.codes), cls: BAD))
         }
-        if d.cls == NA && mf == nil { return DomainVerdict(key: "never", label: "", url: "", cls: NA, short: "", title: "", reasons: [], metrics: []) }
+        if d.cls == NA && mf == nil {
+            return DomainVerdict(key: "never", label: "", url: "", cls: NA,
+                                 short: "", title: "", reasons: [], metrics: [])
+        }
         return d
     }
 }
@@ -123,11 +128,13 @@ func batteryModel(_ cache: [String: Any?]) -> BatteryModel {
     let probeStats = statsOf(probes)
 
     let diffV: Double? = {
-        guard let hi = ciNumber(control, ["MaxVoltageBattery"]), let lo = ciNumber(control, ["MinVoltageBattery"]) else { return nil }
+        guard let hi = ciNumber(control, ["MaxVoltageBattery"]),
+              let lo = ciNumber(control, ["MinVoltageBattery"]) else { return nil }
         return abs(hi - lo)
     }()
     let diffT: Double? = {
-        guard let hi = ciNumber(control, ["MaxTemperatureValue"]), let lo = ciNumber(control, ["MinTemperatureValue"]) else { return nil }
+        guard let hi = ciNumber(control, ["MaxTemperatureValue"]),
+              let lo = ciNumber(control, ["MinTemperatureValue"]) else { return nil }
         return abs(hi - lo)
     }()
 

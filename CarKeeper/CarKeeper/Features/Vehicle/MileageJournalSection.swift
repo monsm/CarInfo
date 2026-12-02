@@ -1,5 +1,6 @@
 
 import Foundation
+import Observation
 import SwiftUI
 
 enum TripCostType: String, CaseIterable, Identifiable, Codable {
@@ -45,40 +46,47 @@ struct CostEntry: Identifiable, Codable {
     let odometerKm: Double?
 }
 
-class MileageTracker : ObservableObject {
+@MainActor
+@Observable
+final class MileageTracker {
     static let shared = MileageTracker()
 
-    var entries: [CostEntry] {
-        if let data = UserDefaults.standard.data(forKey: "carkeeper_mileage_entries"),
+    private static let storageKey = "carkeeper_mileage_entries"
+    var entries: [CostEntry]
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let decoded = try? JSONDecoder().decode([CostEntry].self, from: data) {
-            return decoded.sorted { $0.date > $1.date }
+            entries = decoded.sorted { $0.date > $1.date }
+        } else {
+            entries = []
         }
-        return []
     }
 
     func addEntry(_ entry: CostEntry) {
-        var list = entries
-        list.insert(entry, at: 0)
-        if let data = try? JSONEncoder().encode(list) {
-            UserDefaults.standard.set(data, forKey: "carkeeper_mileage_entries")
-        }
+        entries.insert(entry, at: 0)
+        persist()
     }
 
     func deleteEntry(_ id: UUID) {
-        let list = entries.filter { $0.id != id }
-        if let data = try? JSONEncoder().encode(list) {
-            UserDefaults.standard.set(data, forKey: "carkeeper_mileage_entries")
-        }
+        entries.removeAll { $0.id == id }
+        persist()
     }
 
-
     func clearAll() {
-        UserDefaults.standard.removeObject(forKey: "carkeeper_mileage_entries")
+        entries = []
+        UserDefaults.standard.removeObject(forKey: Self.storageKey)
+    }
+
+    private func persist() {
+        if let data = try? JSONEncoder().encode(entries) {
+            UserDefaults.standard.set(data, forKey: Self.storageKey)
+        }
     }
 }
 
 struct MileageJournalSection: View {
-    @StateObject private var tracker = MileageTracker.shared
+    private let tracker = MileageTracker.shared
     @State private var showAddSheet = false
     @State private var showClearConfirm = false
     @State private var selectedType: TripCostType = .charge

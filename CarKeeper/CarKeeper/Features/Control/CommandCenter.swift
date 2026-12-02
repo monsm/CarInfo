@@ -196,8 +196,9 @@ final class CommandCenter: ObservableObject {
                                 confirmed: !neutral)
 
         Task { @MainActor in
+            let gen = store.currentGeneration
             if let ctrl = try? await APIClient.shared.getControl(carId: store.vehicle.carId) {
-                store.saveCache(["control": ctrl])
+                store.saveCache(["control": ctrl], generation: gen)
             }
         }
 

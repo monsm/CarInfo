@@ -4,7 +4,7 @@ import UIKit
 
 struct HealthDataView: View {
     private let store = AppStore.shared
-    @State private var model: HealthModel?
+    private var model: HealthModel? { store.health.healthModel }
     @State private var loading = true
     @State private var errText: String?
     @State private var expandedSystems: Set<String> = []
@@ -518,10 +518,10 @@ struct HealthDataView: View {
         guard !store.vehicle.carId.isEmpty else { loading = false; return }
         loading = true
         let api = APIClient.shared
+        let gen = store.currentGeneration
         do {
             let checkRaw = try await api.getCarCheck(carId: store.vehicle.carId)
-            store.saveCache(["check": checkRaw])
-            model = store.health.healthModel
+            store.saveCache(["check": checkRaw], generation: gen)
             errText = nil
         } catch {
             errText = error.localizedDescription

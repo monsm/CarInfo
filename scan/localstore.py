@@ -87,6 +87,16 @@ SETTERS = {
 
 KEY = re.compile(r"carkeeper_[a-z0-9_]+")
 
+# 历史遗留的非前缀账号键：它们同样会跨账号残留，但旧门禁只看 carkeeper_ 前缀，
+# 于是成了「清理真值表的命名空间盲区」（2026-12 审计 SEC-4/ST-9）。
+# 这里显式登记，表里也必须逐行出现。
+EXTRA_KEYS = {
+    "serviceHistory",
+    "emergency_contact",
+    "changan_read_message_ids",
+}
+EXTRA_KEY_RE = re.compile(r'"(' + "|".join(sorted(EXTRA_KEYS)) + r')"')
+
 
 def swift_files():
     out = []
@@ -167,7 +177,8 @@ def parse_table():
         if len(cells) != 4:
             continue
         raw_key, _, owner, cleared = cells
-        m = re.fullmatch(r"`(carkeeper_[a-z0-9_]+)`", raw_key)
+        m = re.fullmatch(r"`(carkeeper_[a-z0-9_]+|"
+                         + "|".join(sorted(EXTRA_KEYS)) + r")`", raw_key)
         if not m:
             continue
         key = m.group(1)
@@ -210,7 +221,7 @@ def main():
     for path in swift_files():
         for n, raw in enumerate(open(path, encoding="utf-8", errors="ignore"), 1):
             code = cut_comment(raw)
-            for k in set(KEY.findall(code)):
+            for k in set(KEY.findall(code)) | set(EXTRA_KEY_RE.findall(code)):
                 code_keys.setdefault(k, []).append(f"{os.path.basename(path)}:{n}")
             for sym, k in SYMBOL_DECL.findall(code):
                 symbol_keys.setdefault(sym, set()).add(k)
@@ -221,7 +232,7 @@ def main():
 
         `home` = 这个体所在的文件：同一个文件里裸名就算，跨文件必须带限定（见 SYMBOL_DECL 注释）。
         """
-        out = set(KEY.findall(body))
+        out = set(KEY.findall(body)) | set(EXTRA_KEY_RE.findall(body))
         for sym, ks in symbol_keys.items():
             if home in symbol_home.get(sym, set()):
                 if re.search(r"\b" + re.escape(sym) + r"\b", body):

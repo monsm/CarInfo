@@ -51,10 +51,6 @@ enum Deeplink: Hashable, CaseIterable {
 }
 
 
-enum SceneID {
-    static let detail = "detail"
-}
-
 @main
 struct CarKeeperApp: App {
     // 第三十一轮：主屏幕长按快捷操作必须靠场景代理接收，SwiftUI 的 App
@@ -88,9 +84,6 @@ struct CarKeeperApp: App {
             guard phase == .background, appLockEnabled, store.isLoggedIn,
                   store.control.canUseBiometric() else { return }
             isAppUnlocked = false
-        }
-        WindowGroup(id: SceneID.detail) {
-            DetailSplitView()
         }
     }
 
@@ -318,23 +311,6 @@ struct MapShellView: View {
     }
 }
 
-
-struct DetailSplitView: View {
-    @StateObject private var nav = NavState.shared
-    private let store = AppStore.shared
-
-    var body: some View {
-        Group {
-            if store.isLoggedIn {
-                MapShellView()
-                    .environmentObject(nav)
-            } else {
-                LoginView()
-            }
-        }
-        .background { AppCanvas() }
-    }
-}
 
 struct NetworkStatusIndicator: View {
     let status: AppStore.NetworkStatus

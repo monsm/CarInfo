@@ -5,7 +5,11 @@ import Foundation
 
 extension VM {
 
-    static func carSel(_ cars: [[String: Any]], _ carId: String) -> (options: [(id: String, name: String)], index: Int, car: [String: Any]?, count: Int) {
+    static func carSel(
+        _ cars: [[String: Any]],
+        _ carId: String
+    ) -> (options: [(id: String, name: String)], index: Int,
+          car: [String: Any]?, count: Int) {
         let options = cars.map { c in
             let typed = CACar(dict: c)
             let cname = typed?.carName ?? ""
@@ -81,6 +85,11 @@ extension VM {
         let name = (u?.userFullname ?? u?.userNickname) ?? ""
         let nameFinal = name.isEmpty ? "车主" : name
         let mobile = u?.mobile ?? ""
+        let mobileText: String = {
+            guard !mobile.isEmpty else { return "--" }
+            guard mobile.count >= 11 else { return mobile }
+            return String(mobile.prefix(3)) + "****" + String(mobile.suffix(4))
+        }()
         let authed = u?.realnameAuthed ?? false
         let nickname = u?.userNickname ?? ""
         let genderRaw = u?.gender ?? ""
@@ -92,7 +101,7 @@ extension VM {
         return UserVM(
             name: nameFinal,
             avatar: (u?.userNickname ?? nameFinal).prefix(1).uppercased() as String,
-            mobile: mobile.count >= 11 ? String(mobile.prefix(3)) + "****" + String(mobile.suffix(4)) : (mobile.isEmpty ? "--" : mobile),
+            mobile: mobileText,
             authed: authed,
             nickname: nickname.isEmpty ? "未设置昵称" : nickname,
             gender: gender.isEmpty ? "" : gender,

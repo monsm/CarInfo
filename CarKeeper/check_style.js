@@ -2,14 +2,18 @@ const fs = require('fs');
 const path = require('path');
 
 const repoRoot = path.resolve(__dirname, '..');
-const dirs = [
-  'CarKeeper/CarKeeper/Design',
-  'CarKeeper/CarKeeper/Features',
-  'CarKeeper/Design',
-];
+const sourceRoot = path.resolve(repoRoot, 'CarKeeper');
+const skipDirs = new Set([
+  '.build',
+  'DerivedData',
+  'CarKeeper.xcodeproj',
+  '.pytest_cache',
+  '__pycache__',
+]);
 
 function walk(dir, out) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (skipDirs.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
     else if (entry.name.endsWith('.swift')) out.push(full);
@@ -17,38 +21,45 @@ function walk(dir, out) {
 }
 
 function checkFile(fp) {
-  const lines = fs.readFileSync(fp, 'utf8').split('\n');
+  const text = fs.readFileSync(fp, 'utf8');
+  const lines = text.split('\n');
   const issues = [];
   lines.forEach((line, i) => {
     const t = line.trim();
     if (line.length > 120 && !t.startsWith('//') && !t.startsWith('*')) {
-      issues.push({ line: i + 1, len: line.length });
+      issues.push({ line: i + 1, kind: 'line too long', detail: `${line.length} chars` });
+    }
+    if (line.length > 0 && /[ \t]+$/.test(line) && !t.startsWith('//') && !t.startsWith('*')) {
+      issues.push({ line: i + 1, kind: 'trailing whitespace', detail: 'remove trailing spaces' });
     }
   });
+  if (!text.endsWith('\n')) {
+    issues.push({ line: lines.length, kind: 'missing final newline', detail: 'add a newline at EOF' });
+  }
   return issues;
 }
 
 let totalIssues = 0;
 let missingDirs = 0;
 
-for (const rel of dirs) {
-  const dir = path.resolve(repoRoot, rel);
-  if (!fs.existsSync(dir)) {
-    console.error(`  ❌ 声明的目录不存在: ${rel}`);
-    missingDirs += 1;
-    continue;
-  }
+if (!fs.existsSync(sourceRoot)) {
+  console.error(`  ❌ 源码目录不存在: ${sourceRoot}`);
+  missingDirs += 1;
+} else {
   const files = [];
-  walk(dir, files);
+  walk(sourceRoot, files);
   for (const f of files) {
     const issues = checkFile(f);
     if (issues.length === 0) continue;
     console.log(`  ⚠️ ${path.relative(repoRoot, f)}`);
     console.log(`       ${issues.length} 个问题`);
-    issues.slice(0, 5).forEach(i => console.log(`       • L${i.line}: line too long (${i.len} chars)`));
+    issues.slice(0, 5).forEach(i =>
+      console.log(`       • L${i.line}: ${i.kind} (${i.detail})`)
+    );
     if (issues.length > 5) console.log(`       ... 还有 ${issues.length - 5} 个`);
     totalIssues += issues.length;
   }
+  console.log(`\n📁 扫描 ${files.length} 个 Swift 文件（CarKeeper/ 全树）`);
 }
 
 console.log(`\n📊 总计: ${totalIssues} 个问题`);

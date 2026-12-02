@@ -50,11 +50,11 @@ CI_UNCOVERED_CHECKERS = {
                    "把红留给 CI（2026-09-24 的实际事故）—— 而这个方向本来就该能反过来。",
 }
 
-CI_UNCOVERED_TARGETS = {
-    "CarKeeperTests": "纯函数测试 target。它在 CI 上要占一整个 macOS runner"
-                      "（额度按 10 倍计费），2026-09-22 按用户要求停跑。"
-                      "target 与 scheme 都保留，开发机上用 Xcode 直接跑（Product > Test）。",
-}
+# 2026-12 起 CarKeeperTests 重新被 CI 编到：
+#   · 每次 push 的 macOS job 里 `build-for-testing` 只编译；
+#   · 每周一 + workflow_dispatch 的 `unit-tests` job 真正执行。
+# 因此这里不再需要豁免。
+CI_UNCOVERED_TARGETS = {}
 
 PATH_LINE = re.compile(r"^\s*(?:-\s+)?path:\s*(\S+)\s*$", re.M)
 CHECKER_CALL = re.compile(r"(?:python3?|node)\s+([A-Za-z0-9_./-]+\.(?:py|js))")

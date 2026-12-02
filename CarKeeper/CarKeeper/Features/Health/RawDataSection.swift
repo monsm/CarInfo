@@ -291,12 +291,28 @@ struct RawDataSection: View {
     private func fetchMissing() async {
         let api = APIClient.shared
         let carId = store.vehicle.carId
+        let gen = store.currentGeneration
         switch kind {
-        case .status: if let v = try? await api.getControl(carId: carId) { store.saveCache(["control": v]) }
-        case .charge: if let v = try? await api.getCharge(carId: carId) { store.saveCache(["charge": v]) }
-        case .location: if let v = try? await api.getLocation(carId: carId) { store.saveCache(["location": v]) }
-        case .env: if let v = try? await api.getCarPm25(carId: carId) { store.saveCache(["pm25": v]) }
-        case .check: if let v = try? await api.getCarCheck(carId: carId) { store.saveCache(["check": v]) }
+        case .status:
+            if let v = try? await api.getControl(carId: carId) {
+                store.saveCache(["control": v], generation: gen)
+            }
+        case .charge:
+            if let v = try? await api.getCharge(carId: carId) {
+                store.saveCache(["charge": v], generation: gen)
+            }
+        case .location:
+            if let v = try? await api.getLocation(carId: carId) {
+                store.saveCache(["location": v], generation: gen)
+            }
+        case .env:
+            if let v = try? await api.getCarPm25(carId: carId) {
+                store.saveCache(["pm25": v], generation: gen)
+            }
+        case .check:
+            if let v = try? await api.getCarCheck(carId: carId) {
+                store.saveCache(["check": v], generation: gen)
+            }
         default: break
         }
     }

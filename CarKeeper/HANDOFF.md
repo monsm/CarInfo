@@ -777,7 +777,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 
 ---
 
-## 6. 本机持久化清单（31 个 `carkeeper_*` 键）
+## 6. 本机持久化清单（34 个本机键：31 个 `carkeeper_*` + 3 个历史遗留名）
 
 > 判据：**服务端有这个字段吗？** 有 → 不落盘；没有（只能本机攒）→ 落盘，并在文档与界面上说清它是本机的。
 >
@@ -811,6 +811,9 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 | `carkeeper_hist_cellhealth_v1` | 电芯一致性曲线（20 分钟一点 ≈ 7 天） | 账号 | ✅ |
 | `carkeeper_hist_tyrediff_v1` | 胎温不对称曲线（15 分钟一点 ≈ 6 天） | 账号 | ✅ |
 | `carkeeper_pending_control_task` | 未收尾的车控指令（冷启动后向服务端补问一次结果） | 账号 | ✅ |
+| `serviceHistory` | 保养账本（日期/里程/费用/描述，JSON 字符串） | 账号 | ✅ |
+| `emergency_contact` | 紧急联系人电话 | 账号 | ✅ |
+| `changan_read_message_ids` | 消息已读台账（服务端消息 id） | 账号 | ✅ |
 | `carkeeper_biometric_setup` | 生物识别已设置 | 设备 | ❌ |
 | `carkeeper_app_lock_enabled` | App 启动/前台恢复锁开关 | 设备 | ❌ |
 | `carkeeper_siri_feedback_pending` | Siri 指令反馈：是否有待展示的结果 | 设备 | ❌ |

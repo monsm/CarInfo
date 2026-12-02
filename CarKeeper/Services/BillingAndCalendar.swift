@@ -108,7 +108,9 @@ struct InspectionSection: View {
                                   title: inspection.vehicleName,
                                   subtitle: inspection.date.formatted(date: .abbreviated, time: .omitted),
                                   value: inspectionDaysText(inspection),
-                                  valueCls: inspectionDays(inspection) < 0 ? "bad" : (inspectionDays(inspection) <= 30 ? "warn" : "ok"))
+                                  valueCls: inspectionDays(inspection) < 0
+                                      ? "bad"
+                                      : (inspectionDays(inspection) <= 30 ? "warn" : "ok"))
                         }
                     }
                     if calendar.inspections.isEmpty {
@@ -124,7 +126,8 @@ struct InspectionSection: View {
                     ForEach(policies) { p in
                         DSGroupRow {
                             DSKeyValueRow(key: "\(p.name) · \(p.type)",
-                                          value: "到期 \(p.endDate.formatted(date: .abbreviated, time: .omitted)) · ¥\(String(format: "%.0f", p.premium))")
+                                          value: "到期 \(p.endDate.formatted(date: .abbreviated, time: .omitted))"
+                                              + " · ¥\(String(format: "%.0f", p.premium))")
                         }
                     }
                     if policies.isEmpty {
@@ -228,7 +231,9 @@ struct InspectionSection: View {
         }
         for p in policies where p.endDate >= now {
             let d = Calendar.current.dateComponents([.day], from: now, to: p.endDate).day ?? 0
-            out.append(DueItem(title: "\(p.type) · \(p.name)", date: p.endDate, days: d, icon: "shield.lefthalf.filled"))
+            out.append(DueItem(title: "\(p.type) · \(p.name)",
+                               date: p.endDate, days: d,
+                               icon: "shield.lefthalf.filled"))
         }
         return out.sorted { $0.date < $1.date }
     }

@@ -10,9 +10,14 @@ extension AN {
     static func climateDomain(_ cache: [String: Any?]) -> DomainVerdict {
         let conf = VM.comfortStatus(cache)
         let hasCtrl = cacheObject(cache, "control") != nil
+        let climateTitle: String = {
+            guard hasCtrl else { return "暂无数据" }
+            guard let acOn = conf.acOn else { return "座舱状态正常" }
+            return acOn ? "空调运行中" : "空调已关闭"
+        }()
         var d = DomainVerdict(key: "climate", label: "座舱", url: "/pages/data/data?kind=env",
                               cls: hasCtrl ? OK : NA, short: hasCtrl ? "正常" : "--",
-                              title: !hasCtrl ? "暂无数据" : (conf.acOn == nil ? "座舱状态正常" : (conf.acOn == true ? "空调运行中" : "空调已关闭")),
+                              title: climateTitle,
                               reasons: [], metrics: [])
         if conf.pmIn != "--" {
             d.metrics.append(Metric(k: "车内PM2.5", v: "\(conf.pmIn) μg/m³"))

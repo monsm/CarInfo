@@ -91,6 +91,9 @@ final class AppStore: @unchecked Sendable {
     // `saveCache` if the generation has moved on by the time it returns.
     private var fetchGeneration: Int = 0
 
+    /// 只读访问，供 Feature 层在发起单源请求前捕获、并在写入前校验。
+    var currentGeneration: Int { fetchGeneration }
+
     func cacheTime(_ key: String) -> Date? { cacheTimes[key] }
 
     private(set) var lastMissedSources: [String] = []
@@ -148,6 +151,8 @@ final class AppStore: @unchecked Sendable {
     private var preloadTask: Task<Void, Never>? = nil
 
     private var bootstrapTask: Task<BootstrapOutcome, Never>? = nil
+
+    private var selectCarTask: Task<Void, Never>? = nil
 
     enum BootstrapOutcome: Equatable {
         case success
@@ -273,7 +278,12 @@ final class AppStore: @unchecked Sendable {
     /// version did (history recording, trip ingestion, energy snapshot,
     /// offline-mode flag, the "did the car move" notification) - just
     /// reading/writing the sub-stores instead of one `caches` dict.
-    func saveCache(_ patch: [String: Any?], declaresOffline: Bool = true) {
+    func saveCache(_ patch: [String: Any?], declaresOffline: Bool = true,
+                   generation: Int? = nil) {
+        if let generation, generation != fetchGeneration {
+            NSLog("saveCache: generation stale — dropping patch \(patch.keys)")
+            return
+        }
         if declaresOffline {
             lastMissedSources = patch.compactMap { $0.value == nil ? $0.key : nil }.sorted()
         }
@@ -437,6 +447,8 @@ final class AppStore: @unchecked Sendable {
     func logout() {
         cancelPreload()
         bootstrapTask = nil
+        selectCarTask?.cancel()
+        selectCarTask = nil
         RefreshLoop.shared.stop()
         KeepAwake.shared.stop()
         MaintenanceReminderScheduler.shared.clearAllReminders()
@@ -459,6 +471,11 @@ final class AppStore: @unchecked Sendable {
         HistoryStore.shared.clear()
         CellHealthHistoryStore.shared.clear()
         TyreHistoryStore.shared.clear()
+        DriveTrace.shared.reset()
+        CommandCenter.shared.abandon()
+        NavState.shared.currentToast = nil
+        NavState.shared.pendingDeeplink = nil
+        NavState.shared.pendingQuickAction = nil
         isOfflineMode = false
         location.parkingLocation = nil
         location.lastParkingTime = nil
@@ -471,10 +488,41 @@ final class AppStore: @unchecked Sendable {
                     "carkeeper_maintenance_photos",
                     "carkeeper_current_mileage", "carkeeper_total_mileage",
                     "carkeeper_hist_cellhealth_v1", "carkeeper_hist_tyrediff_v1",
-                    "carkeeper_pending_control_task"] {
+                    "carkeeper_pending_control_task",
+                    "serviceHistory", "emergency_contact",
+                    "changan_read_message_ids"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         NotificationCenter.default.post(name: .didLogout, object: nil)
+    }
+
+    // MARK: - Destructive clears (single implementation; see batch 1A)
+    /// 「清除全部本地数据」：先删所有本机键，再走统一 teardown。
+    /// 不再在 Feature 文件里维护第二份清理清单。
+    func clearAllData() {
+        let defaults = UserDefaults.standard
+        if let domain = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") {
+            for key in domain.keys where key.hasPrefix("carkeeper_") || key == tokenStorageKey {
+                defaults.removeObject(forKey: key)
+            }
+        }
+        logout()
+    }
+
+    /// 「清除行程与能耗记录」：只清派生历史，不影响登录。
+    /// 返回被清掉的条数，供调用方提示。
+    @discardableResult
+    func clearDerivedHistory() -> Int {
+        let count = trip.tripHistory.count + charge.energyHistory.count
+            + control.commandHistory.count
+        trip.tripHistory = []
+        trip.resetOpenTrip()
+        charge.energyHistory = []
+        control.commandHistory = []
+        HistoryStore.shared.clear()
+        CellHealthHistoryStore.shared.clear()
+        TyreHistoryStore.shared.clear()
+        return count
     }
 
     // MARK: - Car selection (coordinator-level: a car switch invalidates
@@ -483,6 +531,7 @@ final class AppStore: @unchecked Sendable {
     func selectCar(_ idx: Int) {
         guard vehicle.select(idx) != nil else { return }
         clearCache()
-        Task { await fetchVehicleData() }
+        selectCarTask?.cancel()
+        selectCarTask = Task { await fetchVehicleData() }
     }
 }

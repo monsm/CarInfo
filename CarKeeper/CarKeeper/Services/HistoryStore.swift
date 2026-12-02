@@ -63,7 +63,9 @@ final class HistoryStore {
     func powerSeries(hours: Double) -> [Point] { filter(power, hours: hours) }
 
     private func filter(_ points: [Point], hours: Double) -> [Point] {
-        guard let cut = Calendar.current.date(byAdding: .second, value: Int(-hours * 3600), to: Date()) else { return points }
+        guard let cut = Calendar.current.date(
+            byAdding: .second, value: Int(-hours * 3600), to: Date()
+        ) else { return points }
         return points.filter { $0.t >= cut }
     }
 
@@ -105,7 +107,9 @@ final class HistoryStore {
     private func load() {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .secondsSince1970
-        if let d = UserDefaults.standard.data(forKey: socKey), let v = try? dec.decode([Point].self, from: d) { soc = v }
-        if let d = UserDefaults.standard.data(forKey: powerKey), let v = try? dec.decode([Point].self, from: d) { power = v }
+        if let d = UserDefaults.standard.data(forKey: socKey),
+           let v = try? dec.decode([Point].self, from: d) { soc = v }
+        if let d = UserDefaults.standard.data(forKey: powerKey),
+           let v = try? dec.decode([Point].self, from: d) { power = v }
     }
 }

@@ -23,6 +23,12 @@ final class DriveTrace: ObservableObject {
         active = false
     }
 
+    /// 登出/清除数据时调用：既停止追踪，也丢掉上一账号的轨迹点。
+    func reset() {
+        points = []
+        active = false
+    }
+
     func ingest(_ coordinate: CLLocationCoordinate2D, moving: Bool) {
         if !active {
             guard moving else { return }
