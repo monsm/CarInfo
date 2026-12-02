@@ -132,9 +132,12 @@ struct APIError: LocalizedError {
 
     var isAuthFailure: Bool {
         if expired || noRefresh { return true }
-        if let code = statusCode { return code == 401 || code == 403 }
-        return false
+        // 403 是「这个账号没有这个能力」或服务端功能闸门，不代表会话死了。
+        // 旧逻辑把 403 也当登录失效，会把用户直接踢回登录页（2026-12 审计 NET-4）。
+        return statusCode == 401
     }
+
+    var forbidden: Bool { statusCode == 403 }
 }
 
 
@@ -182,7 +185,10 @@ final class APIClient: @unchecked Sendable {
         } else if let code {
             ok = (code == 0 || code == 200)
         } else {
-            ok = true
+            // 既没有 Success 也没有 Code 的响应不能被当成成功：以前这里
+            // 返回 true，一个 HTML 错误页或半截 JSON 也能通过（2026-12
+            // 审计 NET-2）。所有已知接口都带 code/Success，收紧是安全的。
+            ok = false
         }
 
         let lowered = message.lowercased()
@@ -195,7 +201,7 @@ final class APIClient: @unchecked Sendable {
     }
 
     private static func classifyResponse(status: Int, text: String, envelope: Envelope) -> APIError? {
-        if status == 401 || status == 403 || envelope.expired {
+        if status == 401 || envelope.expired {
             var err = APIError(message: envelope.message.isEmpty ? "token expired" : envelope.message)
             err.expired = true
             err.statusCode = status
@@ -204,6 +210,13 @@ final class APIClient: @unchecked Sendable {
         if text.range(of: "token expired", options: .caseInsensitive) != nil {
             var err = APIError(message: "token expired")
             err.expired = true
+            err.statusCode = status
+            return err
+        }
+        if status == 403 {
+            // 403 是能力/权限问题，不是会话过期：不要走 invalidateSession()。
+            var err = APIError(message: envelope.message.isEmpty
+                              ? "当前账号没有这个权限" : envelope.message)
             err.statusCode = status
             return err
         }

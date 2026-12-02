@@ -477,6 +477,9 @@ final class AppStore: @unchecked Sendable {
         HistoryStore.shared.clear()
         CellHealthHistoryStore.shared.clear()
         TyreHistoryStore.shared.clear()
+        RawLogStore.shared.clear()
+        RouteService.shared.reset()
+        WeatherService.shared.reset()
         DriveTrace.shared.reset()
         CommandCenter.shared.abandon()
         NavState.shared.currentToast = nil

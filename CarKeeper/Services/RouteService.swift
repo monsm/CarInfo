@@ -21,6 +21,15 @@ final class RouteService: ObservableObject {
 
     private init() {}
 
+    /// 登出时清空路线缓存与在途请求：缓存键含起终点坐标，属于账号数据。
+    func reset() {
+        inflight.values.forEach { $0.cancel() }
+        inflight.removeAll()
+        cache.removeAll()
+        cacheOrder.removeAll()
+        revision += 1
+    }
+
     func route(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) async -> Route? {
         let key = Self.key(a, b)
         if let hit = cache[key] {
@@ -58,7 +67,9 @@ final class RouteService: ObservableObject {
                               _ b: CLLocationCoordinate2D) async -> Route? {
         let wa = ChinaDatum.wgs84(fromGCJ02: a)
         let wb = ChinaDatum.wgs84(fromGCJ02: b)
-        let path = String(format: "%.6f,%.6f;%.6f,%.6f",
+        // 第三方路由只需要「从哪到哪」，不需要米级精度。6 位小数约 0.1 m，
+        // 4 位约 11 m —— 画线看不出差别，外发精度降两个数量级。
+        let path = String(format: "%.4f,%.4f;%.4f,%.4f",
                           wa.longitude, wa.latitude, wb.longitude, wb.latitude)
         guard let url = URL(string: base + path
                             + "?overview=simplified&geometries=geojson&steps=false") else {

@@ -65,14 +65,23 @@ struct PrivacySection: View {
             }
 
             DSGroup(title: "离开本机的数据",
-                    footer: "天气只给两位小数的经纬度，两处都不带车辆标识。") {
+                    footer: "天气给两位小数；路线给约 10 米；都不带车辆标识。") {
                 DSGroupRow {
                     DSRow(icon: "car.fill", title: "长安车联网",
                           subtitle: "只在你用这些功能时")
                 }
-                DSGroupRow(showsSeparator: false) {
+                DSGroupRow {
                     DSRow(icon: "cloud.sun.fill", title: "Open-Meteo（天气实况）",
                           subtitle: "车的位置（两位小数）")
+                }
+                DSGroupRow {
+                    DSRow(icon: "point.topleft.down.to.point.bottomright.curvepath",
+                          title: "OSRM（路线）",
+                          subtitle: "起终点（约 10 米精度）")
+                }
+                DSGroupRow(showsSeparator: false) {
+                    DSRow(icon: "photo.on.rectangle", title: "必应 / Windows 聚焦（壁纸）",
+                          subtitle: "只下载图片，不发送位置")
                 }
             }
 

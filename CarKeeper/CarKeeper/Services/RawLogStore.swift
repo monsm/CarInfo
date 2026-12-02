@@ -118,6 +118,13 @@ final class RawLogStore: @unchecked Sendable {
         NSLog("[CarKeeper] ERR %@ %@", method, shortURL(url))
     }
 
+    /// 登出时清空请求/响应原文：日志里有坐标、地址、车牌等账号相关数据。
+    func clear() {
+        lock.lock()
+        logEntries.removeAll()
+        lock.unlock()
+    }
+
     func allEntries() -> [String] {
         lock.lock(); defer { lock.unlock() }
         return logEntries

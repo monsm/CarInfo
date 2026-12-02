@@ -1,6 +1,7 @@
 import SwiftUI
 import AppIntents
 import Foundation
+import LocalAuthentication
 
 
 
@@ -48,8 +49,26 @@ struct SiriCarController {
     enum Outcome: Sendable {
         case notLoggedIn
         case noPin
+        case authFailed
         case sent
         case failed(String)
+    }
+
+    /// Siri 可以在 App 后台静默触发控车指令。设备不在手上时，仅凭“知道
+    /// Siri 口令”就能开车门是不可接受的，所以发送前必须过一次本机设备
+    /// 所有者验证（Face ID / Touch ID / 设备密码，系统自动选可用的那个）。
+    private func authenticate() async -> Bool {
+        let ctx = LAContext()
+        var error: NSError?
+        guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+            return false
+        }
+        return await withCheckedContinuation { cont in
+            ctx.evaluatePolicy(.deviceOwnerAuthentication,
+                               localizedReason: "通过 Siri 控制车辆前，需要确认是你本人") { ok, _ in
+                cont.resume(returning: ok)
+            }
+        }
     }
 
     func lock(locked: Bool) async -> Outcome {
@@ -88,6 +107,7 @@ struct SiriCarController {
                        notifyOnReturn: Bool = true) async -> Outcome {
         let store = AppStore.shared
         guard store.isLoggedIn, !store.vehicle.carId.isEmpty else { return .notLoggedIn }
+        guard await authenticate() else { return .authFailed }
         guard let pin = store.control.readPin(), !pin.isEmpty else { return .noPin }
 
         let start = Date()
@@ -113,6 +133,7 @@ struct SiriCarController {
         case .sent: return "已\(action)"
         case .notLoggedIn: return "请先登录并绑定车辆。"
         case .noPin: return "请先在 App 的「我的→设置」里设置控车码。"
+        case .authFailed: return "需要先验证 Face ID / 设备密码才能控车。"
         case .failed(let message): return "\(action)失败：\(message)"
         }
     }

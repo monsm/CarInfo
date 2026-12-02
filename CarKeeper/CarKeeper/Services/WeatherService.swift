@@ -76,6 +76,16 @@ final class WeatherService: ObservableObject {
 
     private init() {}
 
+    /// 登出时丢弃天气快照与在途请求：快照里带经纬度。
+    func reset() {
+        inFlightTask?.cancel()
+        inFlightTask = nil
+        current = nil
+        status = .idle
+        lastSuccess = nil
+        lastFailure = nil
+    }
+
 
     nonisolated static func requestURL(latitude: Double, longitude: Double) -> URL? {
         let lat = (latitude * 100).rounded() / 100
