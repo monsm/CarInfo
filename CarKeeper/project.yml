@@ -166,6 +166,8 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: 'YES'
+        PRODUCT_NAME: CarKeeperTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.you.CarKeeperTests
         # 单元测试要跑在宿主 App 里：`@testable import CarKeeper` 需要它
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/CarKeeper.app/CarKeeper
         BUNDLE_LOADER: $(TEST_HOST)
