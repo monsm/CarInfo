@@ -126,6 +126,12 @@ targets:
         PRODUCT_NAME: CarKeeper
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: 1
+      configs:
+        Debug:
+          # `@testable import CarKeeper` 需要宿主 App 的 Debug 模块带
+          # -enable-testing；XcodeGen 不自动补这一项，CI 的
+          # build-for-testing 会报 "module built without '-enable-testing'"。
+          ENABLE_TESTABILITY: 'YES'
         ENABLE_USER_SCRIPT_SANDBOXING: 'NO'
         # 无 entitlements：本 App 唯一需要过的是 App Group，而它随小组件一起删了。
         # 删掉这个键之前先确认过：现在没有任何能力需要签名文件，少一份文件就少一处

@@ -222,6 +222,11 @@ jobs:
           fi
           if [ -z "$APP_PATH" ]; then echo "Release-iphoneos CarKeeper.app not found"; exit 1; fi
           echo "App: $APP_PATH"
+          # XcodeGen 在生成 Info.plist 时会把 $(CURRENT_PROJECT_VERSION) 展开成
+          # project.yml 里的 1，xcodebuild 命令行覆盖不进去（CI 实测版本号仍为 1）。
+          # 打包前直接把构建号写进产物的 plist，保证 IPA 的 CFBundleVersion 唯一。
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER}" \
+              "$APP_PATH/Info.plist"
           # 打包成 Payload/ 结构（ipa 就是 Payload/xxx.app 的 zip）
           rm -rf Payload
           mkdir Payload
