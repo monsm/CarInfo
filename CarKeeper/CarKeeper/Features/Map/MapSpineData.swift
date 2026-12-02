@@ -248,7 +248,7 @@ struct MapSpineData {
     }
 
     static func spineTrips(from trips: [AppStore.TripRecord]) -> [MapTripLine] {
-        trips.compactMap { t in
+        trips.compactMap { t -> MapTripLine? in
             guard let a = t.startLocation?.coordinate, let b = t.endLocation?.coordinate else {
                 return nil
             }
