@@ -253,7 +253,7 @@ struct MapSpineData {
                 return nil
             }
             return MapTripLine(
-                id: t.id.uuidString,
+                id: t.id,
                 from: a, to: b,
                 startedAt: t.startTime,
                 endedAt: t.endTime,
