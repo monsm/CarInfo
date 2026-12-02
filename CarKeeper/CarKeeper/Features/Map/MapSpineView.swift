@@ -282,12 +282,14 @@ struct MapSpineView: View {
             MapWallpaperLayer(image: wallpaper.image,
                               position: HomeMode.wallpaperPosition(deckPos))
             ForEach(HomeMode.allCases.indices, id: \.self) { i in
-                let a = fade(i)
-                pageBody(HomeMode.allCases[i], pageWidth: pageWidth)
-                    .frame(minWidth: pageWidth, maxWidth: pageWidth, alignment: .top)
-                    .opacity(a >= 0.62 ? 0 : 1 - a * 1.6)
-                    .allowsHitTesting(i == modeIndex)
-                    .accessibilityHidden(i != modeIndex)
+                if abs(i - modeIndex) <= 1 {
+                    let a = fade(i)
+                    pageBody(HomeMode.allCases[i], pageWidth: pageWidth)
+                        .frame(minWidth: pageWidth, maxWidth: pageWidth, alignment: .top)
+                        .opacity(a >= 0.62 ? 0 : 1 - a * 1.6)
+                        .allowsHitTesting(i == modeIndex)
+                        .accessibilityHidden(i != modeIndex)
+                }
             }
         }
     }

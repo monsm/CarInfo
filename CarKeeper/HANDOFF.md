@@ -130,9 +130,10 @@ xcodebuild build \
 ├ 模型层  Models/ApiModels.swift      报文 → 可渲染结构（EnergyModel / HealthModel / ……）
 │         Models/ViewModels.swift     enum VM：纯计算，从 [String: Any?] 取出界面要的值
 │         Models/Analysis.swift       enum AN：8 域 verdict + overall 结论
-├ 状态层  AppStore.swift              @MainActor @Observable 单例：登录态 / caches / 命令历史 / 本机累积
+├ 状态层  AppStore.swift              @MainActor @Observable 协调层：登录态 / caches / 命令历史 / 本机累积
+│         Stores/*.swift              6 个 @Observable 子 store：vehicle / charge / control / location / trip / health
 ├ 设计层  Design/Tokens → DS → Charts / SkyLight / Theme / DSSwipeStrip
-├ 界面层  CarKeeperApp（入口 + NavState）→ MapShellView → MapSpineView（唯一的屏）→ 6 档页面
+├ 界面层  CarKeeperApp（入口 + NavState）→ MapShellView → MapSpineView（唯一的屏）→ 6 档页面（只建当前档 ±1）
 └ 服务层  Services/*.swift            通知 / 提醒 / 健康钥匙 / 采样 / 天气 / 更新 / 估值……
 ```
 
@@ -143,7 +144,7 @@ xcodebuild build \
 ```
 MapShellView（唯一的屏）
   └ NavigationStack(path: $nav.path)     ← path 永远是空的（全库不再 push 功能页）
-      └ MapSpineView                     ← 六页同屏（pageDeck）+ 一条底条
+      └ MapSpineView                     ← 当前档 ±1 页（pageDeck）+ 一条底条
           ├ 「现在」那一页：地图铺满全屏（画到屏幕最上沿）+ 车牌徽标（点开是菜单：
           │                 图层 / 重取数据 / 此刻的光 / 回到车）+ 浮动两卡
           ├ 其余五档：整屏的不透明页，卡片窗停在条子上沿（ArcStack 叠叠乐）
@@ -276,8 +277,8 @@ VM.energy / VM.bodyStatus / VM.tyreStatus / VM.locStatus / AN.summarize …（�
 地图页那颗**手动**「全局刷新」（图层面板里）走 `RefreshLoop.refreshAll()` —— 即**全部接口**，
 刷完弹一句反馈（全取到 / 有 N 项没取到，缺项取自 `saveCache` 里值为 nil 的那些键）。
 
-为什么不做成「每页一个定时器」：六页是**同时建出来**的（§4.1 的 `pageDeck`），每页一个 `Timer`
-就是六个循环各按自己的节律问同一个服务端 —— 换一次档会把六份请求都点着。
+为什么不做成「每页一个定时器」：页面会随换档重建（§4.1 的 `pageDeck` 现在只建当前档 ±1），
+每页一个 `Timer` 就是多个循环各按自己的节律问同一个服务端 —— 换一次档会把多份请求都点着。
 三条自我约束写在那个文件头：不并发（一次取数 `await` 完了才睡下一次）、没登录/没车不取、
 进后台不做特殊处理（进程被挂起，`Task.sleep` 随之停摆）。
 
