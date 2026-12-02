@@ -777,7 +777,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 
 ---
 
-## 6. 本机持久化清单（34 个本机键：31 个 `carkeeper_*` + 3 个历史遗留名）
+## 6. 本机持久化清单（33 个本机键：30 个 `carkeeper_*` + 3 个历史遗留名）
 
 > 判据：**服务端有这个字段吗？** 有 → 不落盘；没有（只能本机攒）→ 落盘，并在文档与界面上说清它是本机的。
 >
@@ -823,7 +823,6 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 | `carkeeper_map_layer` | 地图「现在」层的子层 | 设备 | ❌ |
 | `carkeeper_map_drawer` | 地图抽屉拉出来了没有（2026-09-25「给它一点记忆」） | 设备 | ❌ |
 | `carkeeper_home_card_order` | 首页卡片顺序 | 设备 | ❌ |
-| `carkeeper_force_dark_mode` | 明暗偏好：强制深色（唯一出处是「我的 → 夜间模式」） | 设备 | ❌ |
 | `carkeeper_onboarding_seen` | 引导页看过 | 设备 | ❌ |
 | `carkeeper_wallpaper_source` | 子页壁纸的来源（必应 / Windows 聚焦 / 相册） | 设备 | ❌ |
 | `carkeeper_wallpaper_stamp` | 子页壁纸的日期戳（同一天不重复取） | 设备 | ❌ |

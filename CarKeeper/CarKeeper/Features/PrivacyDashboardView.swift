@@ -39,13 +39,10 @@ struct PrivacySection: View {
         (
             title: "设置偏好",
             items: [
-                ("夜间模式", UserDefaults.standard.object(forKey: "carkeeper_force_dark_mode") != nil ? "自定义" : "跟随系统",
-                 "本机"),
-                // Round 34: removed a "卡片排序" row that read
-                // `store.cardOrder.count` - that mechanism's 14 known
-                // card ids match none of the project's real `StackCard`
-                // ids and its setter is never called, so the row always
-                // showed a misleading "14 个自定义" that no user ever set.
+                // 2026-12 审计：删掉「夜间模式」行。它读的
+                // `carkeeper_force_dark_mode` 全仓没有任何写入点，也没有
+                // preferredColorScheme，永远是「跟随系统」——一行看起来
+                // 可以设置、实际不可设置的假开关。
                 ("语言", Locale.current.language.languageCode?.identifier ?? "zh", "本机"),
                 ]
         )
