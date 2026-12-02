@@ -705,8 +705,8 @@ final class MapSpineHelpersTests: XCTestCase {
         XCTAssertEqual(withCar.count, 1)
         XCTAssertEqual(withCar.first?.title, "刹车 · 异常")
         XCTAssertEqual(withCar.first?.cls, "bad")
-        XCTAssertEqual(withCar.first?.coordinate?.latitude ?? 0, 30, accuracy: 0.0001)
-        XCTAssertEqual(withCar.first?.coordinate?.longitude ?? 0, 114, accuracy: 0.0001)
+        XCTAssertEqual(withCar.first?.coordinate.latitude ?? 0, 30, accuracy: 0.0001)
+        XCTAssertEqual(withCar.first?.coordinate.longitude ?? 0, 114, accuracy: 0.0001)
         XCTAssertTrue(MapSpineData.spineIssues(car: nil, chips: [bad]).isEmpty)
     }
 }
