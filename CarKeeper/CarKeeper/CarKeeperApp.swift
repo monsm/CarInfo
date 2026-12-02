@@ -205,11 +205,14 @@ struct CarKeeperApp: App {
                 BiometricLockOverlay(isAuthenticated: $isAppUnlocked)
             }
         }
-        // 后台快照隐私遮罩：iOS 在 App 失去活跃状态时会截一张图放进任务
-        // 切换器。只要不是 .active 就盖住内容，避免地址、电量、VIN 等
-        // 留在系统快照里（2026-12 审计 SEC-6）。
+        // 后台快照隐私遮罩：iOS 在 App 进入后台时会截一张图放进任务
+        // 切换器，盖住内容，避免地址、电量、VIN 等留在系统快照里
+        // （2026-12 审计 SEC-6）。
+        // 只在 .background 出现：.inactive 在 App 仍于前台时也会发生
+        // （来电、控制中心、下拉通知），此前 `!= .active` 会在这些
+        // 场景给前台盖一层硬黑屏（2026-12 复核 B1-MASK-1）。
         .overlay {
-            if scenePhase != .active {
+            if scenePhase == .background {
                 ZStack {
                     TokensPalette.scrim.ignoresSafeArea()
                     Image(safeSymbol: "lock.fill", fallback: "lock.fill")

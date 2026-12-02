@@ -41,9 +41,11 @@ on:
 #
 # workflow_dispatch 与 push 共用同一个组：手动跑一轮会把正在跑的 push 轮次取代掉 ——
 # 这是故意的，两个 macOS runner 同时跑同一份代码，正是要消掉的那种浪费。
+# schedule 必须单独分组：周一的单元测试与日常 push 共用 `ref` 分组时，
+# 任何一次 push 都会把它取消，等于每周测试从来没跑过（2026-12 复核 cfg-2）。
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'weekly-tests' || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 # 默认只读；只有需要写 Release 的 build job 单独提升为 write。
 permissions:
@@ -51,6 +53,7 @@ permissions:
 
 env:
   XCODEGEN_VERSION: 2.43.0
+  XCODEGEN_SHA256: a4847ed77d3341a4d24049bc4424a3babca4c94ff1dcaaee923eaca2b32c678f
 
 jobs:
   # 先跑一遍本地静态检查器（Linux，秒级）。
@@ -156,8 +159,11 @@ jobs:
 
       - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
         run: |
+          # 下载后先校验哈希再安装（2026-12 复核 cfg-8）：Release 标签可变，
+          # 没有校验时上游被替换或传输损坏都不会有任何东西出声。
           curl -fsSL -o /tmp/xcodegen.zip \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  /tmp/xcodegen.zip" | shasum -a 256 -c -
           unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
           XCODEGEN_BIN=$(find /tmp/xcodegen -type f -name xcodegen | head -n1)
           if [ -z "$XCODEGEN_BIN" ]; then echo "xcodegen binary not found"; exit 1; fi
@@ -192,10 +198,9 @@ jobs:
 
       # 只编译测试 target，不启动模拟器：成本约 20–40 秒，换来 786 行
       # 纯函数测试不再腐烂（2026-09-22 起它们不被任何 CI 编译）。
-      # 首轮先 continue-on-error：如果测试本身有编译错误，先在这里暴露，
-      # 修绿后再把这一行删掉（见 MASTER-PLAN 批次 0.1）。
+      # 测试编译已在 2026-12-02 的 CI 上连续通过，不再 continue-on-error：
+      # 测试编译失败现在会让这轮 CI 变红（2026-12 复核 cfg-4）。
       - name: Compile tests (build-for-testing)
-        continue-on-error: true
         run: |
           cd CarKeeper
           xcodebuild build-for-testing \
@@ -351,8 +356,11 @@ jobs:
 
       - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
         run: |
+          # 下载后先校验哈希再安装（2026-12 复核 cfg-8）：Release 标签可变，
+          # 没有校验时上游被替换或传输损坏都不会有任何东西出声。
           curl -fsSL -o /tmp/xcodegen.zip \
             "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  /tmp/xcodegen.zip" | shasum -a 256 -c -
           unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
           XCODEGEN_BIN=$(find /tmp/xcodegen -type f -name xcodegen | head -n1)
           chmod +x "$XCODEGEN_BIN"
@@ -367,8 +375,10 @@ jobs:
       - name: Run unit tests
         run: |
           cd CarKeeper
-          DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; xs=[x["udid"] for r in d for x in d[r] if x.get("isAvailable") and "iPhone" in x.get("name","")]; print(xs[0] if xs else "")')
-          if [ -z "$DEVICE_ID" ]; then echo "no iPhone simulator available"; exit 1; fi
+          # 部署目标是 iOS 26.0，必须选 iOS 26 运行时的模拟器（2026-12 复核 cfg-7）：
+          # 旧运行时上 test 会以「无法安装/部署目标不兼容」失败。
+          DEVICE_ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; xs=[x['udid'] for r in d if 'iOS-26' in r for x in d[r] if x.get('isAvailable') and 'iPhone' in x.get('name','')]; print(xs[0] if xs else '')")
+          if [ -z "$DEVICE_ID" ]; then echo "no iOS 26 iPhone simulator available"; exit 1; fi
           xcodebuild test \
             -project CarKeeper.xcodeproj \
             -scheme CarKeeper \

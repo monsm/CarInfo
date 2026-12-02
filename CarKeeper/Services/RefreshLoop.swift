@@ -115,9 +115,12 @@ final class RefreshLoop {
         guard store.isLoggedIn, !store.vehicle.carId.isEmpty else { return }
         await store.fetchVehicleData()
         lastHeavyAt = Date()
-        let missed = store.lastMissedSources
+        let missed = store.lastMissedSources.count
+        let denied = store.lastForbiddenSources.count
+        let incomplete = missed + denied
+        let detail = denied > 0 ? "（其中 \(denied) 项无权限）" : ""
         ToastManager.shared.show(
-            missed.isEmpty ? "已取到最新数据" : "有 \(missed.count) 项没取到",
-            icon: missed.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+            incomplete == 0 ? "已取到最新数据" : "有 \(incomplete) 项没取到\(detail)",
+            icon: incomplete == 0 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
     }
 }

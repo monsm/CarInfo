@@ -98,6 +98,9 @@ final class AppStore: @unchecked Sendable {
 
     private(set) var lastMissedSources: [String] = []
 
+    /// 最近一轮抓取里被服务端 403 拒绝的源（权限/账号问题，不是网络问题）。
+    private(set) var lastForbiddenSources: [String] = []
+
     // MARK: - Maintenance mileage key/constant namespace. These stay here
     // (rather than moving onto VehicleStore alongside the mileage
     // accessors they configure) because `Models/ViewModels+Vehicle.swift`
@@ -123,7 +126,9 @@ final class AppStore: @unchecked Sendable {
 
     var networkStatus: NetworkStatus {
         if isOfflineMode { return .offline }
-        return lastMissedSources.isEmpty ? .online : .weak
+        // 403 的数据源不会进 lastMissedSources（那是离线判据），
+        // 但“有源被拒”同样代表这一轮没取全，状态不能显示为在线。
+        return lastMissedSources.isEmpty && lastForbiddenSources.isEmpty ? .online : .weak
     }
 
     // MARK: - Type aliases (bridge to Models/AppDomain; also used by the
@@ -219,7 +224,8 @@ final class AppStore: @unchecked Sendable {
         let generation = fetchGeneration
         let results = await gather(carId: vehicle.carId, includeMessages: false, includeCheck: false)
         guard generation == fetchGeneration else { return }
-        saveCache(results)
+        lastForbiddenSources = results.forbidden.sorted()
+        saveCache(results.patch, forbidden: results.forbidden)
     }
 
     func fetchVehicleData() async {
@@ -227,7 +233,8 @@ final class AppStore: @unchecked Sendable {
         let generation = fetchGeneration
         let results = await gather(carId: vehicle.carId, includeMessages: true, includeCheck: true)
         guard generation == fetchGeneration else { return }
-        saveCache(results)
+        lastForbiddenSources = results.forbidden.sorted()
+        saveCache(results.patch, forbidden: results.forbidden)
     }
 
     func fetchMotion() async {
@@ -239,37 +246,45 @@ final class AppStore: @unchecked Sendable {
         saveCache(patch, declaresOffline: false)
     }
 
-    private func gather(carId: String, includeMessages: Bool, includeCheck: Bool) async -> [String: Any?] {
-        await withTaskGroup(of: (String, Any?).self) { group in
+    private func gather(carId: String, includeMessages: Bool, includeCheck: Bool) async
+        -> (patch: [String: Any?], forbidden: Set<String>) {
+        await withTaskGroup(of: (String, Any?, Bool).self) { group in
             let api = APIClient.shared
-            group.addTask { () -> (String, Any?) in
-                return ("charge", try? await api.getCharge(carId: carId))
+            group.addTask {
+                do { return ("charge", try await api.getCharge(carId: carId), false) }
+                catch { return ("charge", nil, (error as? APIError)?.forbidden ?? false) }
             }
-            group.addTask { () -> (String, Any?) in
-                return ("pm25", try? await api.getCarPm25(carId: carId))
+            group.addTask {
+                do { return ("pm25", try await api.getCarPm25(carId: carId), false) }
+                catch { return ("pm25", nil, (error as? APIError)?.forbidden ?? false) }
             }
-            group.addTask { () -> (String, Any?) in
-                return ("location", try? await api.getLocation(carId: carId))
+            group.addTask {
+                do { return ("location", try await api.getLocation(carId: carId), false) }
+                catch { return ("location", nil, (error as? APIError)?.forbidden ?? false) }
             }
-            group.addTask { () -> (String, Any?) in
-                return ("control", try? await api.getControl(carId: carId))
+            group.addTask {
+                do { return ("control", try await api.getControl(carId: carId), false) }
+                catch { return ("control", nil, (error as? APIError)?.forbidden ?? false) }
             }
             if includeMessages {
-                group.addTask { () -> (String, Any?) in
-                    let r = try? await api.getMessages()
-                    return ("messages", r)
+                group.addTask {
+                    do { return ("messages", try await api.getMessages(), false) }
+                    catch { return ("messages", nil, (error as? APIError)?.forbidden ?? false) }
                 }
             }
             if includeCheck {
-                group.addTask { () -> (String, Any?) in
-                    return ("check", try? await api.getCarCheck(carId: carId))
+                group.addTask {
+                    do { return ("check", try await api.getCarCheck(carId: carId), false) }
+                    catch { return ("check", nil, (error as? APIError)?.forbidden ?? false) }
                 }
             }
             var out: [String: Any?] = [:]
-            for await (key, value) in group {
+            var forbidden = Set<String>()
+            for await (key, value, isForbidden) in group {
                 out[key] = value
+                if isForbidden { forbidden.insert(key) }
             }
-            return out
+            return (out, forbidden)
         }
     }
 
@@ -279,17 +294,36 @@ final class AppStore: @unchecked Sendable {
     /// offline-mode flag, the "did the car move" notification) - just
     /// reading/writing the sub-stores instead of one `caches` dict.
     func saveCache(_ patch: [String: Any?], declaresOffline: Bool = true,
-                   generation: Int? = nil) {
+                   generation: Int? = nil, forbidden: Set<String> = []) {
         if let generation, generation != fetchGeneration {
             NSLog("saveCache: generation stale — dropping patch \(patch.keys)")
+            // Stale 不等于失败：patch 里为 nil 的源确实失败了，这个事实与代际无关。
+            // 只合并 nil 源，避免「切车/登出后的最后一轮失败」被整块丢弃后网络状态误报。
+            if declaresOffline && isLoggedIn {
+                var missed = Set(lastMissedSources)
+                for (source, value) in patch where value == nil && !forbidden.contains(source) {
+                    missed.insert(source)
+                }
+                lastMissedSources = missed.sorted()
+            }
             return
         }
         if declaresOffline {
             // 按源合并，而不是用最新一次 patch 覆盖：一次成功不该抹掉
             // 另一个源仍在失败的事实（2026-12 审计 NET-9）。
+            // 403 是权限问题，不是网络问题：它不算「缺源」，否则会把
+            // 账号权限不足误判成断网（2026-12 复核 NET-SEC-03）。
             var missed = Set(lastMissedSources)
             for (source, value) in patch {
-                if value == nil { missed.insert(source) } else { missed.remove(source) }
+                if value == nil {
+                    if forbidden.contains(source) {
+                        missed.remove(source)
+                    } else {
+                        missed.insert(source)
+                    }
+                } else {
+                    missed.remove(source)
+                }
             }
             lastMissedSources = missed.sorted()
         }
@@ -332,9 +366,12 @@ final class AppStore: @unchecked Sendable {
         }
         if declaresOffline {
             let anySuccess = patch.values.contains { $0 != nil }
+            let anyNetworkMiss = patch.contains {
+                $0.value == nil && !forbidden.contains($0.key)
+            }
             if anySuccess {
                 isOfflineMode = false
-            } else if !patch.isEmpty && isLoggedIn {
+            } else if anyNetworkMiss && isLoggedIn {
                 isOfflineMode = true
             }
         }
@@ -407,6 +444,7 @@ final class AppStore: @unchecked Sendable {
         trip.messagesCache = nil
         cacheTimes = [:]
         lastMissedSources = []
+        lastForbiddenSources = []
         isOfflineMode = false
     }
 
@@ -490,7 +528,7 @@ final class AppStore: @unchecked Sendable {
         location.lastParkingTime = nil
         UserDefaults.standard.removeObject(forKey: Self.lastServiceMileageKey)
         UserDefaults.standard.removeObject(forKey: "carkeeper_parking_time")
-        UserDefaults.standard.removeObject(forKey: "carkeeper_mileage_entries")
+        MileageTracker.shared.clearAll()
         UserDefaults.standard.removeObject(forKey: "carkeeper_insurance_policies")
         InspectionCalendar.shared.resetAll()
         for key in ["carkeeper_parking_points", "carkeeper_processed_event_ids",
@@ -499,7 +537,10 @@ final class AppStore: @unchecked Sendable {
                     "carkeeper_hist_cellhealth_v1", "carkeeper_hist_tyrediff_v1",
                     "carkeeper_pending_control_task",
                     "serviceHistory", "emergency_contact",
-                    "changan_read_message_ids"] {
+                    "changan_read_message_ids",
+                    "car_token_config", "car_data_cache",
+                    "carkeeper_siri_feedback_pending", "carkeeper_siri_feedback_name",
+                    "carkeeper_siri_feedback_success"] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         NotificationCenter.default.post(name: .didLogout, object: nil)
@@ -510,8 +551,16 @@ final class AppStore: @unchecked Sendable {
     /// 不再在 Feature 文件里维护第二份清理清单。
     func clearAllData() {
         let defaults = UserDefaults.standard
+        // 前缀键 + 全部历史遗留名一起删，再走 logout 的 teardown。
+        // 只按 `carkeeper_` 前缀扫会漏掉 `serviceHistory` / `emergency_contact` /
+        // `changan_read_message_ids` / `car_token_config` / `car_data_cache`
+        // 这些非前缀账号键（2026-12 复核 B1-CLEAR-2）。
+        let legacyKeys: Set<String> = [
+            "serviceHistory", "emergency_contact", "changan_read_message_ids",
+            tokenStorageKey, cacheStorageKey,
+        ]
         if let domain = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") {
-            for key in domain.keys where key.hasPrefix("carkeeper_") || key == tokenStorageKey {
+            for key in domain.keys where key.hasPrefix("carkeeper_") || legacyKeys.contains(key) {
                 defaults.removeObject(forKey: key)
             }
         }
@@ -526,6 +575,7 @@ final class AppStore: @unchecked Sendable {
             + control.commandHistory.count
         trip.tripHistory = []
         trip.resetOpenTrip()
+        DriveTrace.shared.reset()
         charge.energyHistory = []
         control.commandHistory = []
         HistoryStore.shared.clear()

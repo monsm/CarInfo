@@ -20,17 +20,65 @@ function walk(dir, out) {
   }
 }
 
+// Swift-aware line scanner: tracks `/* */` (nesting) and `"""` multiline strings.
+// 行尾空白与超长行只对「代码行」判定 —— 多行字符串里的空格是内容，
+// 块注释里的排版也不该被风格门禁改写（2026-12 复核 cfg-6）。
 function checkFile(fp) {
   const text = fs.readFileSync(fp, 'utf8');
   const lines = text.split('\n');
   const issues = [];
+  let blockDepth = 0;
+  let inMultiline = false;
+
   lines.forEach((line, i) => {
+    const startsInCode = blockDepth === 0 && !inMultiline;
     const t = line.trim();
-    if (line.length > 120 && !t.startsWith('//') && !t.startsWith('*')) {
-      issues.push({ line: i + 1, kind: 'line too long', detail: `${line.length} chars` });
+    if (startsInCode) {
+      if (line.length > 120 && !t.startsWith('//') && !t.startsWith('*')) {
+        issues.push({ line: i + 1, kind: 'line too long', detail: `${line.length} chars` });
+      }
+      if (line.length > 0 && /[ \t]+$/.test(line) && !t.startsWith('//') && !t.startsWith('*')) {
+        issues.push({ line: i + 1, kind: 'trailing whitespace', detail: 'remove trailing spaces' });
+      }
     }
-    if (line.length > 0 && /[ \t]+$/.test(line) && !t.startsWith('//') && !t.startsWith('*')) {
-      issues.push({ line: i + 1, kind: 'trailing whitespace', detail: 'remove trailing spaces' });
+
+    let j = 0;
+    while (j < line.length) {
+      if (inMultiline) {
+        const end = line.indexOf('"""', j);
+        if (end === -1) break;
+        inMultiline = false;
+        j = end + 3;
+        continue;
+      }
+      if (blockDepth > 0) {
+        const end = line.indexOf('*/', j);
+        if (end === -1) break;
+        blockDepth -= 1;
+        j = end + 2;
+        continue;
+      }
+      if (line.startsWith('//', j)) break;
+      if (line.startsWith('/*', j)) {
+        blockDepth += 1;
+        j += 2;
+        continue;
+      }
+      if (line.startsWith('"""', j)) {
+        inMultiline = true;
+        j += 3;
+        continue;
+      }
+      if (line[j] === '"') {
+        j += 1;
+        while (j < line.length) {
+          if (line[j] === '\\') { j += 2; continue; }
+          if (line[j] === '"') { j += 1; break; }
+          j += 1;
+        }
+        continue;
+      }
+      j += 1;
     }
   });
   if (!text.endsWith('\n')) {

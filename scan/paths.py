@@ -62,20 +62,6 @@ LOOP_HEAD = re.compile(r"for\s+(\w+)\s+in\s+([^;\n]+);\s*do", re.M)
 LOOP_BODY = re.compile(r"scan/\$(\w+)\.py")
 
 
-def strip_yaml_comments(text):
-    """删掉整行的 `#` 注释，再做正则扫描。
-
-    为什么必须删（真实遭遇，2026-09-23）：给打包步骤加 IPA 内容体检时，我在注释里
-    写了一句话解释「为什么不用某种 for 写法」，而那句话本身长成了那个写法 ——
-    于是一个**注释**被当成编译 target 清单读，报出一个叫 `...` 的 target：
-        ❌ CI 点名编译 ...，但 project.yml 里没有这个 target
-    门禁没错，只是它不该读注释。注意：只删**整行**以 `#` 开头的行，
-    行尾注释（`ls -la  # 看包内容`）里不会放清单，保留不影响。
-    """
-    return "\n".join(line for line in text.split("\n")
-                     if not line.lstrip().startswith("#"))
-
-
 def declared_paths(spec_path):
     """project.yml 里声明过的所有路径（保持出现顺序，去掉重复）"""
     with open(spec_path, encoding="utf-8") as f:
@@ -252,6 +238,29 @@ def workflow_build_targets(workflow_dir):
     return out
 
 
+def strip_yaml_comments(text):
+    """去掉 YAML 行注释，保留引号里的 `#`。
+
+    复核 cfg-9：下面那条判据读的是原文，注释里写一句 `xcodebuild test`
+    就能让 CarKeeperTests 永远显成「已覆盖」—— 门禁被注释骗过等于没有。
+    """
+    out = []
+    for line in text.split('\n'):
+        quote = None
+        cut = len(line)
+        for i, ch in enumerate(line):
+            if quote:
+                if ch == quote:
+                    quote = None
+            elif ch in ('"', "'"):
+                quote = ch
+            elif ch == '#':
+                cut = i
+                break
+        out.append(line[:cut])
+    return '\n'.join(out)
+
+
 def workflow_test_schemes(workflow_dir):
     """工作流里跑过 `xcodebuild test` 的 scheme —— 只有它们才会真的去编 test target
 
@@ -267,7 +276,7 @@ def workflow_test_schemes(workflow_dir):
         if not name.endswith(('.yml', '.yaml')):
             continue
         with open(os.path.join(workflow_dir, name), encoding='utf-8') as f:
-            text = f.read()
+            text = strip_yaml_comments(f.read())
         if not re.search(r'xcodebuild\s+test', text):
             continue
         out.update(re.findall(r'-scheme\s+([A-Za-z0-9_.-]+)', text))

@@ -65,6 +65,7 @@ final class MileageTracker {
 
     func addEntry(_ entry: CostEntry) {
         entries.insert(entry, at: 0)
+        entries.sort { $0.date > $1.date }
         persist()
     }
 

@@ -777,7 +777,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 
 ---
 
-## 6. 本机持久化清单（33 个本机键：30 个 `carkeeper_*` + 3 个历史遗留名）
+## 6. 本机持久化清单（35 个本机键：30 个 `carkeeper_*` + 5 个历史遗留名）
 
 > 判据：**服务端有这个字段吗？** 有 → 不落盘；没有（只能本机攒）→ 落盘，并在文档与界面上说清它是本机的。
 >
@@ -814,11 +814,13 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 | `serviceHistory` | 保养账本（日期/里程/费用/描述，JSON 字符串） | 账号 | ✅ |
 | `emergency_contact` | 紧急联系人电话 | 账号 | ✅ |
 | `changan_read_message_ids` | 消息已读台账（服务端消息 id） | 账号 | ✅ |
+| `car_token_config` | 登录令牌（Keychain 的旧版 UserDefaults 回退位） | 账号 | ✅ |
+| `car_data_cache` | 上次会话的整包缓存（登录态派生数据） | 账号 | ✅ |
 | `carkeeper_biometric_setup` | 生物识别已设置 | 设备 | ❌ |
 | `carkeeper_app_lock_enabled` | App 启动/前台恢复锁开关 | 设备 | ❌ |
-| `carkeeper_siri_feedback_pending` | Siri 指令反馈：是否有待展示的结果 | 设备 | ❌ |
-| `carkeeper_siri_feedback_name` | Siri 指令反馈：指令名称 | 设备 | ❌ |
-| `carkeeper_siri_feedback_success` | Siri 指令反馈：成功与否 | 设备 | ❌ |
+| `carkeeper_siri_feedback_pending` | Siri 指令反馈：是否有待展示的结果 | 账号 | ✅ |
+| `carkeeper_siri_feedback_name` | Siri 指令反馈：指令名称 | 账号 | ✅ |
+| `carkeeper_siri_feedback_success` | Siri 指令反馈：成功与否 | 账号 | ✅ |
 | `carkeeper_home_mode` | 上次停留的档位 | 设备 | ❌ |
 | `carkeeper_map_layer` | 地图「现在」层的子层 | 设备 | ❌ |
 | `carkeeper_map_drawer` | 地图抽屉拉出来了没有（2026-09-25「给它一点记忆」） | 设备 | ❌ |

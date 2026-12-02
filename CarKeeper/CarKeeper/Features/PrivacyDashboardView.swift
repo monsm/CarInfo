@@ -62,7 +62,7 @@ struct PrivacySection: View {
             }
 
             DSGroup(title: "离开本机的数据",
-                    footer: "天气给两位小数；路线给约 10 米；都不带车辆标识。") {
+                    footer: "天气给两位小数；路线给约 11 米；都不带车辆标识。") {
                 DSGroupRow {
                     DSRow(icon: "car.fill", title: "长安车联网",
                           subtitle: "只在你用这些功能时")
@@ -74,7 +74,7 @@ struct PrivacySection: View {
                 DSGroupRow {
                     DSRow(icon: "point.topleft.down.to.point.bottomright.curvepath",
                           title: "OSRM（路线）",
-                          subtitle: "起终点（约 10 米精度）")
+                          subtitle: "起终点（约 11 米精度）")
                 }
                 DSGroupRow(showsSeparator: false) {
                     DSRow(icon: "photo.on.rectangle", title: "必应 / Windows 聚焦（壁纸）",

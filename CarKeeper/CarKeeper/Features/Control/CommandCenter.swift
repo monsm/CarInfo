@@ -33,6 +33,10 @@ final class CommandCenter: ObservableObject {
 
     private var pollTask: Task<Void, Never>?
 
+    private var sendTask: Task<Void, Never>?
+
+    private var sendToken: UUID?
+
     // MARK: - Round 12: cold-start recovery for a command killed mid-flight
     //
     // `running` above is pure in-memory state. If the app process is
@@ -84,11 +88,17 @@ final class CommandCenter: ObservableObject {
                              status: "run", progress: "", resultText: "", resultCls: "")
         running = run
 
-        Task { @MainActor in
+        let token = UUID()
+        sendToken = token
+        sendTask = Task { @MainActor in
             do {
                 let data = try await APIClient.shared.sendControlCommand(
                     cmd: cmd, carId: store.vehicle.carId,
                     pin: pin, temperature: temperature)
+                if Task.isCancelled || store.isLoggedIn == false {
+                    if sendToken == token { sendTask = nil; sendToken = nil }
+                    return
+                }
                 let taskId = data.flatMap { ciString($0, ["TaskId", "taskId"]) } ?? ""
                 if !taskId.isEmpty {
                     running?.taskId = taskId
@@ -100,8 +110,10 @@ final class CommandCenter: ObservableObject {
                     finish(run, ok: true, text: "执行成功", desc: "服务端已受理")
                 }
             } catch {
+                if Task.isCancelled { if sendToken == token { sendTask = nil; sendToken = nil }; return }
                 finish(run, ok: false, text: "执行失败", desc: error.localizedDescription)
             }
+            if sendToken == token { sendTask = nil; sendToken = nil }
         }
     }
 
@@ -136,6 +148,12 @@ final class CommandCenter: ObservableObject {
             while !Task.isCancelled {
                 i += 1
                 let r = await APIClient.shared.getControlInfo(carId: store.vehicle.carId, taskId: taskId)
+                // 403 不是瞬时错误：继续轮询 60 秒也只会拿到同一个拒绝（复核 NET-SEC-04）。
+                if r.forbidden {
+                    finish(run, ok: false, text: "无权限查询结果", desc: "账号权限不足，结果未确认",
+                           neutral: true)
+                    return
+                }
                 guard let d = r.data else {
                     running?.progress = "查询异常，重试中…（\(i)/12"
                     if i >= 12 {
@@ -234,6 +252,9 @@ final class CommandCenter: ObservableObject {
     }
 
     func abandon() {
+        sendTask?.cancel()
+        sendTask = nil
+        sendToken = nil
         pollTask?.cancel()
         pollTask = nil
         clearPending()

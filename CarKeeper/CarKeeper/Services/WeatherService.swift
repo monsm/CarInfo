@@ -73,11 +73,13 @@ final class WeatherService: ObservableObject {
     private var inFlightTask: Task<Void, Never>?
     private var lastSuccess: Date?
     private var lastFailure: Date?
+    private var generation: Int = 0
 
     private init() {}
 
     /// 登出时丢弃天气快照与在途请求：快照里带经纬度。
     func reset() {
+        generation += 1
         inFlightTask?.cancel()
         inFlightTask = nil
         current = nil
@@ -149,13 +151,15 @@ final class WeatherService: ObservableObject {
     }
 
     private func runFetch(coordinate: CLLocationCoordinate2D, at now: Date) async {
-        let task = Task { await self.fetch(coordinate: coordinate, at: now) }
+        let epoch = generation
+        let task = Task { await self.fetch(coordinate: coordinate, at: now, epoch: epoch) }
         inFlightTask = task
         await task.value
-        inFlightTask = nil
+        if epoch == generation { inFlightTask = nil }
     }
 
-    private func fetch(coordinate: CLLocationCoordinate2D, at now: Date) async {
+    private func fetch(coordinate: CLLocationCoordinate2D, at now: Date, epoch: Int) async {
+        guard epoch == generation else { return }
         status = .loading
         // Round 5 arbitration：`coordinate` 来自 `store.location.currentLocation`，
         // 即 `getCarLocation?mapType=GCJ02` 返回的火星坐标系；Open-Meteo 和
@@ -167,6 +171,7 @@ final class WeatherService: ObservableObject {
         // 不影响既有的"车有没有挪动超过阈值"判断逻辑。
         let wgs = ChinaDatum.wgs84(fromGCJ02: coordinate)
         guard let url = Self.requestURL(latitude: wgs.latitude, longitude: wgs.longitude) else {
+            guard epoch == generation else { return }
             status = .failed("坐标无效")
             return
         }
@@ -176,6 +181,7 @@ final class WeatherService: ObservableObject {
             req.timeoutInterval = 20
             req.setValue("application/json", forHTTPHeaderField: "Accept")
             let (data, resp) = try await URLSession.shared.data(for: req)
+            guard epoch == generation else { return }
             guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
             guard http.statusCode == 200 else { throw URLError(.badServerResponse) }
             guard let parsed = Self.parse(data,
@@ -191,6 +197,7 @@ final class WeatherService: ObservableObject {
             lastSuccess = Date()
             lastFailure = nil
         } catch {
+            guard epoch == generation, !Task.isCancelled else { return }
             status = .failed(error.localizedDescription)
             lastFailure = Date()
         }

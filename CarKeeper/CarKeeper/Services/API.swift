@@ -484,7 +484,8 @@ final class APIClient: @unchecked Sendable {
         try await getEntity(CAEndpoint.controlStatus, query: ["carId": carId])
     }
 
-    func getControlInfo(carId: String, taskId: String) async -> (ok: Bool, data: [String: Any]?, msg: String) {
+    func getControlInfo(carId: String, taskId: String) async
+        -> (ok: Bool, data: [String: Any]?, msg: String, forbidden: Bool) {
         do {
             let res = try await withRefresh { [self] in
                 // Round 12：这里是指令结果确认轮询的单次 tick，外层 CommandCenter.startPolling()
@@ -493,9 +494,10 @@ final class APIClient: @unchecked Sendable {
                 try await authenticated(CAEndpoint.controlInfo, query: ["carId": carId, "id": taskId], retryable: false)
             }
             let env = Self.decodeEnvelope(res.text)
-            return (env.ok, env.data as? [String: Any], env.message)
+            return (env.ok, env.data as? [String: Any], env.message, false)
         } catch {
-            return (false, nil, error.localizedDescription)
+            return (false, nil, error.localizedDescription,
+                    (error as? APIError)?.forbidden ?? false)
         }
     }
 
@@ -675,7 +677,27 @@ final class APIClient: @unchecked Sendable {
         }
         out.sort { (ciString($0, ["CreatedAt", "createdAt"]) ?? "") >
                    (ciString($1, ["CreatedAt", "createdAt"]) ?? "") }
-        return out.count > messageCap ? Array(out.prefix(messageCap)) : out
+        guard out.count > messageCap else { return out }
+        // 点火/熄火行是行程的分界（2026-12 审计 DATA-REV-2）：直接 prefix 截断会
+        // 把窗口边缘的行程静默吃掉。先无条件保留事件行，普通消息按剩余额度保留。
+        func isTripEvent(_ m: [String: Any]) -> Bool {
+            let kind = (ciString(m, ["InfoTypeId", "infoTypeId"]) ?? "").uppercased()
+            return kind == "IGNITION" || kind == "FLAMEOUT"
+        }
+        let events = out.filter(isTripEvent)
+        let eventCount = events.count
+        if eventCount >= messageCap {
+            NSLog("mergeMessages: 事件行 \(eventCount) 条超过上限 \(messageCap)，只保留最新 \(messageCap) 条")
+            return Array(events.prefix(messageCap))
+        }
+        var budget = messageCap - eventCount
+        var kept: [[String: Any]] = []
+        kept.reserveCapacity(messageCap)
+        for m in out {
+            if isTripEvent(m) { kept.append(m); continue }
+            if budget > 0 { kept.append(m); budget -= 1 }
+        }
+        return kept
     }
 
     static func parseMessages(_ text: String, cars: [[String: Any]] = []) -> [[String: Any]] {

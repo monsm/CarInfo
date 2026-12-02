@@ -721,10 +721,12 @@ final class TripBuilderEdgeTests: XCTestCase {
     }
 
     /// 展示路径历来接受没有 StubId/Id 的事件；解码器不能再把它们丢掉。
+    /// 无 id 行会合成「类型-时刻-坐标」内容键，仍可稳定去重。
     func testEventsKeepRowsWithoutId() {
         let events = TripBuilder.events(from: [message(kind: "IGNITION", lat: 30, lng: 114, addr: "A")])
         XCTAssertEqual(events.count, 1)
-        XCTAssertEqual(events[0].id, "")
+        XCTAssertTrue(events[0].id.hasPrefix("IGNITION-"))
+        XCTAssertTrue(events[0].id.hasSuffix("30.00000,114.00000"))
     }
 
     func testDisplayTripsPairsIdlessEvents() {

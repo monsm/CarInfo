@@ -103,9 +103,7 @@ struct ControlVehicleHeaderCard: View {
                     Image(safeSymbol: "checkmark.seal.fill", fallback: "checkmark.seal.fill")
                         .font(TokensTypo.caption)
                         .foregroundStyle(TokensPalette.success)
-                    Text(bd.lockKnown && bd.allLocked
-                         ? "四门已锁 · 车窗已关"
-                         : "车门车窗已关")
+                    Text(closedSummary(bd))
                         .font(TokensTypo.footnote)
                         .foregroundStyle(TokensPalette.secondary)
                 }
@@ -130,6 +128,18 @@ struct ControlVehicleHeaderCard: View {
                 .foregroundStyle(TokensPalette.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
+    }
+
+    // 只有在真的拿到四门/四窗数据、且全部为 ok 时才敢下肯定句。
+    // 字段缺失时返回「暂未上报」，不在没有证据时宣称车门车窗已关
+    //（2026-12 复核 B1-LOCK-3 与三审复核）。
+    private func closedSummary(_ bd: BodyState) -> String {
+        let doorsClosed = bd.doorRows.count == 4 && bd.doorRows.allSatisfy { $0.cls == "ok" }
+        let windowsClosed = bd.windowRows.count == 4 && bd.windowRows.allSatisfy { $0.cls == "ok" }
+        if doorsClosed && windowsClosed { return "四门已锁 · 车窗已关" }
+        if doorsClosed { return "四门已锁" }
+        if windowsClosed { return "车窗已关" }
+        return "暂未上报门窗状态"
     }
 
     private func doorStates() -> [String] {

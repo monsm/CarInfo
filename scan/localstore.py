@@ -75,6 +75,8 @@ CLEARERS = [
      "三条曲线（soc / power / tyre）是账号的车端采样，`clear()` 一起清内存与三个键"),
     ("resetAll", os.path.join(SERVICES, "BillingAndCalendar.swift"),
      "年检记录有 `@Published` 内存副本，只删键的话同一次运行里照样看得见"),
+    ("clearAll", os.path.join(APP, "Features", "Vehicle", "MileageJournalSection.swift"),
+     "里程账本有 `@Published` 内存副本，`clearAll()` 同步清内存与 `carkeeper_mileage_entries`"),
 ]
 
 SYMBOL_DECL = re.compile(r"(?:static\s+)?(?:let|var)\s+(\w*Key)\s*(?::[^=]+)?=\s*\"(carkeeper_[a-z0-9_]+)\"")
@@ -94,6 +96,8 @@ EXTRA_KEYS = {
     "serviceHistory",
     "emergency_contact",
     "changan_read_message_ids",
+    "car_token_config",
+    "car_data_cache",
 }
 EXTRA_KEY_RE = re.compile(r'"(' + "|".join(sorted(EXTRA_KEYS)) + r')"')
 

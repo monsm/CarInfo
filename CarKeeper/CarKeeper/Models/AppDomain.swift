@@ -191,13 +191,19 @@ enum TripBuilder {
             // 服务端偶尔返回没有 id 的事件。旧逻辑直接把它们丢掉，导致
             // 「点火→熄火」配对断裂或整段行程消失（2026-12 审计 DATA-4）。
             // 用「类型 + 时刻 + 坐标」拼一个稳定内容键，仍然可去重。
+            // 坐标缺失时不能用 0,0 兜底（同秒同类型的两条真实事件会被合并），
+            // 改用原始 CreatedAt 字符串；它缺失时再退回秒级时刻。
             let id: String
             if rawId.isEmpty {
-                let lat = coord?.latitude ?? 0
-                let lng = coord?.longitude ?? 0
-                let latText = String(format: "%.5f", lat)
-                let lngText = String(format: "%.5f", lng)
-                id = "\(kind)-\(Int(at.timeIntervalSince1970))-\(latText),\(lngText)"
+                let stamp = Int(at.timeIntervalSince1970)
+                let coordText: String
+                if let c = coord {
+                    coordText = String(format: "%.5f,%.5f", c.latitude, c.longitude)
+                } else {
+                    let rawTime = ciString(m, ["CreatedAt", "createdAt"]) ?? ""
+                    coordText = "nocoord-" + (rawTime.isEmpty ? String(stamp) : rawTime)
+                }
+                id = "\(kind)-\(stamp)-\(coordText)"
             } else {
                 id = rawId
             }

@@ -18,7 +18,26 @@ import sys
 import yaml
 
 SPEC = os.path.join("CarKeeper", "project.yml")
-PLIST = os.path.join("CarKeeper", "CarKeeper", "Resources", "Info.plist")
+DEFAULT_PLIST = os.path.join("CarKeeper", "CarKeeper", "Resources", "Info.plist")
+
+# XcodeGen 生成时自动补齐的标准键。它们不来自 project.yml 的 properties，
+# 但出现在入库的 Info.plist 里是正常的；除此之外的任何多余键都要报错，
+# 否则「手写进 plist、忘了写进 project.yml」的配置会在下一次生成时静默消失。
+GENERATED_KEYS = {
+    "CFBundleExecutable",
+    "CFBundleIdentifier",
+    "CFBundleInfoDictionaryVersion",
+    "CFBundleName",
+    "CFBundlePackageType",
+    "CFBundleShortVersionString",
+    "CFBundleSupportedPlatforms",
+    "CFBundleVersion",
+    "DTPlatformName",
+    "DTSDKName",
+    "LSRequiresIPhoneOS",
+    "MinimumOSVersion",
+    "UIDeviceFamily",
+}
 
 STALE_KEYS = {
     "NSAppTransportSecurity": "ATS 全局放行已删除（批次 0.7）",
@@ -55,17 +74,22 @@ def main():
     if not os.path.isfile(SPEC):
         print(f"❌ 找不到 {SPEC}")
         return 1
-    if not os.path.isfile(PLIST):
-        print(f"❌ 找不到 {PLIST}")
-        return 1
 
     with open(SPEC, encoding="utf-8") as f:
         spec = yaml.safe_load(f) or {}
-    with open(PLIST, "rb") as f:
-        plist = plistlib.load(f)
 
     info = (((spec.get("targets") or {}).get("CarKeeper") or {}).get("info") or {})
     declared = info.get("properties") or {}
+    plist_path = DEFAULT_PLIST
+    declared_path = info.get("path")
+    if declared_path:
+        plist_path = os.path.join("CarKeeper", declared_path)
+    if not os.path.isfile(plist_path):
+        print(f"❌ 找不到 {plist_path}")
+        return 1
+
+    with open(plist_path, "rb") as f:
+        plist = plistlib.load(f)
 
     problems = []
     compare(declared, plist, "Info.plist", problems)
@@ -73,6 +97,12 @@ def main():
     for key, why in STALE_KEYS.items():
         if key in plist and key not in declared:
             problems.append(f"Info.plist.{key}: 过期键仍然存在 —— {why}")
+
+    extras = sorted(set(plist) - set(declared) - GENERATED_KEYS - set(STALE_KEYS))
+    if extras:
+        problems.append("Info.plist 有 project.yml 没声明、也不是 XcodeGen 自动生成的多余键："
+                        + ", ".join(extras)
+                        + "（下一次 `xcodegen generate` 会把它们静默丢掉）")
 
     if problems:
         print("❌ project.yml 与 Info.plist 不一致：")

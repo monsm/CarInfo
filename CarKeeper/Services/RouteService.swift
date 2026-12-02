@@ -17,12 +17,14 @@ final class RouteService: ObservableObject {
     private var cacheOrder: [String] = []
     private let cacheCap = 64
     private var inflight: [String: Task<Route?, Never>] = [:]
+    private var generation: Int = 0
     @Published private(set) var revision: Int = 0
 
     private init() {}
 
     /// 登出时清空路线缓存与在途请求：缓存键含起终点坐标，属于账号数据。
     func reset() {
+        generation += 1
         inflight.values.forEach { $0.cancel() }
         inflight.removeAll()
         cache.removeAll()
@@ -31,6 +33,7 @@ final class RouteService: ObservableObject {
     }
 
     func route(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) async -> Route? {
+        let epoch = generation
         let key = Self.key(a, b)
         if let hit = cache[key] {
             touch(key)
@@ -40,6 +43,8 @@ final class RouteService: ObservableObject {
         let task = Task<Route?, Never> { await Self.fetch(a, b) }
         inflight[key] = task
         let out = await task.value
+        // reset() 之后才回来的响应属于上一个账号：不写缓存、不碰 inflight。
+        guard epoch == generation else { return nil }
         inflight[key] = nil
         if let out {
             cache[key] = out
