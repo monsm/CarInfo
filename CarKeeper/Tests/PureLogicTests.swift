@@ -789,3 +789,27 @@ final class ChartDownsampleTests: XCTestCase {
         XCTAssertEqual(DSTrendChart.lttb(pts, threshold: 200).count, 5)
     }
 }
+
+
+final class MessageMergeTests: XCTestCase {
+
+    func testMergeCapsTripEventsAtMessageCap() {
+        let n = APIClient.messageCap + 10
+        var batch: [[String: Any]] = []
+        for i in 0..<n {
+            let stamp = String(format: "2026-01-01 %02d:%02d:%02d", i / 3600, (i / 60) % 60, i % 60)
+            batch.append(["InfoTypeId": "IGNITION", "CreatedAt": stamp])
+        }
+        let merged = APIClient.mergeMessages([batch])
+        XCTAssertEqual(merged.count, APIClient.messageCap)
+        let newest = String(format: "2026-01-01 %02d:%02d:%02d",
+                            (n - 1) / 3600, ((n - 1) / 60) % 60, (n - 1) % 60)
+        XCTAssertEqual(ciString(merged.first, ["CreatedAt"]), newest)
+    }
+
+    func testCIPickPrefersExactCaseThenFallsBack() {
+        XCTAssertEqual(ciString(["ID": "x"], ["id"]), "x")
+        XCTAssertEqual(ciString(["id": "lower", "Id": "exact"], ["Id"]), "exact")
+        XCTAssertNil(ciString(["other": 1], ["id"]))
+    }
+}
