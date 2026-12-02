@@ -46,6 +46,12 @@ final class VehicleStore {
         CarFeatures(funCode: car.flatMap { ciPick($0, ["funCode", "FunCode"]) })
     }
 
+    /// 新能源车在 funCode 里有独立的 `remoteBaseControl_XNY` 能力组；
+    /// 两组同名开关互相矛盾时，按车型选对应的那一组。
+    var isNEV: Bool {
+        (ciNumber(car, ["isNev", "IsNev"]) ?? 0) != 0
+    }
+
     /// Cumulative mileage the app has observed, persisted locally so it
     /// survives a cold start before the first `control` response arrives.
     var totalMileage: Int {

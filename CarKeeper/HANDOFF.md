@@ -495,7 +495,8 @@ VM.energy / VM.bodyStatus / VM.tyreStatus / VM.locStatus / AN.summarize …（�
 - **健康 `HealthDataView`**：综合评分 + **故障码** + 检测系统（逐项可展开）+ **原始字段 `RawDataSection`**
   （结论与依据同源，所以原始数据没有再单开一页）。语义映射把 `AN` 的结论翻译成颜色与词。
 - **保养 `MaintenanceMoneyView`**：统计卡 + 即将到期 + 年份筛选 + 时间线 + 添加记录；
-  还装着 **`InspectionSection`（年检）**、**`VehicleValuationSection`（车辆估值）**、**`ExportDataSection`（导出）**。
+  还装着 **`InspectionSection`（年检）**、**`VehicleValuationSection`（车辆估值）**。
+  （`ExportDataSection` 导出功能已于 2026-12 产品决策整体删除。）
 
 **2026-09-25 逐卡核对（用户：「全局看重复内容…每个卡片仔细核对是否合理，内容展开后是否拥挤」）**：
 这一档是「页面壳套在卡里」的重灾区，三件事一次改完：

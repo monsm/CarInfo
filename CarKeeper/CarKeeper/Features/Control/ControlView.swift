@@ -5,21 +5,32 @@ struct ControlView: View {
     private let store = AppStore.shared
 
 
-    private let hero: [(key: String, name: String, symbol: String)] = [
-        ("LockDoor", "锁车", "lock.fill"),
-        ("UnLockDoor", "解锁", "lock.open.fill")
+    // funCode 是车端能力位图。语义未确认的键不做门控（未知 = 显示），
+    // 只隐藏能力位明确为 0 的控件，避免让用户去做一个车端不支持的动作。
+    private var features: CarFeatures? { store.vehicle.carFeatures }
+    private var isNEV: Bool { store.vehicle.isNEV }
+    private var airCapKey: String { isNEV ? "bbAirBtn" : "airBtn" }
+    private var supportsAir: Bool { supports(airCapKey) }
+
+    private func supports(_ key: String) -> Bool {
+        features?.capability(key, isNEV: isNEV) ?? true
+    }
+
+    private let allHero: [(key: String, name: String, symbol: String, cap: String)] = [
+        ("LockDoor", "锁车", "lock.fill", "doorBtn"),
+        ("UnLockDoor", "解锁", "lock.open.fill", "doorBtn")
     ]
-    private let mainCommands: [(key: String, name: String, symbol: String, note: String?)] = [
+    private let allMainCommands: [(key: String, name: String, symbol: String, note: String?)] = [
         ("OpenAir", "开启空调", "snowflake", "需设置温度"),
         ("CloseAir", "关闭空调", "power", nil)
     ]
-    private let moreCommands: [(key: String, name: String, symbol: String, note: String?)] = [
-        ("FlashLight", "闪灯", "lightbulb", nil),
-        ("Whistle", "鸣笛", "speaker.wave.2", nil),
-        ("RemoteSearchCar", "远程寻车", "location", nil),
-        ("UpCarCondition", "刷新车况", "arrow.clockwise", "让车端立刻上报一次状态")
+    private let allMoreCommands: [(key: String, name: String, symbol: String, note: String?, cap: String)] = [
+        ("FlashLight", "闪灯", "lightbulb", nil, "lightBtn"),
+        ("Whistle", "鸣笛", "speaker.wave.2", nil, ""),
+        ("RemoteSearchCar", "远程寻车", "location", nil, ""),
+        ("UpCarCondition", "刷新车况", "arrow.clockwise", "让车端立刻上报一次状态", "statusBtn")
     ]
-    private let presetScenes: [ControlScenesCard.ScenePreset] = [
+    private let allPresetScenes: [ControlScenesCard.ScenePreset] = [
         ControlScenesCard.ScenePreset(key: "winterPreheat", name: "冬天预热", symbol: "snowflake",
                     commands: ["OpenAir"], temp: 26,
                     note: "开启空调 26℃"),
@@ -30,6 +41,22 @@ struct ControlView: View {
                     commands: ["LockDoor"], temp: nil,
                     note: "发一条「锁车」")
     ]
+
+    private var hero: [(key: String, name: String, symbol: String)] {
+        allHero.filter { supports($0.cap) }.map { ($0.key, $0.name, $0.symbol) }
+    }
+    private var mainCommands: [(key: String, name: String, symbol: String, note: String?)] {
+        supportsAir ? allMainCommands : []
+    }
+    private var moreCommands: [(key: String, name: String, symbol: String, note: String?)] {
+        allMoreCommands.filter { $0.cap.isEmpty || supports($0.cap) }
+            .map { ($0.key, $0.name, $0.symbol, $0.note) }
+    }
+    private var presetScenes: [ControlScenesCard.ScenePreset] {
+        allPresetScenes.filter { scene in
+            scene.commands.contains("OpenAir") ? supportsAir : supports("doorBtn")
+        }
+    }
 
     @ObservedObject private var commands = CommandCenter.shared
     private var busy: Bool { commands.busy }

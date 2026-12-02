@@ -177,11 +177,6 @@ struct MineView: View {
                 customRow(last: true) { logoutRow }
             }
 
-            // Round 4：原来挂在"车辆 → 保养"页最底下，和保养没关系（导出的是行程/
-            // 充电/指令/诊断数据，不是保养记录）。搬到这里，和下面"隐私与数据"的
-            // 清除操作放一类——都是"整个 App 的数据"，该在同一个地方找到。
-            ExportDataSection()
-
             PrivacySection()
         }
     }

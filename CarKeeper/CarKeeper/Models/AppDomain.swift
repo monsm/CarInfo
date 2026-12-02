@@ -312,6 +312,20 @@ struct CarFeatures {
         return nil
     }
 
+    /// 能力位查询：同名开关可能同时出现在「燃油/通用」与「新能源」两组，
+    /// 按车型决定优先组；两组都没有该键时返回 nil（未知，调用方保持显示）。
+    func capability(_ key: String, isNEV: Bool) -> Bool? {
+        let order = isNEV
+            ? ["control/remoteBaseControl_XNY", "control/remoteBaseControl"]
+            : ["control/remoteBaseControl", "control/remoteBaseControl_XNY"]
+        for group in order {
+            for k in [key, "#" + key] {
+                if let v = value(k, in: group) { return v != 0 }
+            }
+        }
+        return nil
+    }
+
     func isOn(_ key: String, in group: String? = nil) -> Bool? {
         value(key, in: group).map { $0 != 0 }
     }

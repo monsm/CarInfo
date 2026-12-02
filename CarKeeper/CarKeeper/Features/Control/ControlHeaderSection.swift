@@ -12,6 +12,7 @@ import SwiftUI
 // shape that should be its own view type instead of a dozen private
 // methods on a 500-line `View`.
 struct ControlVehicleHeaderCard: View {
+    private let store = AppStore.shared
     let bodyDetail: BodyState?
     let carOptions: [(id: String, name: String)]
     let carIndex: Int
@@ -95,8 +96,10 @@ struct ControlVehicleHeaderCard: View {
     @ViewBuilder
     private func statusTelltaleStrip() -> some View {
         if let bd = bodyDetail {
+            let windowBad: [BodyState.Row] = windowsSupported
+                ? bd.windowRows.filter { $0.cls == "bad" } : []
             let bad = bd.doorRows.filter { $0.cls == "bad" }
-                + bd.windowRows.filter { $0.cls == "bad" }
+                + windowBad
                 + bd.extraRows.filter { $0.cls == "bad" }
             if bad.isEmpty {
                 HStack(spacing: TokensSpacing.xs) {
@@ -133,9 +136,14 @@ struct ControlVehicleHeaderCard: View {
     // 只有在真的拿到四门/四窗数据、且全部为 ok 时才敢下肯定句。
     // 字段缺失时返回「暂未上报」，不在没有证据时宣称车门车窗已关
     //（2026-12 复核 B1-LOCK-3 与三审复核）。
+    private var windowsSupported: Bool {
+        store.vehicle.carFeatures?.capability("StateWindow", isNEV: store.vehicle.isNEV) ?? true
+    }
+
     private func closedSummary(_ bd: BodyState) -> String {
         let doorsClosed = bd.doorRows.count == 4 && bd.doorRows.allSatisfy { $0.cls == "ok" }
-        let windowsClosed = bd.windowRows.count == 4 && bd.windowRows.allSatisfy { $0.cls == "ok" }
+        let windowsClosed = windowsSupported && bd.windowRows.count == 4
+            && bd.windowRows.allSatisfy { $0.cls == "ok" }
         if doorsClosed && windowsClosed { return "四门已锁 · 车窗已关" }
         if doorsClosed { return "四门已锁" }
         if windowsClosed { return "车窗已关" }
@@ -177,7 +185,7 @@ struct ControlVehicleHeaderCard: View {
                     }
                 }
             }
-            if !bd.windowRows.isEmpty {
+            if windowsSupported && !bd.windowRows.isEmpty {
                 DSGroupRow(showsSeparator: true) { sectionLabel("车窗") }
                 ForEach(Array(bd.windowRows.enumerated()), id: \.offset) { idx, r in
                     DSGroupRow(showsSeparator: idx < bd.windowRows.count - 1) {

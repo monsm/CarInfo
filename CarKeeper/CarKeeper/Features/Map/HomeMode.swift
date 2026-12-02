@@ -44,7 +44,9 @@ enum HomeMode: String, CaseIterable, Identifiable {
         case .telemetry: return (.vehicle, .telemetry)
         case .battery: return (.charge, nil)
         case .control: return (.control, nil)
-        case .trips, .parking, .score, .dashboard: return (.trips, nil)
+        case .trips, .parking: return (.trips, .journeys)
+        case .score: return (.trips, .score)
+        case .dashboard: return (.trips, nil)
         case .mine: return (.mine, .settings)
         case .emergency: return (.mine, .emergency)
         case .dev: return (.mine, .dev)
@@ -95,6 +97,7 @@ enum HomeSub: String, CaseIterable, Identifiable {
     case telemetry
     case journeys
     case events
+    case score
     case settings
     case emergency
     case dev
@@ -109,6 +112,7 @@ enum HomeSub: String, CaseIterable, Identifiable {
         case .telemetry: return "参数"
         case .journeys: return "行程"
         case .events: return "事件"
+        case .score: return "评分"
         case .settings: return "设置"
         case .emergency: return "应急"
         case .dev: return "诊断"
@@ -119,6 +123,6 @@ enum HomeSub: String, CaseIterable, Identifiable {
     // “全车参数”功能点必须从一开始就安排进这里，而不是事后再找地方塞
     // （见 REFACTOR_SUMMARY.md 第六轮）。
     static let vehicleTabs: [HomeSub] = [.profile, .health, .service, .telemetry]
-    static let tripsTabs: [HomeSub] = [.journeys, .events]
+    static let tripsTabs: [HomeSub] = [.journeys, .events, .score]
     static let mineTabs: [HomeSub] = [.settings, .emergency, .dev]
 }

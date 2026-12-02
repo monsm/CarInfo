@@ -111,6 +111,8 @@ struct TripsEventsView: View {
         case .events:
             out.append(StackCard(id: "events", title: "车的事件",
                                  content: AnyView(MessagesSection(shownDays: $eventDays))))
+        case .score:
+            out.append(StackCard(id: "score", title: "驾驶评分", content: AnyView(ScoreSection())))
         default:
             out.append(contentsOf: journeyCards)
         }
@@ -160,7 +162,6 @@ struct TripsEventsView: View {
                                      habits: placeHabits,
                                      hasParkingHistory: !store.location.parkingHistory.isEmpty))))
         }
-        out.append(StackCard(id: "score", title: "驾驶评分", content: AnyView(ScoreSection())))
         return out
     }
 
@@ -171,7 +172,11 @@ struct TripsEventsView: View {
     }
 
     private var reachBottom: (() -> Void)? {
-        tab == .journeys ? { loadMoreTrips() } : { loadMoreEventDays() }
+        switch tab {
+        case .journeys: return { loadMoreTrips() }
+        case .events: return { loadMoreEventDays() }
+        default: return nil
+        }
     }
 
     private func loadMoreEventDays() {

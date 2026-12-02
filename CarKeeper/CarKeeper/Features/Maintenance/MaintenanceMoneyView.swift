@@ -62,11 +62,8 @@ struct MaintenanceMoneyView: View {
 
             VehicleValuationSection()
         }
-        // Round 4：ExportDataSection（导出行程/充电/指令/诊断 CSV·HTML）原来垫在这个
-        // 保养记账页的最底部——它导出的内容跟"保养"基本没关系，混进来纯粹是因为当时
-        // 随手往下加了一段。现在挪到"我的 → 设置"里（紧跟"清除全部本地数据"），
-        // 和其它"整个 App 的数据"类操作放在一起，不用先想起来"保养"才能找到它。
-        // 组件本体搬到了 Features/Mine/ExportDataSection.swift。
+        // 这里原来垫着导出组件（CSV/HTML）。2026-12 产品决策：导出功能整体删除，
+        // 不再在界面提供文件导出；数据仍可在各页查看。
         .sheet(isPresented: $showAddService) {
             AddServiceView(onSave: addEntry)
         }

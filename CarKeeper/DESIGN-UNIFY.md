@@ -344,6 +344,11 @@ App 一棵树、一份 `Tokens.swift`。上面那段「为什么小组件不直�
 `VM.Capability.on` 去驱动界面。同理，`#PeriodicCharge:0`（`changeS203EV`）与
 `#bookChargeA301:1`（`home/newIndex`）也互相矛盾，因此电池页的「预约充电」只做**只读状态**，不给开关。
 
+> **2026-12 产品决策（本轮落地）**：接入门控，但只对语义自证、且两组矛盾有车型依据的键：
+> `doorBtn` / `lightBtn` / `airBtn`（新能源车优先 `remoteBaseControl_XNY` 的 `bbAirBtn`）/
+> `statusBtn` / `StateWindow`。矛盾不再靠猜：`isNev == 1` 时以 XNY 组为准，否则以通用组为准；
+> 两组都没有该键 = 未知，保持显示。语义未确认的键（`zjcsStatusRC` 等）仍然不门控。
+
 ### 还没做的（不装作完成）
 
 
