@@ -767,6 +767,30 @@ final class CarFeaturesTests: XCTestCase {
         XCTAssertEqual(ChargingState(raw: "1").cls, "ok")
         XCTAssertEqual(ChargingState(raw: "3").cls, "idle")
     }
+
+    private func nevFeatures() -> CarFeatures? {
+        CarFeatures(funCode: [
+            "control": [
+                "remoteBaseControl": ["airBtn": 1, "Statelock": 1, "StateWindow": 0],
+                "remoteBaseControl_XNY": ["airBtn": 0, "bbAirBtn": 1, "#StateWindow": 0]
+            ]
+        ])
+    }
+
+    func testCapabilityPrefersGroupMatchingVehicleType() {
+        let f = nevFeatures()
+        XCTAssertEqual(f?.capability("airBtn", isNEV: true), false)
+        XCTAssertEqual(f?.capability("airBtn", isNEV: false), true)
+        XCTAssertEqual(f?.capability("bbAirBtn", isNEV: true), true)
+        XCTAssertEqual(f?.capability("Statelock", isNEV: true), true)
+    }
+
+    func testCapabilityHandlesHashPrefixAndUnknown() {
+        let f = nevFeatures()
+        XCTAssertEqual(f?.capability("StateWindow", isNEV: false), false)
+        XCTAssertEqual(f?.capability("StateWindow", isNEV: true), false)
+        XCTAssertNil(f?.capability("notARealKey", isNEV: true))
+    }
 }
 
 
@@ -814,33 +838,6 @@ final class MessageMergeTests: XCTestCase {
     }
 }
 
-
-final class CarFeaturesTests: XCTestCase {
-
-    private func features() -> CarFeatures? {
-        CarFeatures(funCode: [
-            "control": [
-                "remoteBaseControl": ["airBtn": 1, "Statelock": 1, "StateWindow": 0],
-                "remoteBaseControl_XNY": ["airBtn": 0, "bbAirBtn": 1, "#StateWindow": 0]
-            ]
-        ])
-    }
-
-    func testCapabilityPrefersGroupMatchingVehicleType() {
-        let f = features()
-        XCTAssertEqual(f?.capability("airBtn", isNEV: true), false)
-        XCTAssertEqual(f?.capability("airBtn", isNEV: false), true)
-        XCTAssertEqual(f?.capability("bbAirBtn", isNEV: true), true)
-        XCTAssertEqual(f?.capability("Statelock", isNEV: true), true)
-    }
-
-    func testCapabilityHandlesHashPrefixAndUnknown() {
-        let f = features()
-        XCTAssertEqual(f?.capability("StateWindow", isNEV: false), false)
-        XCTAssertEqual(f?.capability("StateWindow", isNEV: true), false)
-        XCTAssertNil(f?.capability("notARealKey", isNEV: true))
-    }
-}
 
 final class DeeplinkDestinationTests: XCTestCase {
 
