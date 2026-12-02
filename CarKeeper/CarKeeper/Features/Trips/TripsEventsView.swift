@@ -258,10 +258,12 @@ struct TripsEventsView: View {
         tripBack(trip)
             .opacity(flipped ? 1 : 0)
             .rotation3DEffect(.degrees(reduceMotion ? 0 : (flipped ? 0 : -180)), axis: (x: 0, y: 1, z: 0))
+            .accessibilityHidden(!flipped)
             .overlay {
                 tripFront(trip)
                     .opacity(flipped ? 0 : 1)
                     .rotation3DEffect(.degrees(reduceMotion ? 0 : (flipped ? 180 : 0)), axis: (x: 0, y: 1, z: 0))
+                    .accessibilityHidden(flipped)
             }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -271,7 +273,7 @@ struct TripsEventsView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityHint(Text("点一下翻到背面看详情"))
+        .accessibilityHint(Text(flipped ? "点一下翻回正面" : "点一下翻到背面看详情"))
         .accessibilityAction { flippedTrip = flipped ? nil : key }
     }
 

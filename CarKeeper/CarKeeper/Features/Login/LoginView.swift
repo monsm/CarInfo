@@ -264,16 +264,18 @@ struct LoginView: View {
     private var captchaView: some View {
         let shape = RoundedRectangle(cornerRadius: TokensRadius.medium, style: .continuous)
         if let data = captchaData, let captcha = UIImage(data: data) {
-            Image(uiImage: captcha)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 96, height: TokensSize.button)
-                .background { shape.fill(TokensPalette.fillSubtle) }
-                .overlay { shape.strokeBorder(TokensPalette.hairline, lineWidth: TokensHair.border) }
-                .clipShape(shape)
-                .contentShape(Rectangle())
-                .onTapGesture { loadCaptcha() }
-                .accessibilityLabel(Text("图形验证码，点一下换一张"))
+            Button { loadCaptcha() } label: {
+                Image(uiImage: captcha)
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 96, height: TokensSize.button)
+                    .background { shape.fill(TokensPalette.fillSubtle) }
+                    .overlay { shape.strokeBorder(TokensPalette.hairline, lineWidth: TokensHair.border) }
+                    .clipShape(shape)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("图形验证码，点一下换一张"))
         } else {
             Button { loadCaptcha() } label: {
                 Text(phone.isEmpty ? "先填手机号" : "取图失败 · 重试")

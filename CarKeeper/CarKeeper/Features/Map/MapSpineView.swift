@@ -1,6 +1,7 @@
 import SwiftUI
 import MapKit
 import CoreLocation
+import UIKit
 
 struct MapSpineView: View {
     let store = AppStore.shared
@@ -90,6 +91,12 @@ struct MapSpineView: View {
     var body: some View {
         GeometryReader { screen in
             deck(screenWidth: screen.size.width)
+        }
+        .onChange(of: homeModeRaw) { _, newValue in
+            let title = HomeMode(rawValue: newValue)?.title ?? ""
+            if !title.isEmpty {
+                UIAccessibility.post(notification: .announcement, argument: "\(title) 页")
+            }
         }
     }
 
