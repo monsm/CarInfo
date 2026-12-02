@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import ImageIO
 import UIKit
 import PhotosUI
 
@@ -65,7 +66,7 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
             ?? .photo
         credit = UserDefaults.standard.string(forKey: Key.credit) ?? ""
         failed = false
-        if let data = Self.readDisk(), let img = UIImage(data: data) {
+        if let data = Self.readDisk(), let img = Self.downsample(data) {
             image = img
         } else {
             image = nil
@@ -98,13 +99,14 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
         credit = ""
         failed = false
         UserDefaults.standard.removeObject(forKey: Key.credit)
-        guard let data, let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.9) else {
+        guard let data, let full = Self.downsample(data),
+              let jpeg = full.jpegData(compressionQuality: 0.9) else {
             image = nil
             Self.removeDisk()
             return
         }
         Self.writeDisk(jpeg)
-        image = UIImage(data: jpeg)
+        image = Self.downsample(jpeg)
     }
 
     func clear() {
@@ -152,7 +154,7 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
             for pick in picks.prefix(3) {
                 guard let imgURL = URL(string: pick.url) else { continue }
                 guard let bytes = try? await Self.fetch(imgURL, timeout: Self.imageTimeout),
-                      let decoded = UIImage(data: bytes) else { continue }
+                      let decoded = Self.downsample(bytes) else { continue }
                 Self.writeDisk(bytes)
                 image = decoded
                 credit = pick.credit
@@ -239,7 +241,21 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
 
     private func loadFromDisk() {
         guard let data = Self.readDisk() else { image = nil; return }
-        image = UIImage(data: data)
+        image = Self.downsample(data)
+    }
+
+    private static func downsample(_ data: Data, maxPixel: CGFloat = 2600) -> UIImage? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else {
+            return UIImage(data: data)
+        }
+        return UIImage(cgImage: cg)
     }
 
     private static func fileURL() -> URL? {

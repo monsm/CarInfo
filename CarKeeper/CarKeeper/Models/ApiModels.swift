@@ -3,12 +3,18 @@ import Foundation
 
 func ciPick(_ dict: [String: Any]?, _ names: [String]) -> Any? {
     guard let dict, !dict.isEmpty else { return nil }
-    var lower: [String: Any] = [:]
-    for (k, v) in dict { lower[k.lowercased()] = v }
     for n in names {
-        if let v = lower[n.lowercased()], v as? NSNull == nil {
-            return v
+        if let v = dict[n], v as? NSNull == nil { return v }
+    }
+    var lower: [String: Any]?
+    for n in names {
+        let key = n.lowercased()
+        if lower == nil {
+            var m: [String: Any] = [:]
+            for (k, v) in dict { m[k.lowercased()] = v }
+            lower = m
         }
+        if let v = lower?[key], v as? NSNull == nil { return v }
     }
     return nil
 }

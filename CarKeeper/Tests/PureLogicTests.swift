@@ -777,3 +777,24 @@ final class CarFeaturesTests: XCTestCase {
         XCTAssertEqual(ChargingState(raw: "3").cls, "idle")
     }
 }
+
+
+final class ChartDownsampleTests: XCTestCase {
+
+    func testLTTBKeepsEndpointsAndBudget() {
+        let pts = (0..<1000).map {
+            DSTrendChart.Point(t: Date(timeIntervalSince1970: Double($0) * 60),
+                               v: sin(Double($0) / 20) * 10)
+        }
+        let out = DSTrendChart.lttb(pts, threshold: 100)
+        XCTAssertEqual(out.count, 100)
+        XCTAssertEqual(out.first?.t, pts.first?.t)
+        XCTAssertEqual(out.last?.t, pts.last?.t)
+        XCTAssertTrue(out.allSatisfy { p in pts.contains { $0.t == p.t && $0.v == p.v } })
+    }
+
+    func testLTTBLeavesShortSeriesAlone() {
+        let pts = (0..<5).map { DSTrendChart.Point(t: Date(timeIntervalSince1970: Double($0)), v: Double($0)) }
+        XCTAssertEqual(DSTrendChart.lttb(pts, threshold: 200).count, 5)
+    }
+}

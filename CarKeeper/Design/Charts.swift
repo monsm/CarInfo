@@ -12,6 +12,50 @@ struct DSTrendChart: View {
 
     var points: [Point]
     var unit: String
+
+    static func lttb(_ points: [Point], threshold: Int) -> [Point] {
+        guard threshold >= 3, points.count > threshold else { return points }
+        var sampled: [Point] = []
+        sampled.reserveCapacity(threshold)
+        sampled.append(points[0])
+        let every = Double(points.count - 2) / Double(threshold - 2)
+        var a = 0
+        for i in 0..<(threshold - 2) {
+            let avgStart = min(Int(floor(Double(i + 1) * every)) + 1, points.count)
+            let avgEnd = min(Int(floor(Double(i + 2) * every)) + 1, points.count)
+            var avgT = 0.0, avgV = 0.0
+            let avgCount = avgEnd - avgStart
+            if avgCount > 0 {
+                for j in avgStart..<avgEnd {
+                    avgT += points[j].t.timeIntervalSince1970
+                    avgV += points[j].v
+                }
+                avgT /= Double(avgCount)
+                avgV /= Double(avgCount)
+            } else {
+                avgT = points[min(avgStart, points.count - 1)].t.timeIntervalSince1970
+                avgV = points[min(avgStart, points.count - 1)].v
+            }
+            let rangeStart = min(Int(floor(Double(i) * every)) + 1, points.count - 1)
+            let rangeEnd = min(Int(floor(Double(i + 1) * every)) + 1, points.count)
+            var maxArea = -1.0
+            var nextA = rangeStart
+            let ax = points[a].t.timeIntervalSince1970
+            let ay = points[a].v
+            for j in rangeStart..<max(rangeStart + 1, rangeEnd) {
+                let area = abs((ax - avgT) * (points[j].v - ay)
+                               - (ax - points[j].t.timeIntervalSince1970) * (avgV - ay)) * 0.5
+                if area > maxArea {
+                    maxArea = area
+                    nextA = j
+                }
+            }
+            sampled.append(points[nextA])
+            a = nextA
+        }
+        sampled.append(points[points.count - 1])
+        return sampled
+    }
     var tint: Color
     var height: CGFloat = 148
     var yDomain: ClosedRange<Double>? = nil
@@ -26,9 +70,13 @@ struct DSTrendChart: View {
         return (lo - pad)...(hi + pad)
     }
 
+    private var plotted: [Point] {
+        points.count > 200 ? Self.lttb(points, threshold: 200) : points
+    }
+
     var body: some View {
         Chart {
-            ForEach(points) { p in
+            ForEach(plotted) { p in
                 AreaMark(
                     x: .value("时间", p.t),
                     y: .value(unit, p.v)
@@ -52,7 +100,7 @@ struct DSTrendChart: View {
                 .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 .interpolationMethod(.monotone)
             }
-            ForEach(points.suffix(1)) { last in
+            ForEach(plotted.suffix(1)) { last in
                 PointMark(
                     x: .value("时间", last.t),
                     y: .value(unit, last.v)

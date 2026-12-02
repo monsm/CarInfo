@@ -389,6 +389,9 @@ def load_baseline_cache():
 
 
 VERIFIED_SDK_ADDITIONS = {
+    "CGImageSourceCreateWithData": "ImageIO.CGImageSourceCreateWithData(_:_:)（iOS 4+；externalID c:@F@CGImageSourceCreateWithData）—— 壁纸按目标像素下采样解码，避免整张 4K 图展开到内存",
+    "CGImageSourceCreateThumbnailAtIndex": "ImageIO.CGImageSourceCreateThumbnailAtIndex(_:_:_:)（iOS 4+；externalID c:@F@CGImageSourceCreateThumbnailAtIndex）—— 生成下采样缩略图",
+    "CFString": "CoreFoundation.CFString（iOS 2.0+）—— ImageIO 下采样选项字典的键类型",
     "UNNotification": "UserNotifications.UNNotification（iOS 10+）—— 前台展示本地通知时读取通知内容",
     "UNUserNotificationCenter": "UserNotifications.UNUserNotificationCenter（iOS 10+）—— 设置前台通知代理",
     "AngularGradient": "SwiftUI.AngularGradient（iOS 13+；swiftui/angulargradient）—— 环形仪表那道扫光",

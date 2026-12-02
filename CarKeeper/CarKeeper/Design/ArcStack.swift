@@ -17,7 +17,7 @@ struct ArcStack: View {
         GeometryReader { geo in
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
-                    VStack(spacing: StackSpec.Card.gap) {
+                    LazyVStack(spacing: StackSpec.Card.gap) {
                         ForEach(cards) { card in
                             card.render(accent: accent)
                                 .frame(width: max(0, geo.size.width - 2 * StackSpec.Card.inset),
