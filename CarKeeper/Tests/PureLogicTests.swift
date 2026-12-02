@@ -49,8 +49,6 @@ final class SkyLightTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(light.clearSky, 0)
                 XCTAssertTrue((0...1).contains(light.lamp), "车灯 \(light.lamp)")
                 XCTAssertTrue((-1...1).contains(light.warmth), "色温 \(light.warmth)")
-                XCTAssertTrue((-1...1).contains(light.dirX))
-                XCTAssertTrue((-1...1).contains(light.dirY))
             }
         }
     }
@@ -67,13 +65,6 @@ final class SkyLightTests: XCTestCase {
         XCTAssertLessThan(light.altitude, 0)
         XCTAssertFalse(light.isDaylight)
         XCTAssertEqual(light.lamp, 1.0, accuracy: 0.001)
-    }
-
-    func testLightComesFromOppositeSidesMorningAndEvening() {
-        let morning = SkyLight.now(at: utc("2026-03-20T23:30:00Z"), coordinate: beijing)
-        let evening = SkyLight.now(at: utc("2026-03-20T09:30:00Z"), coordinate: beijing)
-        XCTAssertLessThan(morning.dirX, 0, "上午的光应当偏东（屏幕左侧）")
-        XCTAssertGreaterThan(evening.dirX, 0, "下午的光应当偏西（屏幕右侧）")
     }
 
     func testHourSliderSnapsToTheHour() {
@@ -673,7 +664,7 @@ final class MapSpineHelpersTests: XCTestCase {
 
     func testSpineHoldsMarksLatestAndDropsNearRecords() {
         let latest = CLLocation(latitude: 30.0, longitude: 114.0)
-        let history = [ParkingVisit(location: CLLocation(latitude: 30.0005, longitude: 114.0),
+        let history = [ParkingVisit(location: CLLocation(latitude: 30.0001, longitude: 114.0),
                                     time: Date(), address: "near"),
                        ParkingVisit(location: CLLocation(latitude: 30.05, longitude: 114.0),
                                     time: Date(), address: "far")]

@@ -123,8 +123,6 @@ struct SkyLight {
     let pool: Double
     let vignette: Double
     let grain: Double
-    let dirX: Double
-    let dirY: Double
     let isDaylight: Bool
 
     var bearingText: String {
@@ -202,11 +200,6 @@ struct SkyLight {
             warmth = -skyClamp((alt + 21) / 15, 0, 1)
         }
 
-        let hasSun = skyClamp((alt + 6) / 4, 0, 1)
-        let radius = skyLerp(90, 340 * (1 - skyClamp(alt / 60, 0, 1)), hasSun)
-        let dirX = sin(skyRad(azimuth)) * radius
-        let dirY = -cos(skyRad(azimuth)) * radius
-
         let sunPresence = skyClamp((alt + 8) / 20, 0, 1)
         let pool = skyLerp(0.10, 0.20, max(sunPresence, lightAmount))
 
@@ -228,8 +221,6 @@ struct SkyLight {
             pool: pool,
             vignette: vignette,
             grain: grain,
-            dirX: dirX,
-            dirY: dirY,
             isDaylight: daylight
         )
     }
