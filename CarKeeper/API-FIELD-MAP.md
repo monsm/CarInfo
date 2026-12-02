@@ -981,7 +981,7 @@ POST {base}/api/car/control?pin={控制码}&cmd={Command}&carId={carId}&phoneTyp
 | 14 | 体检与数据页的「依据透明」（服务端 5 项 + `carDataUpdateTime`） |
 | 15 | `MessagesSection`：`stubId` 去重 + 红点用 `new` + `jumpParam` 坐标 → 地图 fly-to |
 | 16 | **部分落地**：保险（`insuranceCompany`/`insurancePhone`，到期日哨兵 → 「未登记」）、车联网服务到期（`tserviceEndtime`，修复了带时分秒的日期解析）、控车码 `pin`。仍未接：`realnameAuthStatus`、`isPrivacyDrvingHistory`（后者就是“为什么没有轨迹”的解释） |
-| 17 | **刻意不落地**：`funCode` **不隐藏控件** —— 两组同名开关互相矛盾（本车 `remoteBaseControl.airBtn = 1` vs `remoteBaseControl_XNY.airBtn = 0`），按可能是错的值隐藏会藏掉真能用的功能。理由全文见 `DESIGN-UNIFY.md` §8「第三轮」。（其中「已解析（`VM.capabilities`）并显示在开发者工具」那一半 **2026-09-27 已删**：解析链与诊断页那一组能力位图一起走了，上面的表（§4.2）仍是那份位图的权威版） |
+| 17 | **2026-12 已落地门控**：`CarFeatures.capability` 按 `isNev` 选组（NEV 优先 `remoteBaseControl_XNY`，否则通用组），矛盾不再靠猜；控车页过滤 `doorBtn`/`lightBtn`/`airBtn`(NEV 用 `bbAirBtn`)/`statusBtn`，`StateWindow=0` 时隐藏车窗状态。语义未确认的键（`zjcsStatusRC` 等）仍然不门控，两组都没有的键视为未知并保持显示。历史理由见 `DESIGN-UNIFY.md` §8「第三轮」与其后的 2026-12 补注。（「已解析并显示在开发者工具」那一半 **2026-09-27 已删**，§4.2 表仍是权威版） |
 
 ### 11.2 B 组：方向明确，但需要新抓包（我们手上没有的接口）
 

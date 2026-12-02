@@ -1026,6 +1026,9 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
   `daysUntil` 走的 `parseDate` 解析不了就返回 nil。
   **没过期的那一条**：车控页还没按 `funCode` 开合控件（见 §9.1 的数据缺口）。
   教训同上一行：日志类文档写下的「仍未做」没人会回头改 —— 读它的人要自己核一遍代码。
+  **2026-12 更新**：这一条也已落地。`CarFeatures.capability` 按车型选组
+  （NEV 优先 `remoteBaseControl_XNY`），控车页据此过滤锁车/空调/闪灯/刷新，
+  `StateWindow=0` 时隐藏车窗状态；语义未确认的键仍然不门控，未知能力保持显示。
 - **`scan/scan.py` 白名单里的两句话在替不存在的用法担保**（2026-09-25 本轮清掉）：
   `accessibilityScrollAction` 那条写着「叠叠乐**没有 ScrollView**，不挂它 VoiceOver 用户完全无法翻页」——
   而那一叠现在就是系统的 `ScrollView`（三指滚动自带），那句话描述的世界已经不存在；

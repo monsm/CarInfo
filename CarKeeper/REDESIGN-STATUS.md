@@ -708,6 +708,8 @@ secondarySystemGroupedBackground
 - AppClip 那一屏的「特斯拉 Model 3 / 85% / 420km」是编的（连车型都对不上）。
 - `tripHistory` / `parkingHistory` 仍**没有任何写入点** → 行程与停车两个层必然是空的。
 - 车控页还没按 `funCode` 开合控件（本车 `#StateWindow:0`、`#PeriodicCharge:0` 照样显示按钮）。
+  **2026-12 更新：已落地**——`CarFeatures.capability` 按车型选组，控车页过滤不支持项，
+  `StateWindow=0` 时隐藏车窗状态；未知/矛盾但无语义依据的键保持显示。
 - `daysUntil` 还没拒绝 `0000-00-00`；`AppStore` 写里程用的键名（`Mileage`）与真实报文
   （`totalOdometer`）不匹配 → 维保提醒永远不会响。
 
