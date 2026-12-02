@@ -6,17 +6,12 @@ import Foundation
 struct ScoreSection: View {
     private let store = AppStore.shared
 
-    private var efforts: [Double] {
-        store.trip.tripHistory.compactMap { $0.avgEfficiency }
-    }
-
     private var percents: [Double] {
         store.trip.tripHistory.compactMap { $0.kmPerPercent }
     }
 
-    private var score: DriveScore { DriveScore(efforts: efforts, percents: percents) }
+    private var score: DriveScore { DriveScore(percents: percents) }
 
-    private var usesPercent: Bool { score.usesPercent }
     private var metric: [Double] { score.metric }
     private var baseline: Double? { score.baseline }
     private var energyScore: Int? { score.energy }
@@ -96,9 +91,7 @@ struct ScoreSection: View {
                     .foregroundStyle(TokensPalette.secondary)
                     .multilineTextAlignment(.center)
 
-                Text(usesPercent
-                     ? "每 1% SOC 的续航，基准是自己的中位数"
-                     : "基准 \(Int(DriveScore.baselineEfficiency)) kWh/100km · 每高出 1 度扣 4 分")
+                Text("每 1% SOC 的续航，基准是自己的中位数")
                     .font(TokensTypo.caption2)
                     .foregroundStyle(TokensPalette.tertiary)
                     .multilineTextAlignment(.center)
@@ -110,16 +103,14 @@ struct ScoreSection: View {
     private var dimensions: some View {
         VStack(alignment: .leading, spacing: TokensSpacing.md) {
             DSSectionHeader(title: "三项来源")
-            dimRow(usesPercent ? "续航" : "能耗", "bolt.fill", energyScore, TokensPalette.info,
-                   note: usesPercent ? "平均续航 vs 自己的中位数"
-                                    : "平均电耗 vs 基准")
+            dimRow("续航", "bolt.fill", energyScore, TokensPalette.info,
+                   note: "平均续航 vs 自己的中位数")
             dimRow("平稳", "waveform.path.ecg", steadyScore, TokensPalette.success,
                    note: metric.count >= 3
                        ? "读数一致程度"
                        : "至少 3 段有读数")
             dimRow("达标", "checkmark.seal.fill", hitScore, TokensPalette.accent,
-                   note: usesPercent ? "达中位数九成的占比"
-                                    : "电耗不超基准的占比")
+                   note: "达中位数九成的占比")
         }
     }
 
@@ -170,16 +161,15 @@ struct ScoreSection: View {
         let base = baseline
         let points: [ScorePoint] = recent.enumerated().compactMap { idx, t in
             guard let base else { return nil }
-            let v = usesPercent ? t.kmPerPercent : t.avgEfficiency
+            let v = t.kmPerPercent
             guard let v else { return nil }
             return ScorePoint(id: idx + 1,
-                              v: DriveScore.efficiencyPoints(v, baseline: base,
-                                                      lowerIsBetter: !usesPercent))
+                              v: DriveScore.efficiencyPoints(v, baseline: base))
         }
         if points.count >= 2 {
             VStack(alignment: .leading, spacing: TokensSpacing.sm) {
                 DSSectionHeader(title: "逐段得分",
-                                trailing: usesPercent ? "只看续航" : "只看电耗")
+                                trailing: "只看续航")
                 Chart {
                     ForEach(points) { p in
                         LineMark(x: .value("第几段", p.id), y: .value("得分", p.v))

@@ -44,7 +44,6 @@ struct MapTripLine: Identifiable {
     let distanceKm: Double
     let startSoc: Int
     let endSoc: Int
-    let efficiency: Double?
     let kmPerPercent: Double?
 
     var socUsed: Int { max(0, startSoc - endSoc) }
@@ -261,7 +260,6 @@ struct MapSpineData {
                 distanceKm: t.distanceKm,
                 startSoc: t.startSoc,
                 endSoc: t.endSoc,
-                efficiency: t.avgEfficiency,
                 kmPerPercent: t.kmPerPercent
             )
         }

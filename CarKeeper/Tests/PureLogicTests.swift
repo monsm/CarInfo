@@ -403,28 +403,19 @@ final class PureHelpersTests: XCTestCase {
 
 final class DriveScoreTests: XCTestCase {
 
-    func testEffortModeUsesFixedBaseline() {
-        let s = DriveScore(efforts: [15, 15, 15], percents: [])
-        XCTAssertFalse(s.usesPercent)
-        XCTAssertEqual(s.baseline, 15.0)
-        XCTAssertEqual(s.energy, 100)
-        XCTAssertEqual(s.hit, 100)
-    }
-
     func testPercentModeUsesMedianBaseline() {
-        let s = DriveScore(efforts: [], percents: [10, 12, 14])
-        XCTAssertTrue(s.usesPercent)
+        let s = DriveScore(percents: [10, 12, 14])
         XCTAssertEqual(s.baseline, 12.0)
     }
 
     func testEfficiencyPointsClampToRange() {
-        XCTAssertEqual(DriveScore.efficiencyPoints(30, baseline: 15, lowerIsBetter: true), 40)
-        XCTAssertEqual(DriveScore.efficiencyPoints(5, baseline: 15, lowerIsBetter: true), 100)
-        XCTAssertEqual(DriveScore.efficiencyPoints(30, baseline: 15, lowerIsBetter: true) >= 0, true)
+        XCTAssertEqual(DriveScore.efficiencyPoints(30, baseline: 15), 100)
+        XCTAssertEqual(DriveScore.efficiencyPoints(10.5, baseline: 15), 0)
+        XCTAssertEqual(DriveScore.efficiencyPoints(30, baseline: 15) >= 0, true)
     }
 
     func testEmptyInputsProduceNoScore() {
-        let s = DriveScore(efforts: [], percents: [])
+        let s = DriveScore(percents: [])
         XCTAssertNil(s.overall)
         XCTAssertNil(s.grade)
     }
@@ -643,11 +634,11 @@ final class TripBuilderTests: XCTestCase {
     func testMergePrefersStoredDistanceAndFillsAddresses() {
         let stored = TripLog(startTime: Date(timeIntervalSince1970: 100), endTime: nil,
                              startLocation: nil, endLocation: nil, distanceKm: 5,
-                             startSoc: 0, endSoc: 0, avgEfficiency: nil, kmPerPercent: nil,
+                             startSoc: 0, endSoc: 0, kmPerPercent: nil,
                              startAddr: "S", endAddr: "")
         let fromMsg = TripLog(startTime: Date(timeIntervalSince1970: 100), endTime: nil,
                               startLocation: nil, endLocation: nil, distanceKm: 0,
-                              startSoc: 0, endSoc: 0, avgEfficiency: nil, kmPerPercent: nil,
+                              startSoc: 0, endSoc: 0, kmPerPercent: nil,
                               startAddr: "M", endAddr: "E")
         let merged = TripBuilder.merge(fromMessages: [fromMsg], stored: [stored])
         XCTAssertEqual(merged.count, 1)
@@ -669,11 +660,11 @@ final class MapSpineHelpersTests: XCTestCase {
                                 startLocation: CLLocation(latitude: 30, longitude: 114),
                                 endLocation: CLLocation(latitude: 30.01, longitude: 114),
                                 distanceKm: 5, startSoc: 80, endSoc: 60,
-                                avgEfficiency: nil, kmPerPercent: nil)
+                                kmPerPercent: nil)
         let noEnds = TripLog(startTime: Date(), endTime: nil,
                             startLocation: nil, endLocation: nil,
                             distanceKm: 0, startSoc: 0, endSoc: 0,
-                            avgEfficiency: nil, kmPerPercent: nil)
+                            kmPerPercent: nil)
         let lines = MapSpineData.spineTrips(from: [withCoords, noEnds])
         XCTAssertEqual(lines.count, 1)
         XCTAssertEqual(lines.first?.distanceKm, 5)

@@ -112,9 +112,9 @@ struct ExportDataSection: View {
         case .trips:
             let first = store.trip.tripHistory.first
             return [
-                "时间,里程(km),能耗(kWh/100km),开始SOC,结束SOC",
+                "时间,里程(km),开始SOC,结束SOC",
                 first.map { row in
-                    "\(row.startTime),\(row.distanceKm),\(row.avgEfficiency ?? 0),\(row.startSoc), \(row.endSoc)"
+                    "\(row.startTime),\(row.distanceKm),\(row.startSoc), \(row.endSoc)"
                 } ?? "暂无数据"
             ]
         case .charging:
@@ -190,13 +190,11 @@ struct ExportDataSection: View {
         var lines: [String] = []
         switch exportType {
         case .trips:
-            lines = ["时间,里程(km),能耗(kWh/100km),开始SOC,结束SOC,时长"]
+            lines = ["时间,里程(km),开始SOC,结束SOC,时长"]
             for t in store.trip.tripHistory {
                 var parts: [String] = []
                 parts.append("\(t.startTime)")
                 parts.append(String(format: "%.1f", t.distanceKm))
-                let eff = t.avgEfficiency.map { String(format: "%.1f", $0) } ?? ""
-                parts.append(eff)
                 parts.append("\(t.startSoc)")
                 parts.append("\(t.endSoc)")
                 parts.append(t.durationText)

@@ -25,11 +25,6 @@ extension MapSpineView {
                         .font(TokensTypo.caption)
                         .foregroundStyle(TokensPalette.secondary)
                     Spacer(minLength: 0)
-                    if let eff = t.efficiency {
-                        Text(String(format: "%.1f kWh/100km", eff))
-                            .font(TokensTypo.caption)
-                            .foregroundStyle(TokensPalette.tertiary)
-                    }
                 }
                 // Round 7 arbitration: combine so VoiceOver reads one trip
                 // as a single swipe instead of four separate fragments.

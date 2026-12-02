@@ -495,7 +495,7 @@ final class APIClient: @unchecked Sendable {
 
     static let messageSliceDays = 7
 
-    static let messageCap = 300
+    static let messageCap = 2000
 
     func getMessages() async throws -> [[String: Any]] {
         let cars = await MainActor.run { AppStore.shared.vehicle.cars }
@@ -574,8 +574,12 @@ final class APIClient: @unchecked Sendable {
     }
 
     private func messagesURL(from start: Date, to end: Date, page: Int = 1) -> String {
+        // 服务端按东八区解析 startTime/endTime。用本机时区格式化，海外用户
+        // 的窗口会整体平移，边缘消息会漏或重（2026-12 审计 DATA-12）。
         let f: (Date) -> String = { d in
-            DateText.shared.string(d, "yyyy-MM-dd HH:mm:ss", locale: "en_US_POSIX")
+            DateText.shared.string(d, "yyyy-MM-dd HH:mm:ss",
+                                   locale: "en_US_POSIX",
+                                   timeZone: DateText.serverTimeZone)
         }
         let enc: (String) -> String = { s in s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? s }
         let pageParam = page <= 1 ? "" : String(page)

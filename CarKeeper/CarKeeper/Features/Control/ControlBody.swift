@@ -20,6 +20,10 @@ struct BodyState {
     let windowRows: [Row]
     let extraRows: [Row]
     let lampRows: [Lamp]
+    /// 四个门的锁字段是否至少有一个真实存在；没有锁数据时不能对外宣称
+    /// 「四门已锁」（2026-12 审计 UI-4：门/窗/锁两套裁决）。
+    let lockKnown: Bool
+    let allLocked: Bool
 
     init?(control: [String: Any]?) {
         guard let ctrl = control, !ctrl.isEmpty else { return nil }
@@ -27,6 +31,7 @@ struct BodyState {
         func num(_ k: String) -> Int? { ciNumberInt(ctrl, [k]) }
 
         var doorRows: [Row] = []
+        var lockValues: [Int] = []
         let doorDefs: [(String, String, String)] = [
             ("左前门", "LeftFrontDoor", "LeftFrontDoorLock"),
             ("右前门", "RightFrontDoor", "RightFrontDoorLock"),
@@ -35,6 +40,7 @@ struct BodyState {
         ]
         for (label, doorK, lockK) in doorDefs {
             let d = num(doorK), lk = num(lockK)
+            if let lk { lockValues.append(lk) }
             if d == nil && lk == nil { continue }
             let parts: [String] = [
                 d.map { $0 == 0 ? "已关" : "开启" },
@@ -112,6 +118,8 @@ struct BodyState {
         self.windowRows = windowRows
         self.extraRows = extraRows
         self.lampRows = lampRows
+        self.lockKnown = !lockValues.isEmpty
+        self.allLocked = !lockValues.isEmpty && lockValues.allSatisfy { $0 == 0 }
         self.summary = doorRows.isEmpty && windowRows.isEmpty && lampRows.isEmpty
             ? "--"
             : (badCount > 0 ? "\(badCount) 项异常" : "全部正常")

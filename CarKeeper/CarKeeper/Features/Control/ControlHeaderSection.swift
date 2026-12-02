@@ -103,7 +103,9 @@ struct ControlVehicleHeaderCard: View {
                     Image(safeSymbol: "checkmark.seal.fill", fallback: "checkmark.seal.fill")
                         .font(TokensTypo.caption)
                         .foregroundStyle(TokensPalette.success)
-                    Text("四门已锁 · 车窗已关")
+                    Text(bd.lockKnown && bd.allLocked
+                         ? "四门已锁 · 车窗已关"
+                         : "车门车窗已关")
                         .font(TokensTypo.footnote)
                         .foregroundStyle(TokensPalette.secondary)
                 }

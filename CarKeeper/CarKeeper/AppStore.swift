@@ -285,7 +285,13 @@ final class AppStore: @unchecked Sendable {
             return
         }
         if declaresOffline {
-            lastMissedSources = patch.compactMap { $0.value == nil ? $0.key : nil }.sorted()
+            // 按源合并，而不是用最新一次 patch 覆盖：一次成功不该抹掉
+            // 另一个源仍在失败的事实（2026-12 审计 NET-9）。
+            var missed = Set(lastMissedSources)
+            for (source, value) in patch {
+                if value == nil { missed.insert(source) } else { missed.remove(source) }
+            }
+            lastMissedSources = missed.sorted()
         }
         var changedSources = Set<String>()
         for (k, v) in patch {

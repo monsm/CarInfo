@@ -68,11 +68,29 @@ extension VM {
         }
 
         var chips: [StatusChip] = []
-        chips.append(mkValue("车门", typedControl?.door, "已关", "开启"))
-        chips.append(mkValue("车窗", typedControl?.window, "已关", "开启"))
+        // 门/窗/锁以逐门字段为唯一裁决，聚合字段只做兜底；这样控制页的
+        // 状态条与 3D 车身的四象限不会各说各话（2026-12 审计 UI-4）。
+        func anyNonZero(_ keys: [String]) -> Bool? {
+            let vals = keys.compactMap { ciNumberInt(control, [$0]) }
+            return vals.isEmpty ? nil : vals.contains { $0 != 0 }
+        }
+        let doorsOpen = anyNonZero(["LeftFrontDoor", "RightFrontDoor",
+                                    "LeftRearDoor", "RightRearDoor"])
+            ?? typedControl?.door.map { $0 != 0 }
+        let windowsOpen = anyNonZero(["LeftAnteriorWindowDegree", "RightAnteriorWindowDegree",
+                                      "LeftRearWindowDegree", "RightRearWindowDegree"])
+            ?? typedControl?.window.map { $0 != 0 }
+        let unlocked = anyNonZero(["LeftFrontDoorLock", "RightFrontDoorLock",
+                                   "LeftRearDoorLock", "RightRearDoorLock"])
+            ?? typedControl?.driverDoorLock.map { $0 != 0 }
+        chips.append(mk("车门", doorsOpen.map { !$0 },
+                        doorsOpen == nil ? "无数据" : (doorsOpen! ? "开启" : "已关")))
+        chips.append(mk("车窗", windowsOpen.map { !$0 },
+                        windowsOpen == nil ? "无数据" : (windowsOpen! ? "开启" : "已关")))
         chips.append(mkValue("后备箱", typedControl?.trunk, "已关", "开启"))
         chips.append(mkValue("天窗", typedControl?.sunroof, "已关", "开启"))
-        chips.append(mkValue("车锁", typedControl?.driverDoorLock, "已锁", "未锁"))
+        chips.append(mk("车锁", unlocked.map { !$0 },
+                        unlocked == nil ? "无数据" : (unlocked! ? "未锁" : "已锁")))
 
         func guardChip(_ label: String, _ val: Double?) -> StatusChip {
             let good = val != nil && val == 0

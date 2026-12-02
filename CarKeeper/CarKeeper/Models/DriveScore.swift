@@ -1,9 +1,6 @@
 import Foundation
 
 struct DriveScore {
-    static let baselineEfficiency = 15.0
-
-    let usesPercent: Bool
     let metric: [Double]
     let baseline: Double?
     let energy: Int?
@@ -11,14 +8,11 @@ struct DriveScore {
     let hit: Int?
     let overall: Int?
 
-    init(efforts: [Double], percents: [Double]) {
-        let usesPercent = efforts.isEmpty
-        let metric = usesPercent ? percents : efforts
+    init(percents: [Double]) {
+        let metric = percents
 
         let baseline: Double?
-        if !usesPercent {
-            baseline = Self.baselineEfficiency
-        } else if percents.count >= 2 {
+        if percents.count >= 2 {
             let sorted = percents.sorted()
             baseline = sorted[sorted.count / 2]
         } else {
@@ -28,7 +22,7 @@ struct DriveScore {
         let energy: Int?
         if let baseline, !metric.isEmpty {
             let avg = metric.reduce(0, +) / Double(metric.count)
-            energy = Self.efficiencyPoints(avg, baseline: baseline, lowerIsBetter: !usesPercent)
+            energy = Self.efficiencyPoints(avg, baseline: baseline)
         } else {
             energy = nil
         }
@@ -48,16 +42,13 @@ struct DriveScore {
 
         let hit: Int?
         if let baseline, !metric.isEmpty {
-            let count = usesPercent
-                ? metric.filter { $0 >= baseline * 0.9 }.count
-                : metric.filter { $0 <= baseline }.count
+            let count = metric.filter { $0 >= baseline * 0.9 }.count
             hit = Self.clamp(Int(Double(count) / Double(metric.count) * 100))
         } else {
             hit = nil
         }
 
         let dims = [energy, steady, hit].compactMap { $0 }
-        self.usesPercent = usesPercent
         self.metric = metric
         self.baseline = baseline
         self.energy = energy
@@ -79,9 +70,8 @@ struct DriveScore {
 
     static func clamp(_ v: Int) -> Int { max(0, min(100, v)) }
 
-    static func efficiencyPoints(_ v: Double, baseline: Double, lowerIsBetter: Bool) -> Int {
+    static func efficiencyPoints(_ v: Double, baseline: Double) -> Int {
         guard baseline > 0 else { return 0 }
-        if lowerIsBetter { return clamp(Int(100 - (v - baseline) * 4)) }
         return clamp(Int((v / baseline - 0.7) / 0.6 * 100))
     }
 }

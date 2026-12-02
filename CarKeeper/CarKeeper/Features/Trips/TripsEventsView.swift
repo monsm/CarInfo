@@ -207,8 +207,8 @@ struct TripsEventsView: View {
 
     private func summaryHeader(_ trips: [AppStore.TripRecord]) -> some View {
         let totalKm = trips.reduce(0) { $0 + $1.distanceKm }
-        let effs = trips.compactMap(\.avgEfficiency)
-        let avgEff = effs.isEmpty ? nil : effs.reduce(0, +) / Double(effs.count)
+        let kms = trips.compactMap(\.kmPerPercent)
+        let avgKm = kms.isEmpty ? nil : kms.reduce(0, +) / Double(kms.count)
         return VStack(alignment: .leading, spacing: TokensSpacing.xs) {
             Text("全部 \(trips.count) 段行程")
                 .font(TokensTypo.footnote)
@@ -221,8 +221,8 @@ struct TripsEventsView: View {
                     .font(TokensTypo.footnote)
                     .foregroundStyle(TokensPalette.tertiary)
                 Spacer(minLength: 0)
-                if let eff = avgEff {
-                    Text(String(format: "均耗 %.1f", eff))
+                if let avgKm {
+                    Text(String(format: "均 %.1f km/1%", avgKm))
                         .font(TokensTypo.digits(15))
                         .foregroundStyle(TokensPalette.secondary)
                 }
@@ -341,10 +341,6 @@ struct TripsEventsView: View {
                 DSDivider()
                 DSKeyValueRow(key: "每 1% 电量", value: String(format: "%.2f km", kmPerPct))
             }
-            if let eff = trip.avgEfficiency {
-                DSDivider()
-                DSKeyValueRow(key: "平均能耗", value: String(format: "%.1f kWh/100km", eff))
-            }
         }
     }
 
@@ -376,11 +372,7 @@ struct TripsEventsView: View {
                 .font(TokensTypo.caption2)
                 .foregroundStyle(TokensPalette.tertiary)
             Spacer(minLength: 0)
-            if let eff = trip.avgEfficiency {
-                Text(String(format: "%.1f kWh/100km", eff))
-                    .font(TokensTypo.caption)
-                    .foregroundStyle(TokensPalette.tertiary)
-            } else if let kmPerPct = trip.kmPerPercent {
+            if let kmPerPct = trip.kmPerPercent {
                 Text(String(format: "%.1f km / 1%% 电量", kmPerPct))
                     .font(TokensTypo.caption)
                     .foregroundStyle(TokensPalette.tertiary)
