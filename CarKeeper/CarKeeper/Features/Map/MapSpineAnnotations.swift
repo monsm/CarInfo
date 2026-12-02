@@ -7,7 +7,7 @@ extension MapSpineView {
     func mapContent(_ d: MapSpineData) -> some MapContent {
         if let c = d.carCoordinate {
             Annotation("", coordinate: c) {
-                MapCarPin(lamp: d.sky(at: skyDate)?.lamp ?? 0)
+                MapCarPin(lamp: d.sky(at: skyDate)?.lamp ?? 0, heading: d.headingText)
             }
         }
         phonePin()

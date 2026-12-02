@@ -68,6 +68,8 @@ struct PINKeypadView: View {
                         .animation(TokensMotion.tap, value: pin.count)
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("已输入 \(pin.count) 位，共 6 位"))
             .offset(x: wrongPin ? 6 : 0)
             .animation(
                 reduceMotion
@@ -160,6 +162,11 @@ struct PINKeypadView: View {
         TokensHaptic.result(false)
         withAnimation(TokensMotion.tap) { wrongPin = true }
         pin = ""
+        announce("控车码不正确，请重新输入")
+    }
+
+    private func announce(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
     }
 
     private func confirm() {
@@ -181,10 +188,12 @@ struct PINKeypadView: View {
                 }
                 pin = ""
                 setupStage = .enterNew
+                announce(titleText)
             case .enterNew:
                 firstEntry = pin
                 pin = ""
                 setupStage = .confirmNew
+                announce(titleText)
             case .confirmNew:
                 guard firstEntry == pin else {
                     fail()

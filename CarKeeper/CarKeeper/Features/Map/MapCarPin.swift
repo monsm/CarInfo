@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MapCarPin: View {
     var lamp: Double = 0
+    var heading: String = ""
 
     var body: some View {
         ZStack {
@@ -12,6 +13,7 @@ struct MapCarPin: View {
         .frame(width: 68, height: 44)
         .accessibilityElement()
         .accessibilityLabel(Text("车的位置"))
+        .accessibilityValue(Text(heading))
     }
 
     private var capsule: some View {

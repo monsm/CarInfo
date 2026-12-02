@@ -26,6 +26,8 @@ final class CellHealthHistoryStore {
 
     private(set) var points: [Point] = []
 
+    private let saveQueue = DispatchQueue(label: "carkeeper.cellhealth.save", qos: .utility)
+
     private init() { load() }
 
     func record(score: Int) {
@@ -46,15 +48,17 @@ final class CellHealthHistoryStore {
 
     func clear() {
         points = []
-        UserDefaults.standard.removeObject(forKey: key)
+        saveQueue.sync { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     private func save() {
         let snapshot = points
         let key = self.key
-        let enc = JSONEncoder()
-        enc.dateEncodingStrategy = .secondsSince1970
-        if let d = try? enc.encode(snapshot) { UserDefaults.standard.set(d, forKey: key) }
+        saveQueue.async {
+            let enc = JSONEncoder()
+            enc.dateEncodingStrategy = .secondsSince1970
+            if let d = try? enc.encode(snapshot) { UserDefaults.standard.set(d, forKey: key) }
+        }
     }
 
     private func load() {

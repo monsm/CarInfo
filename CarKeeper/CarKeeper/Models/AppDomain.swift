@@ -44,7 +44,9 @@ struct EnergySample: Identifiable {
 }
 
 struct TripLog: Identifiable {
-    let id = UUID()
+    var id: String {
+        "\(startTime.timeIntervalSince1970)-\(endTime?.timeIntervalSince1970 ?? 0)-\(distanceKm)"
+    }
     let startTime: Date
     let endTime: Date?
     let startLocation: CLLocation?
