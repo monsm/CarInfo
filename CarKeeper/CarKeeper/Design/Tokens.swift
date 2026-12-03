@@ -8,6 +8,9 @@ enum TokensPalette {
     static let track: Color = Color(uiColor: .quaternaryLabel)
     static let labelOnTint: Color = .white
     static let scrim: Color = .black
+    /// 对比度测试与文字兜底用的纯黑/纯白，避免在调用点写字面量。
+    static let ink: Color = .black
+    static let paper: Color = .white
     static let lightSource: Color = .white
     // Round 8 redesign: the light-bar's own gradient used to resolve to a
     // flat white -> systemBlue ramp (it referenced `blue` above, the exact
@@ -83,6 +86,34 @@ enum TokensPalette {
         case "acc", "accent": return accent
         default: return secondary
         }
+    }
+
+    // 状态色作文字时，亮度不足会跌破 4.5:1（如浅色 success 在白底上）。
+    // 在 tint / 黑 / 白三者里按与背景的实际对比度择优：色相能过就保留色相，
+    // 过不了才退化到黑或白，避免把「错误红」这类深色也换成白字。
+    static func onColor(_ tint: Color, on background: Color = surface) -> Color {
+        let tL = relativeLuminance(tint)
+        let bL = relativeLuminance(background)
+        let options: [(Double, Color)] = [
+            (contrast(tL, bL), tint),
+            (contrast(0, bL), .black),
+            (contrast(1, bL), .white)
+        ]
+        return options.max(by: { $0.0 < $1.0 })?.1 ?? .black
+    }
+
+    static func contrast(_ a: Double, _ b: Double) -> Double {
+        let hi = max(a, b), lo = min(a, b)
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    static func relativeLuminance(_ color: Color) -> Double {
+        let (r, g, b, _) = color.resolve(in: .light)
+        func lin(_ c: Double) -> Double {
+            guard c > 0.04045 else { return c / 12.92 }
+            return pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
     }
 
     // Round 23 audit (chart visual-encoding consistency): `ChargeView`

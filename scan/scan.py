@@ -389,6 +389,7 @@ def load_baseline_cache():
 
 
 VERIFIED_SDK_ADDITIONS = {
+    "resolve": "SwiftUI.Color.resolve(in: UITraitCollection) -> (red, green, blue, alpha)（iOS 13+；swiftui/color/resolve(in:)）—— 对比度助手按 sRGB 分量计算相对亮度，依赖该 API 取色值",
     "CGImageSourceCreateWithData": "ImageIO.CGImageSourceCreateWithData(_:_:)（iOS 4+；externalID c:@F@CGImageSourceCreateWithData）—— 壁纸按目标像素下采样解码，避免整张 4K 图展开到内存",
     "CGImageSourceCreateThumbnailAtIndex": "ImageIO.CGImageSourceCreateThumbnailAtIndex(_:_:_:)（iOS 4+；externalID c:@F@CGImageSourceCreateThumbnailAtIndex）—— 生成下采样缩略图",
     "CFString": "CoreFoundation.CFString（iOS 2.0+）—— ImageIO 下采样选项字典的键类型",

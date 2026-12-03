@@ -848,3 +848,37 @@ final class DeeplinkDestinationTests: XCTestCase {
         XCTAssertEqual(HomeMode.destination(for: .trips).mode, .trips)
     }
 }
+
+
+final class PaletteContrastTests: XCTestCase {
+
+    func testRelativeLuminanceOrdersByLightness() {
+        XCTAssertLessThan(TokensPalette.relativeLuminance(TokensPalette.paper), 1.0001)
+        XCTAssertGreaterThan(TokensPalette.relativeLuminance(TokensPalette.ink), -0.0001)
+        XCTAssertGreaterThan(TokensPalette.relativeLuminance(TokensPalette.paper),
+                             TokensPalette.relativeLuminance(TokensPalette.ink))
+    }
+
+    func testContrastRatioMatchesWCAGDefinition() {
+        XCTAssertEqual(TokensPalette.contrast(1, 0), 21, accuracy: 0.001)
+        XCTAssertEqual(TokensPalette.contrast(0, 1), 21, accuracy: 0.001)
+        XCTAssertEqual(TokensPalette.contrast(0.5, 0.5), 1, accuracy: 0.001)
+    }
+
+    func testOnColorPicksHighestContrastOption() {
+        let black = TokensPalette.onColor(TokensPalette.ink)
+        XCTAssertEqual(black, TokensPalette.paper, "黑字配白底对比度 1:21，应选白字")
+        let lightTint = TokensPalette.onColor(TokensPalette.paper)
+        XCTAssertEqual(lightTint, TokensPalette.ink, "白字配白底对比度 1，应退化到黑字")
+    }
+
+    func testStatusColorsAreText-readable() {
+        let background = TokensPalette.surface
+        for cls in ["ok", "warn", "bad", "charge", "acc"] {
+            let c = TokensPalette.onColor(TokensPalette.statusColor(cls), on: background)
+            XCTAssertGreaterThanEqual(TokensPalette.contrast(TokensPalette.relativeLuminance(c),
+                                                             TokensPalette.relativeLuminance(background)),
+                                       4.5, "状态色 \(cls) 的文字对比度低于 4.5:1")
+        }
+    }
+}
