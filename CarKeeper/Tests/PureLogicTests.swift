@@ -922,13 +922,13 @@ final class PaletteContrastTests: XCTestCase {
         XCTAssertEqual(lightTint, TokensPalette.ink, "白字配白底对比度 1，应退化到黑字")
     }
 
-    func testStatusColorsAreText-readable() {
+    func testStatusColorsAreTextReadable() {
         let background = TokensPalette.surface
         for cls in ["ok", "warn", "bad", "charge", "acc"] {
             let c = TokensPalette.onColor(TokensPalette.statusColor(cls), on: background)
-            XCTAssertGreaterThanEqual(TokensPalette.contrast(TokensPalette.relativeLuminance(c),
-                                                             TokensPalette.relativeLuminance(background)),
-                                       4.5, "状态色 \(cls) 的文字对比度低于 4.5:1")
+            XCTAssertGreaterThanOrEqual(TokensPalette.contrast(TokensPalette.relativeLuminance(c),
+                                                               TokensPalette.relativeLuminance(background)),
+                                        4.5, "状态色 \(cls) 的文字对比度低于 4.5:1")
         }
     }
 }
