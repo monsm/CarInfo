@@ -526,6 +526,32 @@ final class BodyStateTests: XCTestCase {
         XCTAssertEqual(state?.lampRows.first?.value, "灭")
         XCTAssertEqual(state?.summary, "全部正常")
     }
+
+    func testUnsupportedWindowsDoNotCountAsAbnormal() {
+        let state = BodyState(control: [
+            "LeftAnteriorWindowDegree": 30
+        ], windowsSupported: false)
+        XCTAssertEqual(state?.windowRows.first?.cls, "bad")
+        XCTAssertEqual(state?.summary, "--",
+                       "车窗能力位为 0 时，摘要不应把车窗异常计入")
+        XCTAssertEqual(state?.cls, "ok")
+    }
+
+    func testSupportedWindowsStillCountAsAbnormal() {
+        let state = BodyState(control: [
+            "LeftAnteriorWindowDegree": 30
+        ], windowsSupported: true)
+        XCTAssertEqual(state?.summary, "1 项异常")
+        XCTAssertEqual(state?.cls, "bad")
+    }
+
+    func testDoorAbnormalCountsEvenWhenWindowsUnsupported() {
+        let state = BodyState(control: [
+            "LeftFrontDoor": 1, "LeftAnteriorWindowDegree": 30
+        ], windowsSupported: false)
+        XCTAssertEqual(state?.summary, "1 项异常")
+        XCTAssertEqual(state?.cls, "bad")
+    }
 }
 
 
@@ -791,6 +817,28 @@ final class CarFeaturesTests: XCTestCase {
         XCTAssertEqual(f?.capability("StateWindow", isNEV: true), false)
         XCTAssertNil(f?.capability("notARealKey", isNEV: true))
     }
+
+    func testCommandCapabilityMapsToFunCodeKeys() {
+        XCTAssertEqual(CommandCapability.key(for: "LockDoor", isNEV: false), "doorBtn")
+        XCTAssertEqual(CommandCapability.key(for: "UnLockDoor", isNEV: false), "doorBtn")
+        XCTAssertEqual(CommandCapability.key(for: "FlashLight", isNEV: false), "lightBtn")
+        XCTAssertEqual(CommandCapability.key(for: "UpCarCondition", isNEV: false), "statusBtn")
+        XCTAssertEqual(CommandCapability.key(for: "OpenAir", isNEV: false), "airBtn")
+        XCTAssertEqual(CommandCapability.key(for: "OpenAir", isNEV: true), "bbAirBtn")
+        XCTAssertNil(CommandCapability.key(for: "Whistle", isNEV: false))
+        XCTAssertNil(CommandCapability.key(for: "RemoteSearchCar", isNEV: false))
+    }
+
+    func testCommandCapabilityRespectsExplicitZeroAndAllowsUnknown() {
+        let f = CarFeatures(funCode: [
+            "control": ["remoteBaseControl": ["doorBtn": 0, "lightBtn": 1]]
+        ])
+        XCTAssertFalse(CommandCapability.isSupported("LockDoor", features: f, isNEV: false))
+        XCTAssertTrue(CommandCapability.isSupported("FlashLight", features: f, isNEV: false))
+        XCTAssertTrue(CommandCapability.isSupported("Whistle", features: f, isNEV: false))
+        XCTAssertTrue(CommandCapability.isSupported("LockDoor", features: nil, isNEV: false),
+                      "能力位未知时应保持放行，不能凭空禁用")
+    }
 }
 
 
@@ -845,6 +893,8 @@ final class DeeplinkDestinationTests: XCTestCase {
         XCTAssertEqual(HomeMode.destination(for: .trips).sub, .journeys)
         XCTAssertEqual(HomeMode.destination(for: .parking).sub, .journeys)
         XCTAssertEqual(HomeMode.destination(for: .score).sub, .score)
+        XCTAssertEqual(HomeMode.destination(for: .dashboard).sub, .score,
+                       "dashboard 是评分页的旧别名，得分内容搬到子标签后仍应落到评分")
         XCTAssertEqual(HomeMode.destination(for: .trips).mode, .trips)
     }
 }
@@ -866,8 +916,8 @@ final class PaletteContrastTests: XCTestCase {
     }
 
     func testOnColorPicksHighestContrastOption() {
-        let black = TokensPalette.onColor(TokensPalette.ink)
-        XCTAssertEqual(black, TokensPalette.paper, "黑字配白底对比度 1:21，应选白字")
+        let dark = TokensPalette.onColor(TokensPalette.ink)
+        XCTAssertEqual(dark, TokensPalette.ink, "黑字配白底对比度 21:1，应保留黑字")
         let lightTint = TokensPalette.onColor(TokensPalette.paper)
         XCTAssertEqual(lightTint, TokensPalette.ink, "白字配白底对比度 1，应退化到黑字")
     }

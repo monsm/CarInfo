@@ -1,5 +1,25 @@
 import SwiftUI
 
+// 指令 → funCode 能力位的唯一映射。门控不能只做在列表层：3D 车模点击、
+// 地图快捷菜单、紧急面板、Siri 都有独立入口。放在发令前一公里处统一裁决，
+// 与列表隐藏用的是同一份 capability 语义。
+enum CommandCapability {
+    static func key(for cmd: String, isNEV: Bool) -> String? {
+        switch cmd {
+        case "LockDoor", "UnLockDoor": return "doorBtn"
+        case "FlashLight": return "lightBtn"
+        case "UpCarCondition": return "statusBtn"
+        case "OpenAir", "CloseAir": return isNEV ? "bbAirBtn" : "airBtn"
+        default: return nil
+        }
+    }
+
+    static func isSupported(_ cmd: String, features: CarFeatures?, isNEV: Bool) -> Bool {
+        guard let key = key(for: cmd, isNEV: isNEV) else { return true }
+        return features?.capability(key, isNEV: isNEV) ?? true
+    }
+}
+
 struct ControlRequest: Equatable {
     let uid = UUID()
     let key: String
@@ -105,6 +125,12 @@ struct ControlCommandFlow: ViewModifier {
         guard !commands.busy, commands.running == nil else { return }
         guard !store.vehicle.carId.isEmpty else {
             ToastManager.shared.show("请先选择车辆", icon: "car.fill")
+            return
+        }
+        guard CommandCapability.isSupported(r.key, features: store.vehicle.carFeatures,
+                                            isNEV: store.vehicle.isNEV) else {
+            ToastManager.shared.show("该车不支持此操作", icon: "lock.slash")
+            request = nil
             return
         }
         pending = r

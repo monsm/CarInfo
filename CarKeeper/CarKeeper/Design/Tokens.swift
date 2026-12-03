@@ -91,15 +91,15 @@ enum TokensPalette {
     // 状态色作文字时，亮度不足会跌破 4.5:1（如浅色 success 在白底上）。
     // 在 tint / 黑 / 白三者里按与背景的实际对比度择优：色相能过就保留色相，
     // 过不了才退化到黑或白，避免把「错误红」这类深色也换成白字。
-    static func onColor(_ tint: Color, on background: Color = surface) -> Color {
+    static func onColor(_ tint: Color, on background: Color = TokensPalette.surface) -> Color {
         let tL = relativeLuminance(tint)
         let bL = relativeLuminance(background)
         let options: [(Double, Color)] = [
             (contrast(tL, bL), tint),
-            (contrast(0, bL), .black),
-            (contrast(1, bL), .white)
+            (contrast(0, bL), ink),
+            (contrast(1, bL), paper)
         ]
-        return options.max(by: { $0.0 < $1.0 })?.1 ?? .black
+        return options.max(by: { $0.0 < $1.0 })?.1 ?? ink
     }
 
     static func contrast(_ a: Double, _ b: Double) -> Double {
@@ -108,12 +108,26 @@ enum TokensPalette {
     }
 
     static func relativeLuminance(_ color: Color) -> Double {
-        let (r, g, b, _) = color.resolve(in: .light)
+        let (r, g, b) = components(color)
         func lin(_ c: Double) -> Double {
             guard c > 0.04045 else { return c / 12.92 }
             return pow((c + 0.055) / 1.055, 2.4)
         }
         return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    }
+
+    /// 取 sRGB 分量；灰阶色退到白色分量。动态色按当前 trait 解析。
+    static func components(_ color: Color) -> (Double, Double, Double) {
+        let ui = UIColor(color)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        if ui.getRed(&r, green: &g, blue: &b, alpha: &a) {
+            return (Double(r), Double(g), Double(b))
+        }
+        var w: CGFloat = 0
+        if ui.getWhite(&w, alpha: &a) {
+            return (Double(w), Double(w), Double(w))
+        }
+        return (0, 0, 0)
     }
 
     // Round 23 audit (chart visual-encoding consistency): `ChargeView`

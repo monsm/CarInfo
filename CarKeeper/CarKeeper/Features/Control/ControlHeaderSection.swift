@@ -169,7 +169,7 @@ struct ControlVehicleHeaderCard: View {
     // door by its own window's state instead of collapsing all four
     // windows into one Bool that used to paint every door at once.
     private func windowStates() -> [String] {
-        guard let bd = bodyDetail else { return ["ok", "ok", "ok", "ok"] }
+        guard windowsSupported, let bd = bodyDetail else { return ["ok", "ok", "ok", "ok"] }
         return ["左前窗", "右前窗", "左后窗", "右后窗"].map { name in
             bd.windowRows.first { $0.label == name }?.cls ?? "ok"
         }

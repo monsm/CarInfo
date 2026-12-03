@@ -69,7 +69,8 @@ struct ControlView: View {
     @State private var doorPart: CarPart?
 
     private var bodyDetail: BodyState? {
-        BodyState(control: ciVal(store.caches, "control"))
+        BodyState(control: ciVal(store.caches, "control"),
+                  windowsSupported: supports("StateWindow"))
     }
     @MainActor
     private var cards: [StackCard] {
@@ -200,8 +201,13 @@ struct ControlView: View {
             onCmd(key)
             return
         }
+        guard supports("doorBtn") else {
+            ToastManager.shared.show("该车不支持远程车门控制", icon: "lock.slash")
+            return
+        }
         doorPart = part
     }
+
 
     private func runningCard(_ run: ControlRun) -> some View {
         HStack(spacing: TokensSpacing.snug) {
@@ -284,6 +290,10 @@ struct ControlView: View {
         guard !store.vehicle.carId.isEmpty else {
             ToastManager.shared.show("请先选择车辆", icon: "car.fill"); return
         }
+        guard CommandCapability.isSupported(key, features: features, isNEV: isNEV) else {
+            ToastManager.shared.show("该车不支持此操作", icon: "lock.slash")
+            return
+        }
         // Round 4：UpCarCondition（"刷新车况"）只是让车端重新上报一次状态，不改变
         // 车辆本身——MapQuickCommandMenu.swift 里这条命令早就标了
         // `changesState: false`、直接发不弹 PIN/FaceID；但车控页这里原来对所有指令
@@ -337,9 +347,9 @@ struct ControlView: View {
     }
 
     private func nameOf(_ key: String) -> String {
-        hero.first { $0.key == key }?.name
-        ?? mainCommands.first { $0.key == key }?.name
-        ?? moreCommands.first { $0.key == key }?.name
+        allHero.first { $0.key == key }?.name
+        ?? allMainCommands.first { $0.key == key }?.name
+        ?? allMoreCommands.first { $0.key == key }?.name
         ?? key
     }
 

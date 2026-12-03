@@ -43,7 +43,10 @@ struct MapQuickCommandMenu: View {
             Color.clear.frame(width: armSize, height: armSize)
         } else {
             Menu {
-                ForEach(Self.quickCommands, id: \.key) { c in
+                ForEach(Self.quickCommands.filter {
+                    CommandCapability.isSupported($0.key, features: store.vehicle.carFeatures,
+                                                  isNEV: store.vehicle.isNEV)
+                }, id: \.key) { c in
                     Button {
                         TokensHaptic.tap()
                         if c.changesState {

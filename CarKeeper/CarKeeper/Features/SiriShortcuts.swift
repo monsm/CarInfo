@@ -107,6 +107,10 @@ struct SiriCarController {
                        notifyOnReturn: Bool = true) async -> Outcome {
         let store = AppStore.shared
         guard store.isLoggedIn, !store.vehicle.carId.isEmpty else { return .notLoggedIn }
+        guard CommandCapability.isSupported(cmd, features: store.vehicle.carFeatures,
+                                            isNEV: store.vehicle.isNEV) else {
+            return .failed("该车不支持此操作")
+        }
         guard await authenticate() else { return .authFailed }
         guard let pin = store.control.readPin(), !pin.isEmpty else { return .noPin }
 

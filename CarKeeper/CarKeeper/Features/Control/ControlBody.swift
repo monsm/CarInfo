@@ -25,7 +25,7 @@ struct BodyState {
     let lockKnown: Bool
     let allLocked: Bool
 
-    init?(control: [String: Any]?) {
+    init?(control: [String: Any]?, windowsSupported: Bool = true) {
         guard let ctrl = control, !ctrl.isEmpty else { return nil }
 
         func num(_ k: String) -> Int? { ciNumberInt(ctrl, [k]) }
@@ -110,8 +110,9 @@ struct BodyState {
                                  cls: trunk != 0 ? "bad" : "ok"))
         }
 
+        let windowBadCount = windowsSupported ? windowRows.filter { $0.cls == "bad" }.count : 0
         let badCount = doorRows.filter { $0.cls == "bad" }.count
-            + windowRows.filter { $0.cls == "bad" }.count
+            + windowBadCount
             + extraRows.filter { $0.cls == "bad" }.count
 
         self.doorRows = doorRows
@@ -120,9 +121,12 @@ struct BodyState {
         self.lampRows = lampRows
         self.lockKnown = !lockValues.isEmpty
         self.allLocked = !lockValues.isEmpty && lockValues.allSatisfy { $0 == 0 }
-        self.summary = doorRows.isEmpty && windowRows.isEmpty && lampRows.isEmpty
-            ? "--"
-            : (badCount > 0 ? "\(badCount) 项异常" : "全部正常")
+        let hasVisibleRows = !doorRows.isEmpty
+            || (windowsSupported && !windowRows.isEmpty)
+            || !lampRows.isEmpty
+        self.summary = hasVisibleRows
+            ? (badCount > 0 ? "\(badCount) 项异常" : "全部正常")
+            : "--"
         self.cls = badCount > 0 ? "bad" : "ok"
     }
 }
