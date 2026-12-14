@@ -211,7 +211,7 @@
       "UI 与设计一致性": 8.33,
       "可访问性": 7.22,
       "工程化配置": 8.18,
-      "性能": 6.22,
+      "性能": 8.22,
       "数据层与网络": 6.52,
       "架构分层": 5.67,
       "测试与 CI": 6.18,
@@ -238,7 +238,7 @@
       "font_literals": 0,
       "gate_count": 48,
       "inline_cn": 1130,
-      "max_sleep_ms": 1500,
+      "max_sleep_ms": 600,
       "models_coordinator": 2,
       "nslog": 0,
       "observableobject": 11,
@@ -258,7 +258,7 @@
       "typedict_total": 189,
       "zero_a11y_files": 18
     },
-    "total": 53.57
+    "total": 55.57
   },
   "version": 1
 }

@@ -15,6 +15,7 @@
 | `a11y_adr` | ADR 文本里出现「可访问性」/「a11y」/`scaledSize` 任一即计数 | `ADR-0003`、`ADR-0008` 只是顺带提词就被计成 2 分；而真正该记录的 `scaledSize` 取舍（审计 §4.3）反而没人写 |
 | `tests_on_push` | 正则抓 `unit-tests` 这个 job 名的 `if:` | 改个 job 名就能绕过；新加的 per-push 测试 job 只要不叫 `unit-tests` 就永远计 0 |
 | `test_count` | 只读 `CarKeeper/Tests/PureLogicTests.swift` | 将来把测试搬进 Swift Package 后，包里的测试不计入 |
+| `max_sleep_ms` | 扫全仓的 `Task.sleep` | 指标写「启动路径」，量的却是全仓；`LoginView`/`RefreshLoop` 的 1 秒不在启动路径上 |
 | `zero_a11y_files`（`_collect_zero_a11y` 与 `m_zero_a11y_files`） | Features 下「文件名匹配到 accessibility 字样」的文件数 | 范围里混进了 **9 个不是 View 的文件**（`CommandCenter`、`ControlBody`、`HomeMode`、`MapCameraFollow`、`MapSpineData`、`MessageFeed`、`QuickActions`、`SiriShortcuts`、`ControlCommandFlow`）——它们没有可访问性修饰符的落点，给它们补标签是凑数，不给又永远红 |
 
 前四条已在 Batch 0 修正；`zero_a11y_files` 的范围收窄（只计声明了 `: View` / `: SwiftUI.View`
@@ -38,7 +39,11 @@
    `scorecard` 段（与 ADR-0002 的「`--update` 只收缩不扩张」不冲突：
    那是「同一口径下变差」的处理；口径变更时旧基线的数值已不可比）。
    若是**代码**变好，仍一律走 `--update`。
-6. **`zeroa11y`（`_collect_zero_a11y` 与 `m_zero_a11y_files`）**：只统计声明了
+6. **`m_max_sleep_ms`**：旧口径扫**全仓**的 `Task.sleep`，于是 `LoginView` 的 1 秒
+   与 `RefreshLoop` 的 1 秒（都不在启动路径上）也被算进来 —— 指标写着「启动路径」，
+   量的却是「全仓最长的 sleep」。新口径只扫启动路径上的文件
+   （`CarKeeperApp.swift` + `Features/SplashView.swift`）。
+7. **`zeroa11y`（`_collect_zero_a11y` 与 `m_zero_a11y_files`）**：只统计声明了
    `: View` / `: SwiftUI.View` 的文件（Batch 2 落地时执行，届时同步改 `zeroa11y`
    的自测探针为 `struct Probe: View`）。非 View 文件从基线里移除，
    **不计入「可访问性修复」的功劳**——这是口径修正，不是 UI 修复。
@@ -70,6 +75,7 @@
 ## 验证
 
 - `python scan/scorecard.py --report`：`perf_markers=6`、`a11y_adr=2`（ADR-0009 + 本 ADR）、
+  `max_sleep_ms=600`（启动路径口径；Splash 的 1.5 秒硬 sleep 已改为 0.6 秒）、
   `test_count=90`（并集去重）、`tests_on_push=0`（Batch 1 后变 1）；
   其余维度与指标无退步。
 - `python scan/all.py` 45 条门禁全绿；`python scan/adrgate.py` 通过（10 份 ADR）。

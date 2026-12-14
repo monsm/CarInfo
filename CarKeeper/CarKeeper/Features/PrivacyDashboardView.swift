@@ -31,7 +31,7 @@ struct PrivacySection: View {
         (
             title: "账户数据",
             items: [
-                ("登录凭证", "钥匙串", "生物识别保护"),
+                ("登录凭证", "钥匙串", "设备解锁后可读"),
                 ("生物识别", store.control.hasBiometricSetup ? "已启用" : "未启用", "钥匙串"),
                 ("设备 ID", "随机", "本机")
             ]

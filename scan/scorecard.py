@@ -351,9 +351,17 @@ def m_ds_files(c):
 
 
 def m_max_sleep_ms(c):
-    """启动路径上最长的硬 sleep（毫秒）。Splash 的 1.5 秒在这里。"""
+    """启动路径上最长的硬 sleep（毫秒）。Splash 的 1.5 秒在这里。
+
+    2026-12-14 口径校准（ADR-0010）：旧口径扫**全仓**的 Task.sleep，
+    于是 `LoginView` 的 1 秒与 `RefreshLoop` 的 1 秒（都不在启动路径上）
+    也会被算进来 —— 指标写着「启动路径」，量的却是「全仓最长的 sleep」。
+    新口径只扫启动路径上的文件（App 入口 + Splash 视图）。
+    """
+    startup = [v for k, v in c.code.items()
+               if k.endswith("CarKeeperApp.swift") or k.endswith("Features/SplashView.swift")]
     ms = [int(x.replace("_", "")) / 1e6 for x in re.findall(
-        r"Task\.sleep\(nanoseconds:\s*([0-9_]+)\)", "\n".join(c.code.values()))]
+        r"Task\.sleep\(nanoseconds:\s*([0-9_]+)\)", "\n".join(startup))]
     return int(max(ms)) if ms else 0
 
 
