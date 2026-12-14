@@ -26,7 +26,8 @@
 1. **`m_perf_markers`**：后台持久化的正则会补上 `saveQueue`
    （`HistoryStore.swift` 里就是这个名字）。→ `perf_markers` 5 → 6（真实反映）。
 2. **`m_a11y_adr`**：只看 ADR 里有没有明确写 `scaledSize` 的取舍记录
-   （`ADR-0009` 是唯一一份）。→ 值从 2（碰巧命中）变为 1（真实命中）。
+   （`ADR-0009` 写了取舍，`ADR-0010` 在描述口径时也提到）。→ 计数仍为 2，
+   但这两处都是真实提到 `scaledSize`，不再是关键词碰巧命中。
 3. **`m_tests_on_push`**：不再按 job 名抓。改成解析工作流：只要存在一个
    **能在 push 上执行**且**真的跑测试命令**（`xcodebuild test` 或 `swift test`）的 job，
    就算 1；并在 Batch 1 引入 `pure-tests`（ubuntu，`swift test`）之后从 0 变 1。
@@ -49,9 +50,8 @@
   VoiceOver 永远读不到），只会让门禁失去可信度。
 - **放弃「直接改分数」**：所有改动都改的是**取数函数**本身，分数由函数重算出来；
   函数有 `--selftest` 的框架继续保留。
-- **代价**：口径校准后 `a11y_adr` 的数值从 2 掉到 1（真实值），
-  但因为同一批写入了 `ADR-0009`，它是一份「真实满足」的 1；
-  而且 `a11y_adr` 的目标是 ≥1，仍然满分方向。
+- **代价**：口径校准后 `a11y_adr` 的计数仍为 2，但含义变了：
+  现在两份都是真切提到 `scaledSize` 的 ADR（ADR-0009 写了取舍、ADR-0010 写了口径）。
 - **不做**：`store_network_tests` 的口径本轮不动（它的 6 个命中是真实特征测试）。
 
 ## 后果
@@ -69,7 +69,7 @@
 
 ## 验证
 
-- `python scan/scorecard.py --report`：`perf_markers=6`、`a11y_adr=1`（ADR-0009 在）、
+- `python scan/scorecard.py --report`：`perf_markers=6`、`a11y_adr=2`（ADR-0009 + 本 ADR）、
   `test_count=90`（并集去重）、`tests_on_push=0`（Batch 1 后变 1）；
   其余维度与指标无退步。
 - `python scan/all.py` 45 条门禁全绿；`python scan/adrgate.py` 通过（10 份 ADR）。

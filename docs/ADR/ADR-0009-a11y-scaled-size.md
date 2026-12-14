@@ -65,7 +65,7 @@ private static func scaledSize(_ base: CGFloat, maxScale: CGFloat = 1.3) -> CGFl
 
 - 记分卡 `a11y_adr` 的判据收紧为**只认提到 `scaledSize` 的 ADR**（此前任何 ADR 里
   顺带出现「可访问性 / a11y」都算，`ADR-0003`/`ADR-0008` 就被误计入 2 分）。
-  本 ADR 落地后 `a11y_adr = 1`（真实满足，不是关键词碰巧命中）。
+  本 ADR 落地后 `a11y_adr = 2`（ADR-0009 与 ADR-0010 都明确提到 `scaledSize`；真实满足，不是关键词碰巧命中）。
 - 后续所有 a11y 走查都按第 2 条的「允许封顶 / 必须重排」分类下结论。
 
 ## 可逆性

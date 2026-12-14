@@ -368,7 +368,7 @@ def m_perf_markers(c):
     markers = [
         (r"LTTB|lttb", "图表降采样"),
         (r"pageDeck", "地图按需建页"),
-        (r"historyQueue|persistQueue|backgroundWrite|writeQueue", "历史后台持久化"),
+        (r"historyQueue|persistQueue|backgroundWrite|writeQueue|saveQueue", "历史后台持久化"),
         (r"downsample|Downsample", "壁纸下采样"),
         (r"LazyVStack", "惰性列表"),
         (r"ciPick", "ciPick 快路径"),
@@ -403,7 +403,13 @@ def m_contrast_helper(c):
 
 
 def m_a11y_adr(c):
-    """可访问性取舍是否写进了 ADR（`scaledSize` 的 1.3× 上限必须留痕）。"""
+    """可访问性取舍是否写进了 ADR（`scaledSize` 的 1.3× 上限必须留痕）。
+
+    2026-12-14 口径校准（ADR-0010）：只认可**明确写了 `scaledSize`** 的 ADR。
+    旧口径是「文本里出现 可访问性 / a11y / scaledSize 任一就算」——
+    那样 ADR-0003 与 ADR-0008 只是顺带提词就被计成 2 分，
+    而真正该记录的 scaledSize 取舍反而没人写。
+    """
     adr = os.path.join(ROOT, "docs", "ADR")
     if not os.path.isdir(adr):
         return 0
@@ -411,14 +417,34 @@ def m_a11y_adr(c):
     for fn in os.listdir(adr):
         if fn.endswith(".md"):
             t = io.open(os.path.join(adr, fn), encoding="utf-8", errors="replace").read()
-            if "scaledSize" in t or "可访问性" in t or "a11y" in t.lower():
+            if "scaledSize" in t:
                 n += 1
     return n
 
 
 def m_test_count(c):
-    t = c.raw.get("CarKeeper/Tests/PureLogicTests.swift", "")
-    return len(re.findall(r"func test\w*", t))
+    """单元测试用例数：App 的 Tests/ 与将来 Swift Package 里的 Tests/ 并集（按函数名去重）。
+
+    2026-12-14 口径校准（ADR-0010）：旧口径只读 PureLogicTests.swift 一个文件，
+    测试搬进 Package 之后就会从记分卡上消失。
+    """
+    names = set()
+    bases = [os.path.join(ROOT, "CarKeeper", "Tests"),
+             os.path.join(ROOT, "Packages")]
+    for base in bases:
+        if not os.path.isdir(base):
+            continue
+        for dirpath, _dirnames, filenames in os.walk(base):
+            for fn in filenames:
+                if not fn.endswith(".swift"):
+                    continue
+                if dirpath.startswith(os.path.join(ROOT, "Packages")):
+                    parts = dirpath.replace("\\", "/").split("/")
+                    if "Tests" not in parts:
+                        continue
+                t = io.open(os.path.join(dirpath, fn), encoding="utf-8", errors="replace").read()
+                names.update(re.findall(r"func\s+(test\w+)", t))
+    return len(names)
 
 
 def m_store_network_tests(c):
@@ -428,12 +454,29 @@ def m_store_network_tests(c):
 
 
 def m_tests_on_push(c):
-    """CI 是否在 push 上真的跑测试（现在只有 schedule / 手动）。"""
+    """CI 是否在 push 上真的跑测试（现在只有 schedule / 手动）。
+
+    2026-12-14 口径校准（ADR-0010）：旧口径抓 `unit-tests` 这个 job 名的 if —
+    改个 job 名就能绕过。新口径解析工作流里的每个 job：
+    只要有一个 job **能在 push 上跑** 且真的执行测试命令（`xcodebuild test`
+    或 `swift test`，不是 build-for-testing），就算 1。
+    """
     wf = strip_yaml_comments(c.wf)
-    m = re.search(r"unit-tests[\s\S]{0,600}?if:\s*(.+)", wf)
-    if not m:
+    if "jobs:" not in wf:
         return 0
-    return 1 if "push" in m.group(1) else 0
+    header, jobs_text = wf.split("jobs:", 1)
+    if not re.search(r"(?m)^\s{2}push:\s*$", header):
+        return 0
+    blocks = re.split(r"(?m)^  ([A-Za-z0-9_-]+):\s*$", jobs_text)
+    for i in range(1, len(blocks) - 1, 2):
+        body = blocks[i + 1]
+        if not re.search(r"(xcodebuild\s+test\b|swift\s+test\b)", body):
+            continue
+        m = re.search(r"(?m)^    if:\s*(.+)$", body)
+        if m and "push" not in m.group(1):
+            continue
+        return 1
+    return 0
 
 
 def m_gate_count(c):
