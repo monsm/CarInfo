@@ -29,11 +29,11 @@ extension VM {
         guard let cur = typedControl?.totalOdometer, cur > 0 else { return nil }
         let srvLast = typedCar?.lastMaintainMileage.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
         let srvInterval = typedCar?.maintainSpaceMileage.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
-        let localLast = UserDefaults.standard.integer(forKey: AppStore.lastServiceMileageKey)
+        let localLast = UserDefaults.standard.integer(forKey: MaintenanceConstants.lastServiceMileageKey)
         guard let last = srvLast ?? (localLast > 0 ? localLast : nil) else { return nil }
         return MaintenancePlan(current: Int(cur.rounded()),
                                last: last,
-                               interval: srvInterval ?? AppStore.defaultServiceInterval,
+                               interval: srvInterval ?? MaintenanceConstants.defaultServiceInterval,
                                fromServer: srvLast != nil && srvInterval != nil)
     }
 

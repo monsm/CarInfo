@@ -101,22 +101,14 @@ final class AppStore: @unchecked Sendable {
     /// 最近一轮抓取里被服务端 403 拒绝的源（权限/账号问题，不是网络问题）。
     private(set) var lastForbiddenSources: [String] = []
 
-    // MARK: - Maintenance mileage key/constant namespace. These stay here
-    // (rather than moving onto VehicleStore alongside the mileage
-    // accessors they configure) because `Models/ViewModels+Vehicle.swift`
-    // - a Models-layer file - reads `AppStore.lastServiceMileageKey` and
-    // `AppStore.defaultServiceInterval` directly as its own local-fallback
-    // source. Moving the constants to a sub-store would make a Models
-    // file depend on `AppStore`'s *sub-store*, a new dependency this round
-    // did not introduce; keeping them on the coordinator (a dependency
-    // that already existed before this round) avoids that.
-    nonisolated static let lastServiceMileageKey = "carkeeper_last_service_mileage"
-
+    // MARK: - Maintenance mileage keys live in Models/MaintenanceConstants.swift
+    // (2026-12-14). They used to sit here because a Models-layer file read
+    // them off the coordinator; they now live in the Models layer itself,
+    // so the Models -> AppStore dependency disappears without introducing
+    // a Models -> sub-store one.
     nonisolated static let currentMileageKey = "carkeeper_current_mileage"
 
     nonisolated static let selectedCarIdKey = "carkeeper_selected_car_id"
-
-    nonisolated static let defaultServiceInterval: Int = 10000
 
     nonisolated static let servicePriceEstimate: Int = 800
     static let majorServicePriceEstimate: Int = 2500
@@ -526,7 +518,7 @@ final class AppStore: @unchecked Sendable {
         isOfflineMode = false
         location.parkingLocation = nil
         location.lastParkingTime = nil
-        UserDefaults.standard.removeObject(forKey: Self.lastServiceMileageKey)
+        UserDefaults.standard.removeObject(forKey: MaintenanceConstants.lastServiceMileageKey)
         UserDefaults.standard.removeObject(forKey: "carkeeper_parking_time")
         MileageTracker.shared.clearAll()
         UserDefaults.standard.removeObject(forKey: "carkeeper_insurance_policies")

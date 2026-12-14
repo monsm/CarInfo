@@ -4,7 +4,7 @@
   },
   "rules": {
     "nocomments": {
-      "CarKeeper/CarKeeper/AppStore.swift|comment": 113,
+      "CarKeeper/CarKeeper/AppStore.swift|comment": 109,
       "CarKeeper/CarKeeper/CarKeeperApp.swift|comment": 79,
       "CarKeeper/CarKeeper/Design/Charts.swift|comment": 38,
       "CarKeeper/CarKeeper/Design/DSBatteryGauge.swift|comment": 14,
@@ -96,7 +96,7 @@
       "CarKeeper/CarKeeper/Stores/HealthStore.swift|comment": 17,
       "CarKeeper/CarKeeper/Stores/LocationStore.swift|comment": 31,
       "CarKeeper/CarKeeper/Stores/TripStore.swift|comment": 37,
-      "CarKeeper/CarKeeper/Stores/VehicleStore.swift|comment": 52,
+      "CarKeeper/CarKeeper/Stores/VehicleStore.swift|comment": 48,
       "CarKeeper/Tests/PureLogicTests.swift|comment": 15
     },
     "nocredinlog": {},
@@ -213,7 +213,7 @@
       "工程化配置": 8.18,
       "性能": 8.22,
       "数据层与网络": 6.52,
-      "架构分层": 5.67,
+      "架构分层": 5.81,
       "测试与 CI": 6.18,
       "状态管理": 5.25
     },
@@ -239,7 +239,7 @@
       "gate_count": 48,
       "inline_cn": 1130,
       "max_sleep_ms": 600,
-      "models_coordinator": 2,
+      "models_coordinator": 0,
       "nslog": 0,
       "observableobject": 11,
       "observedobject": 12,
@@ -258,7 +258,7 @@
       "typedict_total": 189,
       "zero_a11y_files": 18
     },
-    "total": 55.57
+    "total": 55.71
   },
   "version": 1
 }
