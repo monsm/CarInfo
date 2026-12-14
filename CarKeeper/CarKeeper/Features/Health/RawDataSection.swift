@@ -244,23 +244,23 @@ struct RawDataSection: View {
         case .analysis:
             newBlocks = analysisBlocks()
         case .status:
-            let raw = store.caches["control"] as? [String: Any]
+            let raw = store.control.cache
             newBlocks = raw.map { statusBlocks($0) } ?? []
             if newBlocks.isEmpty { err = "暂无全车状态数据" }
         case .charge:
-            let raw = store.caches["charge"] as? [String: Any]
+            let raw = store.charge.cache
             newBlocks = raw.map { chargeBlocks($0) } ?? []
             if newBlocks.isEmpty { err = "暂无充电数据" }
         case .location:
-            let raw = store.caches["location"] as? [String: Any]
+            let raw = store.location.cache
             newBlocks = raw.map { locationBlocks($0) } ?? []
             if newBlocks.isEmpty { err = "暂无定位数据" }
         case .env:
-            let raw = store.caches["pm25"] as? [String: Any]
+            let raw = store.location.pm25Cache
             newBlocks = raw.map { envBlocks($0) } ?? []
             if newBlocks.isEmpty { err = "暂无环境数据" }
         case .check:
-            let raw = store.caches["check"] as? [String: Any]
+            let raw = store.health.cache
             newBlocks = raw.map { checkBlocks($0) } ?? []
             if newBlocks.isEmpty { err = "暂无检测报告" }
         case .user:
@@ -319,11 +319,11 @@ struct RawDataSection: View {
 
     private func reloadBlocks() -> [Block] {
         switch kind {
-        case .status: return (store.caches["control"] as? [String: Any]).map(statusBlocks) ?? []
-        case .charge: return (store.caches["charge"] as? [String: Any]).map(chargeBlocks) ?? []
-        case .location: return (store.caches["location"] as? [String: Any]).map(locationBlocks) ?? []
-        case .env: return (store.caches["pm25"] as? [String: Any]).map(envBlocks) ?? []
-        case .check: return (store.caches["check"] as? [String: Any]).map(checkBlocks) ?? []
+        case .status: return (store.control.cache).map(statusBlocks) ?? []
+        case .charge: return (store.charge.cache).map(chargeBlocks) ?? []
+        case .location: return (store.location.cache).map(locationBlocks) ?? []
+        case .env: return (store.location.pm25Cache).map(envBlocks) ?? []
+        case .check: return (store.health.cache).map(checkBlocks) ?? []
         default: return []
         }
     }

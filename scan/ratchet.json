@@ -154,7 +154,7 @@
     },
     "notypedict": {
       "CarKeeper/CarKeeper/Features/Control/ControlBody.swift|[String: Any]": 1,
-      "CarKeeper/CarKeeper/Features/Health/RawDataSection.swift|[String: Any]": 18,
+      "CarKeeper/CarKeeper/Features/Health/RawDataSection.swift|[String: Any]": 8,
       "CarKeeper/CarKeeper/Features/Map/MapSpineData.swift|[String: Any]": 1,
       "CarKeeper/CarKeeper/Features/Trips/MessageFeed.swift|[String: Any]": 2,
       "CarKeeper/CarKeeper/Features/Trips/MessagesSection.swift|[String: Any]": 2,
@@ -212,16 +212,16 @@
       "可访问性": 7.22,
       "工程化配置": 8.18,
       "性能": 8.22,
-      "数据层与网络": 6.52,
+      "数据层与网络": 6.64,
       "架构分层": 5.81,
       "测试与 CI": 6.18,
-      "状态管理": 5.25
+      "状态管理": 5.47
     },
     "metrics": {
       "a11y_adr": 2,
       "a11y_uses": 187,
       "adr_count": 10,
-      "caches_uses": 34,
+      "caches_uses": 24,
       "ci_timeout": 30,
       "color_literals": 0,
       "command_callsites": 5,
@@ -255,10 +255,10 @@
       "swiftlint_in_ci": 0,
       "test_count": 90,
       "tests_on_push": 1,
-      "typedict_total": 189,
+      "typedict_total": 179,
       "zero_a11y_files": 18
     },
-    "total": 55.71
+    "total": 56.05
   },
   "version": 1
 }
