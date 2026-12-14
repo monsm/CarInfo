@@ -107,7 +107,6 @@
       "CarKeeper/CarKeeper/Features/Battery/DestinationCalculatorView.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|APIClient": 3,
       "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|AppStore.shared": 1,
-      "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|UserDefaults": 3,
       "CarKeeper/CarKeeper/Features/Control/ControlCommandFlow.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/Control/ControlHeaderSection.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/Control/ControlView.swift|APIClient": 1,
@@ -193,7 +192,7 @@
       "工程化配置": 8.18,
       "性能": 8.22,
       "数据层与网络": 6.64,
-      "架构分层": 5.89,
+      "架构分层": 6.09,
       "测试与 CI": 6.21,
       "状态管理": 6.31
     },
@@ -213,7 +212,7 @@
       "envelope_fail_closed": 1,
       "features_apiclient": 26,
       "features_appstore": 35,
-      "features_userdefaults": 16,
+      "features_userdefaults": 13,
       "fixed_heights": 16,
       "font_literals": 0,
       "gate_count": 48,
@@ -238,7 +237,7 @@
       "typedict_total": 179,
       "zero_a11y_files": 0
     },
-    "total": 58.71
+    "total": 58.91
   },
   "version": 1
 }

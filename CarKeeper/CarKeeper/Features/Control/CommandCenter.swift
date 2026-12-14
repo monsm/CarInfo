@@ -44,17 +44,8 @@ final class CommandCenter: ObservableObject {
     // getting a `taskId` back and `finish()` writing the outcome into
     // `commandHistory`, that in-flight state is gone for good - the car
     // may have actually executed the command, but the user sees no trace
-    // of it on next launch. `pendingKey` persists just enough to let the
-    // next cold start ask the server once, directly, what happened.
-    private static let pendingKey = "carkeeper_pending_control_task"
-
-    private struct PendingCommand: Codable {
-        let taskId: String
-        let cmd: String
-        let name: String
-        let startedAt: String
-        let carId: String
-    }
+    // of it on next launch. `ControlPendingStore` persists just enough to
+    // let the next cold start ask the server once, directly, what happened.
 
     private static let seq: () -> Int = {
         var n = 0
@@ -65,18 +56,15 @@ final class CommandCenter: ObservableObject {
     private init() {}
 
     private func savePending(_ p: PendingCommand) {
-        if let data = try? JSONEncoder().encode(p) {
-            UserDefaults.standard.set(data, forKey: Self.pendingKey)
-        }
+        ControlPendingStore.save(p)
     }
 
     private func clearPending() {
-        UserDefaults.standard.removeObject(forKey: Self.pendingKey)
+        ControlPendingStore.clear()
     }
 
     private func loadPending() -> PendingCommand? {
-        guard let data = UserDefaults.standard.data(forKey: Self.pendingKey) else { return nil }
-        return try? JSONDecoder().decode(PendingCommand.self, from: data)
+        ControlPendingStore.load()
     }
 
     func send(cmd: String, temperature: Int, pin: String, displayName: String) {
