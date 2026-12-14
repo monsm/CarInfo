@@ -14,6 +14,7 @@ let package = Package(
             exclude: ["Resources"],
             sources: [
                 "Models/DriveScore.swift",
+                "Models/CommandOutcome.swift",
                 "Models/ApiModels.swift",
                 "Features/Control/ControlBody.swift",
             ]

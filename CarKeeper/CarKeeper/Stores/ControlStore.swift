@@ -56,7 +56,8 @@ final class ControlStore {
             addCommandHistory(cmd: cmd, name: cmd, success: true, duration: 0, confirmed: false)
             return true
         } catch {
-            addCommandHistory(cmd: cmd, name: cmd, success: false, duration: 0)
+            addCommandHistory(cmd: cmd, name: cmd, success: false, duration: 0,
+                              confirmed: false)
             return false
         }
     }

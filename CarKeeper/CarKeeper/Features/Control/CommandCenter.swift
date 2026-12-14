@@ -107,7 +107,8 @@ final class CommandCenter: ObservableObject {
                                                carId: store.vehicle.carId))
                     startPolling(taskId: taskId, run: run)
                 } else {
-                    finish(run, ok: true, text: "执行成功", desc: "服务端已受理")
+                    finish(run, ok: false, text: "已提交",
+                           desc: "服务端已受理，未收到车端确认", neutral: true)
                 }
             } catch {
                 if Task.isCancelled { if sendToken == token { sendTask = nil; sendToken = nil }; return }

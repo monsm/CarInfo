@@ -105,3 +105,16 @@ final class BodyStateTests: XCTestCase {
         XCTAssertEqual(state?.lampRows.first?.value, "亮")
     }
 }
+
+final class CommandOutcomeTests: XCTestCase {
+
+    func testConfirmedStatesSplitBySuccess() {
+        XCTAssertEqual(CommandOutcome(success: true, confirmed: true), .confirmedSuccess)
+        XCTAssertEqual(CommandOutcome(success: false, confirmed: true), .confirmedFailure)
+    }
+
+    func testUnconfirmedWinsOverSuccess() {
+        XCTAssertEqual(CommandOutcome(success: true, confirmed: false), .unconfirmed)
+        XCTAssertEqual(CommandOutcome(success: false, confirmed: false), .unconfirmed)
+    }
+}
