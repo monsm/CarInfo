@@ -214,7 +214,7 @@
       "性能": 6.22,
       "数据层与网络": 6.52,
       "架构分层": 5.67,
-      "测试与 CI": 3.87,
+      "测试与 CI": 6.18,
       "状态管理": 5.25
     },
     "metrics": {
@@ -236,7 +236,7 @@
       "features_userdefaults": 16,
       "fixed_heights": 16,
       "font_literals": 0,
-      "gate_count": 45,
+      "gate_count": 48,
       "inline_cn": 1130,
       "max_sleep_ms": 1500,
       "models_coordinator": 2,
@@ -254,11 +254,11 @@
       "store_network_tests": 6,
       "swiftlint_in_ci": 0,
       "test_count": 90,
-      "tests_on_push": 0,
+      "tests_on_push": 1,
       "typedict_total": 189,
       "zero_a11y_files": 18
     },
-    "total": 51.26
+    "total": 53.57
   },
   "version": 1
 }
