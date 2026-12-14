@@ -8,12 +8,12 @@
 | 文件 | 是什么 | 什么时候读 |
 |---|---|---|
 | [REFACTOR_AUDIT_2026-12-04.md](REFACTOR_AUDIT_2026-12-04.md) | **当前基线**：第二轮全维度审计（八维度记分卡 + 五个结构性问题 + 分批计划 + 待拍板决策） | 想了解「现在欠了什么」时，先读这份 |
-| [REFACTOR_PLAN_2026-12-02.md](REFACTOR_PLAN_2026-12-02.md) | 第一轮的分批计划（Batch 0–6）与其中的项目约定（§1.6 不写代码注释） | 想了解「当初打算怎么改」时 |
+| [REFACTOR_PLAN_2026-12-02.md](archive/REFACTOR_PLAN_2026-12-02.md) | 第一轮的分批计划（Batch 0–6）与其中的项目约定（§1.6 不写代码注释）——**已归档** | 想了解「当初打算怎么改」时 |
 
 ### 历史（已归档）
 
-`REFACTOR_AUDIT_2026-12-02.md` 是第一轮审计，已被 12-04 那份取代；
-`REFACTOR_PLAN_2026-12-02.md` 的分批计划仍在生效，两者一起读。
+`archive/REFACTOR_AUDIT_2026-12-02.md` 是第一轮审计，已被 12-04 那份取代；
+`archive/REFACTOR_PLAN_2026-12-02.md` 是第一轮的分批计划（保留作时间线记录）。
 
 ## 决策记录（ADR）
 
@@ -30,6 +30,8 @@
 | [ADR-0006-control-success-semantics.md](ADR/ADR-0006-control-success-semantics.md) | 控车「成功」是两态：已提交 / 已确认 | 已决（待确认） |
 | [ADR-0007-data-migration-and-doc-cleanup.md](ADR/ADR-0007-data-migration-and-doc-cleanup.md) | 数据迁移一次性做、旧数据留一个版本；文档归档 + 建索引 | 已决（待确认） |
 | [ADR-0008-localization.md](ADR/ADR-0008-localization.md) | 本地化：承认不做，删掉死配置 | 已决（待确认） |
+| [ADR-0009-a11y-scaled-size.md](ADR/ADR-0009-a11y-scaled-size.md) | 动态字号封顶（`scaledSize` 1.3× / 1.2×）是取舍：哪些允许封顶、哪些必须重排；XXXL 走查清单 | 已决 |
+| [ADR-0010-scorecard-metric-calibration.md](ADR/ADR-0010-scorecard-metric-calibration.md) | 记分卡与 a11y 判据的口径校准（四项取数修正 + zeroa11y 只计 View 文件） | 已决 |
 
 `scan/adrgate.py` 守着这份清单：每份 ADR 的结构、编号连续性、索引完整性，
 以及**审计 §7 里每一条待拍板决策都必须有对应的 ADR** ——
