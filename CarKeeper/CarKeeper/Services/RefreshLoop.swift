@@ -8,21 +8,9 @@ final class RefreshLoop {
 
     private init() {}
 
-    enum Cadence {
-        // changan_net_log_20260922.log: while the map is on screen the real
-        // getCarLocation train fires at a steady, repeated 1.5s gap
-        // (09:56:31.691 -> 33.190 -> 34.690 -> 36.190 -> ... every subsequent
-        // request is ~1.500s after the previous one, confirmed across 9
-        // consecutive samples). 1.0s was faster than anything actually
-        // observed on the wire; matching the real cadence avoids hammering
-        // the backend harder than the vendor app itself does.
-        static let moving: Double = 1.5
-        static let movingFullEvery: Int = 10
-        static let parkedFloor: Double = 2
-        static let parkedCeil: Double = 60
-        static let parkedSteps: Int = 5
-        static let page: Double = 60
-        static let heavy: Double = 300
+    private enum Cadence {
+        static let movingFullEvery = PollingPolicy.movingFullEvery
+        static let heavy = PollingPolicy.heavy
     }
 
     private var task: Task<Void, Never>? = nil
@@ -45,14 +33,21 @@ final class RefreshLoop {
 
     private var modeChanged: Bool { currentModeRaw != lastModeRaw }
 
+    // changan_net_log_20260922.log: while the map is on screen the real
+    // getCarLocation train fires at a steady, repeated 1.5s gap
+    // (09:56:31.691 -> 33.190 -> 34.690 -> 36.190 -> ... every subsequent
+    // request is ~1.500s after the previous one, confirmed across 9
+    // consecutive samples). 1.0s was faster than anything actually
+    // observed on the wire; matching the real cadence avoids hammering
+    // the backend harder than the vendor app itself does.
     var interval: Double {
-        guard isOnMap else { return Cadence.page }
-        return AppStore.shared.location.isCarMoving ? Cadence.moving : parkedInterval
+        PollingPolicy.interval(isOnMap: isOnMap,
+                               isCarMoving: AppStore.shared.location.isCarMoving,
+                               zeroStreak: zeroStreak)
     }
 
     var parkedInterval: Double {
-        let steps = min(zeroStreak, Cadence.parkedSteps)
-        return min(Cadence.parkedCeil, Cadence.parkedFloor * pow(2, Double(steps)))
+        PollingPolicy.parkedInterval(zeroStreak: zeroStreak)
     }
 
 

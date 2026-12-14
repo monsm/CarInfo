@@ -15,6 +15,7 @@ let package = Package(
             sources: [
                 "Models/DriveScore.swift",
                 "Models/CommandOutcome.swift",
+                "Services/PollingPolicy.swift",
                 "Models/ApiModels.swift",
                 "Features/Control/ControlBody.swift",
             ]

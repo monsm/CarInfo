@@ -118,3 +118,26 @@ final class CommandOutcomeTests: XCTestCase {
         XCTAssertEqual(CommandOutcome(success: false, confirmed: false), .unconfirmed)
     }
 }
+
+final class PollingPolicyTests: XCTestCase {
+
+    func testParkedIntervalDoublesThenClamps() {
+        XCTAssertEqual(PollingPolicy.parkedInterval(zeroStreak: 0), 2)
+        XCTAssertEqual(PollingPolicy.parkedInterval(zeroStreak: 1), 4)
+        XCTAssertEqual(PollingPolicy.parkedInterval(zeroStreak: 3), 16)
+        XCTAssertEqual(PollingPolicy.parkedInterval(zeroStreak: 5), 60)
+        XCTAssertEqual(PollingPolicy.parkedInterval(zeroStreak: 99), 60)
+    }
+
+    func testOffMapPinsPageCadence() {
+        XCTAssertEqual(PollingPolicy.interval(isOnMap: false, isCarMoving: true, zeroStreak: 0), 60)
+    }
+
+    func testOnMapMovingUsesObservedCadence() {
+        XCTAssertEqual(PollingPolicy.interval(isOnMap: true, isCarMoving: true, zeroStreak: 4), 1.5)
+    }
+
+    func testOnMapParkedBacksOff() {
+        XCTAssertEqual(PollingPolicy.interval(isOnMap: true, isCarMoving: false, zeroStreak: 2), 8)
+    }
+}
