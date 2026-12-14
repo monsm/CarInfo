@@ -47,6 +47,7 @@ struct ControlVehicleHeaderCard: View {
                     .labelsHidden()
                     .font(TokensTypo.subheadline.weight(.semibold))
                     .tint(TokensPalette.primary)
+                    .accessibilityLabel(Text("切换车辆"))
                 } else {
                     Text(name)
                         .font(TokensTypo.subheadline.weight(.semibold))
@@ -56,6 +57,7 @@ struct ControlVehicleHeaderCard: View {
                 Spacer(minLength: TokensSpacing.sm)
                 if let bd = bodyDetail {
                     DSChip(text: bd.summary, cls: bd.cls)
+                        .accessibilityLabel(Text("车身状态：\(bd.summary)"))
                 }
             }
 

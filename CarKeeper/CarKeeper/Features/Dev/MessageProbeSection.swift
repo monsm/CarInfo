@@ -41,6 +41,7 @@ struct MessageProbeSection: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
+                    .accessibilityElement(children: .combine)
                 }
             }
         }

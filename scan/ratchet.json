@@ -185,31 +185,12 @@
       "CarKeeper/CarKeeper/Stores/TripStore.swift|[String: Any]": 2,
       "CarKeeper/CarKeeper/Stores/VehicleStore.swift|[String: Any]": 3
     },
-    "zeroa11y": {
-      "CarKeeper/CarKeeper/Features/Battery/DestinationCalculatorView.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Control/ControlBody.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Control/ControlCommandFlow.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Control/ControlHeaderSection.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Dev/DevView.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Dev/MessageProbeSection.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Map/HomeMode.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Map/MapCameraFollow.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Map/MapNowCard.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Map/MapSpineData.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/PrivacyDashboardView.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/QuickActions.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/SiriShortcuts.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/SplashView.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Trips/MessageFeed.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Vehicle/MileageJournalSection.swift|zero-a11y": 1,
-      "CarKeeper/CarKeeper/Features/Vehicle/VehicleTelemetryView.swift|zero-a11y": 1
-    }
+    "zeroa11y": {}
   },
   "scorecard": {
     "dimensions": {
       "UI 与设计一致性": 8.33,
-      "可访问性": 7.22,
+      "可访问性": 8.93,
       "工程化配置": 8.18,
       "性能": 8.22,
       "数据层与网络": 6.64,
@@ -219,7 +200,7 @@
     },
     "metrics": {
       "a11y_adr": 2,
-      "a11y_uses": 187,
+      "a11y_uses": 207,
       "adr_count": 10,
       "caches_uses": 24,
       "ci_timeout": 30,
@@ -256,9 +237,9 @@
       "test_count": 90,
       "tests_on_push": 1,
       "typedict_total": 179,
-      "zero_a11y_files": 18
+      "zero_a11y_files": 0
     },
-    "total": 56.05
+    "total": 57.76
   },
   "version": 1
 }

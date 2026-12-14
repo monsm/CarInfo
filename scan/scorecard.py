@@ -389,14 +389,30 @@ def m_refresh_files(c):
     return sum(1 for v in c.code.values() if "RefreshLoop" in v)
 
 
+VIEW_DECL = re.compile(
+    r"(?m)^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|final\s+)*"
+    r"(?:struct|class|enum)\s+\w+[^\n{]*:\s*(?:SwiftUI\.)?View\b")
+
+
 def m_zero_a11y_files(c):
-    """一个可访问性修饰符都没有的 Feature 文件数。"""
+    """声明了 SwiftUI 视图、却一个可访问性修饰符都没有的 Feature 文件数。
+
+    2026-12-14 口径校准（ADR-0010 第 7 条）：旧口径数的是「Features 下没有
+    accessibility 字样的文件」，里面混着 9 个不是视图的文件（CommandCenter、
+    MapSpineData、SiriShortcuts …）—— 它们本来就没有落点，加修饰符是凑数。
+    新口径只数**声明了视图类型**的文件。
+    """
     r = re.compile(r"\.accessibility|accessibilityLabel|accessibilityValue|"
                    r"accessibilityHint|accessibilityAddTraits|accessibilityIdentifier")
     n = 0
     for k, v in c.raw.items():
-        if k.startswith(FEATURES) and not r.search(v):
-            n += 1
+        if not k.startswith(FEATURES):
+            continue
+        if r.search(v):
+            continue
+        if not VIEW_DECL.search(v):
+            continue
+        n += 1
     return n
 
 

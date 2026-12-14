@@ -283,6 +283,7 @@ struct AddCostEntrySheet: View {
                     TextField("金额（元）", text: $amountText)
                         .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .amount)
+                        .accessibilityLabel(Text("金额，单位元"))
                         .toolbar {
                             ToolbarItemGroup(placement: .keyboard) {
                                 Spacer()
@@ -291,6 +292,7 @@ struct AddCostEntrySheet: View {
                         }
                     TextField("备注（可选）", text: $noteText)
                         .focused($focusedField, equals: .note)
+                        .accessibilityLabel(Text("备注，可留空"))
                         .submitLabel(.next)
                         .onSubmit { focusedField = .odometer }
                 }
@@ -301,6 +303,7 @@ struct AddCostEntrySheet: View {
                     TextField("当前里程 km", text: $odometerText)
                         .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .odometer)
+                        .accessibilityLabel(Text("当前里程，单位公里"))
                         .toolbar {
                             ToolbarItemGroup(placement: .keyboard) {
                                 Spacer()

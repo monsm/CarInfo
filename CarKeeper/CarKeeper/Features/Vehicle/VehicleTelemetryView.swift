@@ -122,6 +122,7 @@ struct VehicleTelemetryView: View {
                 .foregroundStyle(TokensPalette.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .contain)
     }
 
     /// Round 7 arbitration: per-group trailing status chip, mirroring the

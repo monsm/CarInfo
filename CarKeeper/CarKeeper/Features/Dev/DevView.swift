@@ -181,6 +181,7 @@ struct DevView: View {
                                 .font(TokensTypo.caption2)
                                 .foregroundStyle(TokensPalette.tertiary)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }

@@ -17,6 +17,8 @@ struct DestinationCalculatorSection: View {
                         .keyboardType(.decimalPad)
                         .font(TokensTypo.body)
                         .focused($distanceFocused)
+                        .accessibilityLabel(Text("目的地距离，单位公里"))
+                        .accessibilityHint(Text("填好公里数后点算一算"))
                         .toolbar {
                             ToolbarItemGroup(placement: .keyboard) {
                                 Spacer()
@@ -26,10 +28,12 @@ struct DestinationCalculatorSection: View {
                     Text("km")
                         .font(TokensTypo.footnote)
                         .foregroundStyle(TokensPalette.secondary)
+                        .accessibilityHidden(true)
                     Button("算一算") { calculate() }
                         .font(TokensTypo.footnote.weight(.semibold))
                         .foregroundStyle(TokensPalette.ambient)
                         .disabled(Double(distance) == nil)
+                        .accessibilityHint(Text("按当前续航留 15% 余量估算能否到达"))
                         // Round 7 arbitration: editing the distance field
                         // used to leave the previous calculation's result
                         // on screen until the user tapped "算一算" again -
