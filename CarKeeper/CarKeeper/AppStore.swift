@@ -201,14 +201,14 @@ final class AppStore: @unchecked Sendable {
         } catch {
             let apiErr = error as? APIError
             if apiErr?.isAuthFailure == true || error.localizedDescription.contains("token expired") {
-                NSLog("bootstrap: token expired — forcing logout")
+                Log.notice("bootstrap: token expired — forcing logout")
                 logout()
                 Task { @MainActor in
                     ToastManager.shared.show("登录已过期，请重新登录", icon: "exclamationmark.triangle.fill")
                 }
                 return .sessionExpired
             }
-            NSLog("bootstrap: \(error.localizedDescription)")
+            Log.error("bootstrap: \(error.localizedDescription)")
             return .networkFailure
         }
     }

@@ -146,7 +146,7 @@
       "CarKeeper/CarKeeper/Features/Vehicle/VehicleView.swift|UserDefaults": 2
     },
     "nonslog": {
-      "CarKeeper/CarKeeper/AppStore.swift|NSLog": 3,
+      "CarKeeper/CarKeeper/AppStore.swift|NSLog": 1,
       "CarKeeper/CarKeeper/Features/Trips/MessagesSection.swift|NSLog": 2,
       "CarKeeper/CarKeeper/Services/API.swift|NSLog": 2,
       "CarKeeper/CarKeeper/Services/RawLogStore.swift|NSLog": 3,
