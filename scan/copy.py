@@ -38,10 +38,9 @@ import sys
 from _roots import assert_roots
 
 APP = os.path.join("CarKeeper", "CarKeeper")
-SERVICES = os.path.join("CarKeeper", "Services")
-DESIGN = os.path.join("CarKeeper", "Design")
 
-SCAN_DIRS = [APP, SERVICES, DESIGN]
+
+SCAN_DIRS = [APP]
 
 EXEMPT_FILES = {
     os.path.join(APP, "Features", "Dev", "DevView.swift").replace("\\", "/"),

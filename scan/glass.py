@@ -42,8 +42,10 @@ glass.py —— 「玻璃只有一个人说了算」
     · 令牌名里带 glass 的还剩 `glassHighlight` —— 它是**玻璃里面**那一层更亮的形状
       （模式条上被选中的那一枚），不是浮层的底，合法，见 `Tokens.swift` 的注。
 
-检查范围与 `spacing.py` / `copy.py` 一致（两个 Services 目录都算），外加
-`CarKeeper/Design/`（顶层那个 Design 目录里也有编译进 App 的界面代码）。
+检查范围与 `spacing.py` / `copy.py` 一致：`CarKeeper/CarKeeper/` 下的
+Features / Design / Services / Models 全部算上（2026-12-14 源码根收口之后
+`CarKeeper/Design/` 与 `CarKeeper/Services/` 已经搬进 `CarKeeper/CarKeeper/`，
+「顶层 Design 目录里也有编译进 App 的界面代码」那件事不再存在）。
 
 退出码：0 = 全部通过；1 = 有违规。
 """
@@ -56,14 +58,11 @@ import sys
 from _roots import assert_roots
 
 APP = os.path.join("CarKeeper", "CarKeeper")
-SERVICES = os.path.join("CarKeeper", "Services")
 SCAN_DIRS = [
     os.path.join(APP, "Features"),
     os.path.join(APP, "Design"),
     os.path.join(APP, "Services"),
     os.path.join(APP, "Models"),
-    SERVICES,
-    os.path.join("CarKeeper", "Design"),
 ]
 
 ENTRY = os.path.join(APP, "Design", "DSGlass.swift").replace("\\", "/")

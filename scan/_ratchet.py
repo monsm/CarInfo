@@ -66,8 +66,6 @@ BASELINE = os.path.join(ROOT, "scan", "ratchet.json")
 
 APP_ROOTS = [
     os.path.join("CarKeeper", "CarKeeper"),
-    os.path.join("CarKeeper", "Services"),
-    os.path.join("CarKeeper", "Design"),
 ]
 
 
@@ -185,7 +183,6 @@ RULES = {
             "CarKeeper/CarKeeper/Stores/",
             "CarKeeper/CarKeeper/Models/",
             "CarKeeper/CarKeeper/Services/",
-            "CarKeeper/Services/",
         ],
         "patterns": [
             (r"\[\s*String\s*:\s*Any\s*\??\s*\]", "[String: Any]"),

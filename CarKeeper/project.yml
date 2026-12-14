@@ -15,9 +15,17 @@ targets:
     type: application
     platform: iOS
     sources:
+    # ⚠️ 2026-12-14 源码根收口：这里曾声明三个源码根（`CarKeeper/` + `Design` + `Services`），
+    #   也就是说同一套代码被切成三棵树，于是「这个文件在哪」与「谁编译它」要靠两处声明
+    #   对齐才能回答 —— 而两处一旦漂移，漂掉的那棵树**照样编译通过**（都声明了），
+    #   漂掉的只是「改这一份真的生效了吗」这个更靠后的问题。
+    #   2026-12-14：`CarKeeper/Design/Charts.swift` 与 `CarKeeper/Services/*.swift` 全部
+    #   `git mv` 进 `CarKeeper/CarKeeper/` 下的同名层目录（Design / Services），
+    #   于是 App target 只剩**一个** source path。
+    #   这一刀是编译中性的：搬之前两个目录都被声明为 source，搬之后它们的内容仍然
+    #   落在 `CarKeeper/` 这一个被声明的路径里 —— 参与编译的文件集合完全没变，
+    #   类型定义一个不多一个不少（`scan/targets.py` 与 `scan/scan.py` 会复核这一点）。
     - path: CarKeeper/
-    - path: Design
-    - path: Services
     # ⚠️ 这里原有两行：`- path: Models`（顶层的那个 Models/）与
     # `- path: CarKeeper/Models`（App 主体里的那个）。2026-09-26 第三十一轮审核：
     #   · `- path: CarKeeper/Models` 删掉 —— 它**是重复声明**：上面 `- path: CarKeeper/`

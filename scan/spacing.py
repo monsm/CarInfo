@@ -39,13 +39,11 @@ import sys
 from _roots import assert_roots
 
 APP = os.path.join("CarKeeper", "CarKeeper")
-SERVICES = os.path.join("CarKeeper", "Services")
 SCAN_DIRS = [
     os.path.join(APP, "Features"),
     os.path.join(APP, "Design"),
     os.path.join(APP, "Services"),
     os.path.join(APP, "Models"),
-    SERVICES,
 ]
 
 EXEMPT_FILES = {

@@ -61,11 +61,11 @@ import sys
 from _roots import assert_roots
 
 APP = os.path.join("CarKeeper", "CarKeeper")
-SERVICES = os.path.join("CarKeeper", "Services")
+SERVICES = os.path.join("CarKeeper", "CarKeeper", "Services")
 HANDOFF = os.path.join("CarKeeper", "HANDOFF.md")
 LOGOUT_FILE = os.path.join(APP, "AppStore.swift")
 
-TOP_DIRS = [APP, SERVICES]
+TOP_DIRS = [APP]
 
 HEADER = "| 键 | 它是什么 | 归属 | 退出登录清 |"
 HEADING = "## 6. 本机持久化清单"

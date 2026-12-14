@@ -15,7 +15,7 @@ CK = REPO / "CarKeeper"
 BASELINE = REPO / "scan" / "baseline"
 BASELINE_CACHE = REPO / "scan" / "baseline_cache.json"
 
-APP = ["CarKeeper", "Design", "Services"]
+APP = ["CarKeeper"]
 
 KEYWORDS = {
     "func", "var", "let", "case", "if", "else", "static", "in", "for", "while",

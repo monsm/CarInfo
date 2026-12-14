@@ -15,7 +15,7 @@ perf.py —— 「每次界面求值都会跑的那条路上，不许有一次�
        · `VM.parseDate(_:)`：一次调用最多造 **7 个**（按 7 种格式挨个试），
          而它是按记录调用的 —— 一页列表 = 7 × 条数次；
        · `RawLogStore.now()` / `VM.nowText()`：每记一条日志一个。
-     现在构造器只有一个出处：`CarKeeper/Services/DateText.swift` 的池子
+     现在构造器只有一个出处：`CarKeeper/CarKeeper/Services/DateText.swift` 的池子
      （键是 `locale|格式`，所以它**有界** —— 能进池子的都是源码里写死的字符串）。
 
   ② `CLLocation(...)` 出现在**比较闭包**里 —— 这一条比①更隐蔽，因为它看起来

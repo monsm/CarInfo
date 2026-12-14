@@ -29,8 +29,6 @@ from pathlib import Path
 
 EXISTING_ROOTS = [
     "CarKeeper/CarKeeper",
-    "CarKeeper/Services",
-    "CarKeeper/Design",
     "CarKeeper/Tests",
 ]
 

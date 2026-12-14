@@ -46,13 +46,11 @@ import sys
 from _roots import assert_roots
 
 APP = os.path.join("CarKeeper", "CarKeeper")
-SERVICES = os.path.join("CarKeeper", "Services")
 SCAN_DIRS = [
     os.path.join(APP, "Features"),
     os.path.join(APP, "Design"),
     os.path.join(APP, "Services"),
     os.path.join(APP, "Models"),
-    SERVICES,
 ]
 
 EXEMPT_FILES = {
@@ -75,7 +73,7 @@ ALLOWED = {
         "温度探针柱图，同上",
     key("Features/Vehicle/MileageJournalSection.swift") + ":10":
         "费用占比条（一条 10pt 的图形，不是行高）",
-    "CarKeeper/Services/BillingAndCalendar.swift:8":
+    key("Services/BillingAndCalendar.swift") + ":8":
         "保值/折旧两段条（一条 8pt 的图形，不是行高）",
     key("Features/Mine/MineView.swift") + ":120":
         "壁纸缩略图（按宽度填满后裁切，120 是它的展示高度）",

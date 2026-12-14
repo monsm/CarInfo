@@ -16,7 +16,7 @@ from scan import (read, target_files, DECL, EXT, TYPE_REF, CALL_REF, MEMBER_REF,
                   FUNC, KEYWORDS, lex, BASELINE)
 
 TARGETS = {
-    "CarKeeper": ["CarKeeper", "Design", "Services"],
+    "CarKeeper": ["CarKeeper"],
 }
 EXTS = {"swiftui", "uikit", "foundation", "combine", "widgetkit", "watchkit",
         "activitykit", "mapkit", "corelocation", "healthkit_", "vision", "os"}

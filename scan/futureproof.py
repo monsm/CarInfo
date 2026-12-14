@@ -16,8 +16,7 @@ from pathlib import Path
 
 from _roots import swift_files
 
-TK = ["CarKeeper/CarKeeper", "CarKeeper/Services",
-      "CarKeeper/Design", "CarKeeper/Tests"]
+TK = ["CarKeeper/CarKeeper", "CarKeeper/Tests"]
 
 PROJECT_ENUM_HINT = re.compile(
     r"\b(TimeOfDay|NightModeMode|TripCostType|DynamicType|BatteryModel|VehicleSummary|AppTab|Tab|Phase|Mode|Kind|State|Status|Role|Variant|Type|Level|Category|Style|Scope|Period|Source|StyleType)\b"

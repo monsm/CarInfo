@@ -59,8 +59,6 @@ from extguard import mask, body_span
 
 ROOTS = [
     os.path.join("CarKeeper", "CarKeeper"),
-    os.path.join("CarKeeper", "Services"),
-    os.path.join("CarKeeper", "Design"),
 ]
 
 TYPE_DECL = re.compile(

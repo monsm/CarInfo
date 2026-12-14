@@ -55,8 +55,6 @@ from _roots import assert_roots
 APP = os.path.join("CarKeeper", "CarKeeper")
 SCOPE_DIRS = [
     APP,
-    os.path.join("CarKeeper", "Services"),
-    os.path.join("CarKeeper", "Design"),
 ]
 
 WRAPPERS = (

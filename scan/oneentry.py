@@ -53,8 +53,6 @@ ALIASES = {"dashboard", "score", "parking"}
 
 SCAN_DIRS = [
     os.path.join("CarKeeper", "CarKeeper"),
-    os.path.join("CarKeeper", "Services"),
-    os.path.join("CarKeeper", "Shared"),
 ]
 
 

@@ -128,7 +128,7 @@ def strip_noise(src):
 
 class Ctx(object):
     def __init__(self):
-        self.files = _walk(APP, "CarKeeper/Services", "CarKeeper/Design", "CarKeeper/Tests")
+        self.files = _walk(APP, "CarKeeper/Tests")
         self.code = {k: strip_noise(v) for k, v in self.files.items()}
         self.raw = self.files
         self.spec = io.open(SPEC, encoding="utf-8").read() if os.path.isfile(SPEC) else ""

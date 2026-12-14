@@ -74,15 +74,15 @@
       "CarKeeper/CarKeeper/Models/ViewModels+Vehicle.swift|[String: Any]": 7,
       "CarKeeper/CarKeeper/Services/API.swift|[String: Any]": 33,
       "CarKeeper/CarKeeper/Services/PinStore.swift|[String: Any]": 2,
+      "CarKeeper/CarKeeper/Services/RouteService.swift|[String: Any]": 3,
+      "CarKeeper/CarKeeper/Services/WallpaperService.swift|[String: Any]": 10,
       "CarKeeper/CarKeeper/Services/WeatherService.swift|[String: Any]": 2,
       "CarKeeper/CarKeeper/Stores/ChargeStore.swift|[String: Any]": 1,
       "CarKeeper/CarKeeper/Stores/ControlStore.swift|[String: Any]": 1,
       "CarKeeper/CarKeeper/Stores/HealthStore.swift|[String: Any]": 1,
       "CarKeeper/CarKeeper/Stores/LocationStore.swift|[String: Any]": 3,
       "CarKeeper/CarKeeper/Stores/TripStore.swift|[String: Any]": 2,
-      "CarKeeper/CarKeeper/Stores/VehicleStore.swift|[String: Any]": 3,
-      "CarKeeper/Services/RouteService.swift|[String: Any]": 3,
-      "CarKeeper/Services/WallpaperService.swift|[String: Any]": 10
+      "CarKeeper/CarKeeper/Stores/VehicleStore.swift|[String: Any]": 3
     }
   },
   "scorecard": {

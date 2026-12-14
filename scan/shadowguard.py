@@ -18,8 +18,7 @@ from _roots import swift_files
 STRICT = "--strict" in sys.argv
 ARGV = [a for a in sys.argv[1:] if not a.startswith("--")]
 
-TK = ["CarKeeper/CarKeeper", "CarKeeper/Services",
-      "CarKeeper/Design", "CarKeeper/Tests"]
+TK = ["CarKeeper/CarKeeper", "CarKeeper/Tests"]
 
 SDK_NAMES = {
     "Color", "Font", "Text", "Image", "Label", "Link", "Button", "Toggle", "Slider", "Picker",

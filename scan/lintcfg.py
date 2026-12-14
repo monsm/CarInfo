@@ -49,7 +49,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "CarKeeper", ".swiftlint.yml")
 CONFIG_DIR = os.path.dirname(CONFIG)
 SWIFT_ROOT = os.path.join("CarKeeper", "CarKeeper")
-SWIFT_EXTRA_ROOTS = ["Design", "Services", "Tests"]
+SWIFT_EXTRA_ROOTS = ["Tests"]
 
 
 def swift_files():

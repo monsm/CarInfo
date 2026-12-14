@@ -43,8 +43,7 @@ from pathlib import Path
 
 from _roots import swift_files
 
-TK = ["CarKeeper/CarKeeper", "CarKeeper/Services",
-      "CarKeeper/Design", "CarKeeper/Tests"]
+TK = ["CarKeeper/CarKeeper", "CarKeeper/Tests"]
 
 
 def is_cjk(ch):

@@ -886,7 +886,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 
 ---
 
-## 7. 服务层清单（`CarKeeper/Services/` 与 `CarKeeper/CarKeeper/Services/`）
+## 7. 服务层清单（`CarKeeper/CarKeeper/Services/`）
 
 | 服务 | 干什么 | 触发/落盘 |
 |---|---|---|

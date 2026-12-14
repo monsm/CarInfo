@@ -79,10 +79,13 @@ def covered_sources(paths):
     """把声明的 source 路径展开成「真的会参与编译的 Swift 文件」集合
 
     存在的意义（2026-09-22 差点出的事）：
-    仓库里有两条 Services/ 与两条 Models/ —— `CarKeeper/Services/`（在 spec 里声明了）
+    当时的仓库里有两条 Services/ 与两条 Models/ —— `CarKeeper/Services/`（在 spec 里声明了）
     与 `CarKeeper/CarKeeper/Services/`（在 `- path: CarKeeper/` 里）。
     两边都在编译，没问题；但如果哪天改的那份不在任何声明之下，
     它就成了「磁盘上有、编译器永远不看」的文件 —— 改了等于没改，而且毫无报错。
+    2026-12-14 源码根收口之后只剩一条（`CarKeeper/CarKeeper/Services/`），
+    这个检查因此从「防漏」变成了「防回退」：谁再往 spec 里加第二个 source path，
+    或者加一个不在任何 source path 之下的目录，这里都会当场报出来。
     """
     covered = set()
     for rel in paths:
