@@ -27,6 +27,7 @@ adrgate.py —— 决策记录（ADR）必须真的写下来，而且必须能�
 
 用法：
     python scan/adrgate.py
+    python scan/adrgate.py --selftest   # 反向自测：缺小节的探针 ADR 必须被报出来
 """
 
 import io
@@ -61,17 +62,13 @@ def read(path):
         return f.read()
 
 
-def main():
+def collect_problems():
+    """跑一遍全部判据，返回问题清单（不打印）。"""
     problems = []
-
     if not os.path.isdir(ADR_DIR):
-        print("❌ 没有 docs/ADR/ 目录 —— 决策记录没有落盘的地方")
-        return 1
+        return ["没有 docs/ADR/ 目录 —— 决策记录没有落盘的地方"], []
 
     files = sorted(f for f in os.listdir(ADR_DIR) if f.endswith(".md"))
-    print("【adrgate】决策记录必须写下来，而且必须能被找到")
-    print("  docs/ADR/：%d 份" % len(files))
-
     numbers = {}
     for fn in files:
         m = ADR_NAME.match(fn)
@@ -89,7 +86,6 @@ def main():
             problems.append("%s 缺小节：%s" % (fn, "、".join(missing)))
         if not re.search(r"状态[：:]", text):
             problems.append("%s 没有「状态」字段（已决 / 待确认 / 已废弃）" % fn)
-        print("  %s —— %s" % (fn, "结构完整" if not missing else "缺 " + "、".join(missing)))
 
     if numbers:
         expect = list(range(1, max(numbers) + 1))
@@ -98,33 +94,34 @@ def main():
             problems.append("编号不连续，缺 %s"
                             % "、".join("%04d" % n for n in gap))
 
-    print("")
-    print("  审计里待拍板的决策，是否都有 ADR")
-    for num, name, expect_file in DECISIONS:
-        ok = expect_file in files
-        print("   %s %s → %s %s" % (num, name, expect_file, "✅" if ok else "❌ 缺"))
-        if not ok:
+    for _num, name, expect_file in DECISIONS:
+        if expect_file not in files:
             problems.append("审计 §7 的决策 %s（%s）还没有 ADR：%s"
-                            % (num, name, expect_file))
+                            % (_num, name, expect_file))
 
-    print("")
-    print("  docs/README.md 索引")
     if not os.path.isfile(DOCS_INDEX):
         problems.append("没有 docs/README.md —— 文档写下来了但没人找得到")
-        print("   ❌ 不存在")
     else:
         index = read(DOCS_INDEX)
         for fn in files:
-            hit = fn in index
-            print("   %s %s" % ("✅" if hit else "❌", fn))
-            if not hit:
+            if fn not in index:
                 problems.append("docs/README.md 里没有提到 %s" % fn)
         for doc in MUST_INDEX:
-            hit = doc in index
-            print("   %s %s" % ("✅" if hit else "❌", doc))
-            if not hit:
+            if doc not in index:
                 problems.append("docs/README.md 里没有提到 %s" % doc)
 
+    return problems, files
+
+
+def main():
+    print("【adrgate】决策记录必须写下来，而且必须能被找到")
+    problems, files = collect_problems()
+    if not os.path.isdir(ADR_DIR):
+        print("❌ " + problems[0])
+        return 1
+    print("  docs/ADR/：%d 份" % len(files))
+    for fn in files:
+        print("  %s" % fn)
     print("")
     if problems:
         print("❌ 有 %d 处缺失：" % len(problems))
@@ -133,10 +130,36 @@ def main():
         print("")
         print("   「还没定」与「忘了记」在输出上长得一模一样 —— 所以要分开记。")
         return 1
-
     print("✅ 决策记录齐全：%d 份 ADR，结构完整、编号连续、索引可查。" % len(files))
     return 0
 
 
+def selftest():
+    """反向自测：写一份缺小节的探针 ADR，必须被报出来；随后删掉。"""
+    probe = os.path.join(ADR_DIR, "ADR-0000-selftest-probe.md")
+    if os.path.exists(probe):
+        os.remove(probe)
+    try:
+        with io.open(probe, "w", encoding="utf-8") as f:
+            f.write("# 探针\n\n- 状态：已决\n\n## 背景\n\n只有背景，没有别的。\n")
+        try:
+            problems, _files = collect_problems()
+        finally:
+            if os.path.exists(probe):
+                os.remove(probe)
+        hit = [p for p in problems if "ADR-0000-selftest-probe.md" in p]
+        if not hit:
+            print("❌ 反向自测失败：缺小节的探针没被报出来")
+            return 1
+        print("✅ 反向：缺小节的探针已报出（%d 条：%s）" % (len(hit), hit[0]))
+        print("   探针文件已删除，仓库回到注入前状态。")
+        return 0
+    finally:
+        if os.path.exists(probe):
+            os.remove(probe)
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
     sys.exit(main())
