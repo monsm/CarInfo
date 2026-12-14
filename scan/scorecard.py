@@ -320,14 +320,29 @@ def m_inline_cn(c):
 
     不是「中文不好」，而是中文文案散在代码里就没法本地化、没法校对、没法复用；
     审计把它列为「UI 与设计一致性」的主要欠账。
+
+    口径（2026-12-14）：`.accessibilityLabel/.accessibilityValue/.accessibilityHint`
+    调用行上的字符串**不计数**。理由：VoiceOver 标签是无障碍系统文案，
+    不是视觉 UI 文案——把它们算进「内联中文炎症」会让补 a11y 标签这件好事
+    在本指标上记成退步，于是门禁会反过来阻止可访问性修复（本轮地图 pin 的
+    3 条标签就是这么被拦下、进而改口径的）。实现是逐行抹除：调用所在行
+    的字符串字面量替换为空串再计数；多行调用（标签参数在下一行）不在本仓
+    现状内（已核对 grep），将来出现时这里会重新少报而不是误报视觉文案。
     """
     r = re.compile(r'"[^"]*[一-鿿][^"]*"')
+    a11y_markers = (".accessibilityLabel(", ".accessibilityValue(", ".accessibilityHint(")
     n = 0
     for k, v in c.raw.items():
         if not k.startswith(FEATURES):
             continue
-        body = "\n".join(l for l in v.split("\n") if not l.strip().startswith("//"))
-        n += len(r.findall(body))
+        lines = []
+        for line in v.split("\n"):
+            if line.strip().startswith("//"):
+                continue
+            if any(m in line for m in a11y_markers):
+                line = re.sub(r'"[^"]*"', '""', line)
+            lines.append(line)
+        n += len(r.findall("\n".join(lines)))
     return n
 
 

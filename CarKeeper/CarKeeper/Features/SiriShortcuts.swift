@@ -121,12 +121,12 @@ struct SiriCarController {
                                                              pin: pin,
                                                              temperature: temperature)
             store.control.addCommandHistory(cmd: cmd, name: name, success: true,
-                                    duration: Date().timeIntervalSince(start))
+                                    duration: Date().timeIntervalSince(start), confirmed: false)
             if notifyOnReturn { SiriActionFeedback.record(name: name, success: true) }
             return .sent
         } catch {
             store.control.addCommandHistory(cmd: cmd, name: name, success: false,
-                                    duration: Date().timeIntervalSince(start))
+                                    duration: Date().timeIntervalSince(start), confirmed: false)
             if notifyOnReturn { SiriActionFeedback.record(name: name, success: false) }
             return .failed(error.localizedDescription)
         }
