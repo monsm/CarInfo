@@ -145,13 +145,7 @@
       "CarKeeper/CarKeeper/Features/Vehicle/VehicleView.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/Vehicle/VehicleView.swift|UserDefaults": 2
     },
-    "nonslog": {
-      "CarKeeper/CarKeeper/AppStore.swift|NSLog": 1,
-      "CarKeeper/CarKeeper/Features/Trips/MessagesSection.swift|NSLog": 2,
-      "CarKeeper/CarKeeper/Services/API.swift|NSLog": 2,
-      "CarKeeper/CarKeeper/Services/RawLogStore.swift|NSLog": 3,
-      "CarKeeper/CarKeeper/Services/Retrier.swift|NSLog": 1
-    },
+    "nonslog": {},
     "nosingleton": {
       "CarKeeper/CarKeeper/Features/Control/CarModelView.swift|static let shared": 1,
       "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|static let shared": 1,
@@ -218,7 +212,7 @@
       "可访问性": 7.22,
       "工程化配置": 8.18,
       "性能": 5.85,
-      "数据层与网络": 5.6,
+      "数据层与网络": 6.52,
       "架构分层": 5.67,
       "测试与 CI": 3.87,
       "状态管理": 5.25
@@ -246,7 +240,7 @@
       "inline_cn": 1130,
       "max_sleep_ms": 1500,
       "models_coordinator": 2,
-      "nslog": 9,
+      "nslog": 0,
       "observableobject": 11,
       "observedobject": 12,
       "os_logger": 1,
@@ -264,7 +258,7 @@
       "typedict_total": 189,
       "zero_a11y_files": 18
     },
-    "total": 49.97
+    "total": 50.89
   },
   "version": 1
 }

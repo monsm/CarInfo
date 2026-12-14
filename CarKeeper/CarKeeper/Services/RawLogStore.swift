@@ -99,7 +99,7 @@ final class RawLogStore: @unchecked Sendable {
             + "\nbody=\(clippedBody)"
             + "\nheaders=Authorization=…(已打码)"
         push(entry)
-        NSLog("[CarKeeper] REQ %@ %@", method, shortURL(url))
+        Log.debug("REQ \(method) \(shortURL(url))", .network)
     }
 
     func logResponse(status: Int, url: String, body: Data, contentType: String) {
@@ -109,13 +109,13 @@ final class RawLogStore: @unchecked Sendable {
         let entry = "[\(now())] RES \(status) \(redact(url))"
             + "\nbody=\(clippedBody)"
         push(entry)
-        NSLog("[CarKeeper] RES %d %@", status, shortURL(url))
+        Log.debug("RES \(status) \(shortURL(url))", .network)
     }
 
     func logError(method: String, url: String, message: String) {
         let entry = "[\(now())] ERR \(method) \(redact(url))\n\(clip(redact(message), maxChars))"
         push(entry)
-        NSLog("[CarKeeper] ERR %@ %@", method, shortURL(url))
+        Log.error("ERR \(method) \(shortURL(url))", .network)
     }
 
     /// 登出时清空请求/响应原文：日志里有坐标、地址、车牌等账号相关数据。

@@ -296,7 +296,7 @@ final class AppStore: @unchecked Sendable {
     func saveCache(_ patch: [String: Any?], declaresOffline: Bool = true,
                    generation: Int? = nil, forbidden: Set<String> = []) {
         if let generation, generation != fetchGeneration {
-            NSLog("saveCache: generation stale — dropping patch \(patch.keys)")
+            Log.notice("saveCache: generation stale — dropping patch \(patch.keys)", .cache)
             // Stale 不等于失败：patch 里为 nil 的源确实失败了，这个事实与代际无关。
             // 只合并 nil 源，避免「切车/登出后的最后一轮失败」被整块丢弃后网络状态误报。
             if declaresOffline && isLoggedIn {

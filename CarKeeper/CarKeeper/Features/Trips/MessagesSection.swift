@@ -423,14 +423,14 @@ struct MessagesSection: View {
             apply(list)
             lastError = ""
             if list.isEmpty {
-                NSLog("loadMessages: 区间内 0 条（近 \(APIClient.messageDays) 天）")
+                Log.notice("loadMessages: 区间内 0 条（近 \(APIClient.messageDays) 天）", .messages)
             }
             if !list.isEmpty {
                 store.saveCache(["messages": list], generation: gen)
             }
         } catch {
             lastError = error.localizedDescription
-            NSLog("loadMessages: \(error.localizedDescription)")
+            Log.error("loadMessages: \(error.localizedDescription)", .messages)
             TokensHaptic.warning()
             ToastManager.shared.show("消息获取失败", icon: "wifi.exclamationmark")
         }

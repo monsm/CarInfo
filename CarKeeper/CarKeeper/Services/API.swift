@@ -687,7 +687,7 @@ final class APIClient: @unchecked Sendable {
         let events = out.filter(isTripEvent)
         let eventCount = events.count
         if eventCount >= messageCap {
-            NSLog("mergeMessages: 事件行 \(eventCount) 条超过上限 \(messageCap)，只保留最新 \(messageCap) 条")
+            Log.notice("mergeMessages: 事件行 \(eventCount) 条超过上限 \(messageCap)，只保留最新 \(messageCap) 条", .messages)
             return Array(events.prefix(messageCap))
         }
         var budget = messageCap - eventCount
@@ -705,7 +705,7 @@ final class APIClient: @unchecked Sendable {
         let content = Self.messageArray(dict)
         if content.isEmpty {
             let top = dict.keys.sorted().joined(separator: ",")
-            NSLog("parseMessages: 0 条；JSON 顶层键=[\(top)] 响应长度=\(text.count)")
+            Log.notice("parseMessages: 0 条；JSON 顶层键=[\(top)] 响应长度=\(text.count)", .messages)
         }
         var plateOf: [String: String] = [:]
         for c in cars {
