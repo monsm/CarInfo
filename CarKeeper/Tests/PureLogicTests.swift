@@ -552,6 +552,20 @@ final class BodyStateTests: XCTestCase {
         XCTAssertEqual(state?.summary, "1 项异常")
         XCTAssertEqual(state?.cls, "bad")
     }
+
+    func testNoLampRowsWithoutLampData() {
+        let state = BodyState(control: ["LeftFrontDoor": 0])
+        XCTAssertEqual(state?.lampRows.count, 0,
+                       "没有灯光字段时不该凭空造出灯光行")
+        XCTAssertEqual(state?.summary, "全部正常")
+    }
+
+    func testLampRowAppearsWhenOnlyAlternateKeyExists() {
+        let state = BodyState(control: ["FrontFoglamp": 1])
+        XCTAssertEqual(state?.lampRows.count, 1)
+        XCTAssertEqual(state?.lampRows.first?.label, "前雾灯")
+        XCTAssertEqual(state?.lampRows.first?.value, "亮")
+    }
 }
 
 

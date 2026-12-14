@@ -71,6 +71,29 @@ macOS runner 的额度按 10 倍计费，所以**macOS job 的数量与时长是
   但不在任何 target 的 source 之下」这一类漂移，所以新增目录必须同时进
   `project.yml` 与 Package 的 `Package.swift`。
 
+## 第一条证据（2026-12-14）
+
+本 ADR 写下当天，第一次用 `workflow_dispatch` 跑完整 CI（含单元测试），
+就抓到 **测试套件是红的**：
+
+- `BodyStateTests.testUnsupportedWindowsDoNotCountAsAbnormal` 失败：
+  期望摘要 `"--"`，实际 `"全部正常"`。
+- 根因是一处真实的展示 bug：`ControlBody` 的灯光循环里
+  `let x2 = k2.map { num($0) }` 得到的是 `Int??`，
+  而 `x2 == nil` 只判外层 —— 于是「有第二个候选键但两个键都没有值」时
+  **不会跳过**，导致 5 个灯光行（前雾灯/后雾灯/示廓灯/左右转向灯）永远凭空出现，
+  页面上永远显示「全部关闭」，摘要也永远不可能是 `"--"`。
+  这与项目里「没有证据就不要下肯定句」的规矩（见 `closedSummary` 的注释）
+  正好相反。
+- 这个红已经存在 **11 天**（自 2026-12-03 起），因为测试只每周一跑一次，
+  而周跑的红没有人在看。
+
+这就是「测试不在关键路径上」的真实代价：不是「测试写得不好」，
+而是**测试红了也没人知道**。ADR 的这一条比任何论证都有说服力。
+
+修复：`k2.map` → 显式 `if let k2`，并补两条回归用例
+（`testNoLampRowsWithoutLampData` / `testLampRowAppearsWhenOnlyAlternateKeyExists`）。
+
 ## 可逆性
 
 完全可逆：Package 是独立目录，从 `project.yml` 删掉 source 引用即可；

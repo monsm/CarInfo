@@ -82,9 +82,11 @@ struct BodyState {
             ("充电指示灯", "BatteryChargeLightStatus", nil)
         ]
         for (label, k1, k2) in lampDefs {
-            let x1 = num(k1), x2 = k2.map { num($0) }
+            let x1 = num(k1)
+            var x2: Int? = nil
+            if let k2 { x2 = num(k2) }
             if x1 == nil && x2 == nil { continue }
-            let isOn = (x1 != nil && x1! != 0) || (x2 != nil && x2! != 0)
+            let isOn = (x1.map { $0 != 0 } ?? false) || (x2.map { $0 != 0 } ?? false)
             lampRows.append(Lamp(label: label, value: isOn ? "亮" : "灭"))
         }
 
