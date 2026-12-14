@@ -44,7 +44,7 @@ final class ControlStore {
         guard isLoggedIn, !carId.isEmpty else { return false }
         let pin = readPin() ?? ""
         do {
-            _ = try await APIClient.shared.sendControlCommand(cmd: cmd, carId: carId, pin: pin)
+            _ = try await CommandService.submit(cmd: cmd, carId: carId, pin: pin)
             // Round 5 arbitration：这里只确认了"HTTP 请求没有抛错"（即指令已被
             // 服务端受理），并没有像 CommandCenter.send 那样轮询
             // getControlInfo 的 HandleStatus/CmdFinishTime 来确认车端真实执行

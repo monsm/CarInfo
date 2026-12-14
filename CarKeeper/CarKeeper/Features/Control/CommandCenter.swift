@@ -92,14 +92,14 @@ final class CommandCenter: ObservableObject {
         sendToken = token
         sendTask = Task { @MainActor in
             do {
-                let data = try await APIClient.shared.sendControlCommand(
+                let receipt = try await CommandService.submit(
                     cmd: cmd, carId: store.vehicle.carId,
                     pin: pin, temperature: temperature)
                 if Task.isCancelled || store.isLoggedIn == false {
                     if sendToken == token { sendTask = nil; sendToken = nil }
                     return
                 }
-                let taskId = data.flatMap { ciString($0, ["TaskId", "taskId"]) } ?? ""
+                let taskId = receipt.taskId
                 if !taskId.isEmpty {
                     running?.taskId = taskId
                     savePending(PendingCommand(taskId: taskId, cmd: cmd, name: displayName,

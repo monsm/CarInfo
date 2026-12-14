@@ -116,10 +116,10 @@ struct SiriCarController {
 
         let start = Date()
         do {
-            _ = try await APIClient.shared.sendControlCommand(cmd: cmd,
-                                                             carId: store.vehicle.carId,
-                                                             pin: pin,
-                                                             temperature: temperature)
+            _ = try await CommandService.submit(cmd: cmd,
+                                                 carId: store.vehicle.carId,
+                                                 pin: pin,
+                                                 temperature: temperature)
             store.control.addCommandHistory(cmd: cmd, name: name, success: true,
                                     duration: Date().timeIntervalSince(start), confirmed: false)
             if notifyOnReturn { SiriActionFeedback.record(name: name, success: true) }

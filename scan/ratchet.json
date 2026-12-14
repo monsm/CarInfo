@@ -105,7 +105,7 @@
       "CarKeeper/CarKeeper/Features/Battery/ChargeView.swift|APIClient": 1,
       "CarKeeper/CarKeeper/Features/Battery/ChargeView.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/Battery/DestinationCalculatorView.swift|AppStore.shared": 1,
-      "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|APIClient": 4,
+      "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|APIClient": 3,
       "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|UserDefaults": 3,
       "CarKeeper/CarKeeper/Features/Control/ControlCommandFlow.swift|AppStore.shared": 1,
@@ -131,7 +131,6 @@
       "CarKeeper/CarKeeper/Features/Map/MapSpineView.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/Mine/MineView.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/PrivacyDashboardView.swift|AppStore.shared": 1,
-      "CarKeeper/CarKeeper/Features/SiriShortcuts.swift|APIClient": 1,
       "CarKeeper/CarKeeper/Features/SiriShortcuts.swift|AppStore.shared": 1,
       "CarKeeper/CarKeeper/Features/SiriShortcuts.swift|UserDefaults": 2,
       "CarKeeper/CarKeeper/Features/Trips/MessageFeed.swift|UserDefaults": 2,
@@ -194,9 +193,9 @@
       "工程化配置": 8.18,
       "性能": 8.22,
       "数据层与网络": 6.64,
-      "架构分层": 5.81,
-      "测试与 CI": 6.18,
-      "状态管理": 5.47
+      "架构分层": 5.89,
+      "测试与 CI": 6.21,
+      "状态管理": 6.31
     },
     "metrics": {
       "a11y_adr": 2,
@@ -205,14 +204,14 @@
       "caches_uses": 24,
       "ci_timeout": 30,
       "color_literals": 0,
-      "command_callsites": 5,
-      "command_paths": 3,
+      "command_callsites": 3,
+      "command_paths": 1,
       "contrast_helper": 2,
       "credentials_in_url": 2,
       "docs_tracked": 1,
       "ds_files": 17,
       "envelope_fail_closed": 1,
-      "features_apiclient": 28,
+      "features_apiclient": 26,
       "features_appstore": 35,
       "features_userdefaults": 16,
       "fixed_heights": 16,
@@ -234,12 +233,12 @@
       "store_files": 6,
       "store_network_tests": 6,
       "swiftlint_in_ci": 0,
-      "test_count": 90,
+      "test_count": 92,
       "tests_on_push": 1,
       "typedict_total": 179,
       "zero_a11y_files": 0
     },
-    "total": 57.76
+    "total": 58.71
   },
   "version": 1
 }
