@@ -61,6 +61,8 @@ import os
 import re
 import sys
 
+import _swift
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "scan", "ratchet.json")
 
@@ -80,38 +82,11 @@ def strip_noise(src):
     它的界面文案里本来就有「缓存」这两个字；而 `Design/Tokens.swift` 里
     到处是中文文案常量。把它们算成「代码里出现了 UserDefaults」是噪声，
     而噪声一多，门禁就没人看了 —— 这正是所有静态检查器死掉的方式。
+
+    实现搬到了 `scan/_swift.py`：注释扫描需要同一套字符串感知的能力
+    （`https://` 里的 `//` 不是注释），两份实现必然漂，所以只留一份。
     """
-    out = []
-    i = 0
-    n = len(src)
-    while i < n:
-        c = src[i]
-        if c == "/" and i + 1 < n and src[i + 1] == "/":
-            j = src.find("\n", i)
-            j = n if j < 0 else j
-            out.append(" " * (j - i))
-            i = j
-        elif c == "/" and i + 1 < n and src[i + 1] == "*":
-            j = src.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            out.append("".join("\n" if ch == "\n" else " " for ch in src[i:j]))
-            i = j
-        elif c == '"':
-            j = i + 1
-            while j < n:
-                if src[j] == "\\":
-                    j += 2
-                    continue
-                if src[j] == '"':
-                    j += 1
-                    break
-                j += 1
-            out.append("".join("\n" if ch == "\n" else " " for ch in src[i:j]))
-            i = j
-        else:
-            out.append(c)
-            i += 1
-    return "".join(out)
+    return _swift.strip_noise(src)
 
 
 def swift_files():
@@ -139,6 +114,110 @@ def swift_files():
 def scope_files(srcs, scopes):
     """按前缀挑出范围内的文件（scopes 是相对仓库根的目录前缀列表）"""
     return {k: v for k, v in srcs.items() if any(k.startswith(s) for s in scopes)}
+
+
+SCAN_ROOTS = [
+    os.path.join("CarKeeper", "CarKeeper"),
+    os.path.join("CarKeeper", "Tests"),
+]
+
+LOG_CALL = re.compile(
+    r"\b(?:NSLog|print|debugPrint|os_log|os_log_with_type)\s*\("
+    r"|\.(?:error|warning|info|debug|notice|fault)\s*\("
+)
+CRED_MARKERS = (
+    "token=", "pin=", "password=", "passwd=", "secret=",
+    "authorization", "access_token", "refresh_token", "car_token",
+)
+SANITIZERS = (
+    "redactedurl", "redact(", "shorturl(", "maskedtoken", "masked(", "redacted",
+)
+
+
+def _scoped(rule):
+    """规则范围内的文件 —— {仓库相对路径: 原文}（路径用 / 分隔）。"""
+    srcs = _swift.iter_files(SCAN_ROOTS)
+    return {p: s for p, s in srcs.items()
+            if any(p.startswith(scope) for scope in rule["scopes"])}
+
+
+def _collect_comments(rule):
+    """每个文件里**解释性**注释的条数（`// MARK:` 这类导航注释不算）。
+
+    为什么不算 MARK：`// MARK: -` 是在 Xcode 里跳转用的分区标记，
+    它不承载解释。把它算进来，门禁就会开始管跳转点 ——
+    那不是它该管的事，而一旦门禁管了不该管的事，它报的每一条都会被人手动豁免。
+    """
+    counts, hits = {}, {}
+    for path, raw in sorted(_scoped(rule).items()):
+        comments, _stripped = _swift.scan_source(raw)
+        real = [(ln, tx) for (ln, tx, is_mark) in comments if not is_mark]
+        if not real:
+            continue
+        key = "%s|comment" % path
+        counts[key] = len(real)
+        hits[key] = [(path, ln, tx.strip()[:110]) for (ln, tx) in real]
+    return counts, hits
+
+
+def _collect_zero_a11y(rule):
+    """整个文件里一处 `.accessibility` 修饰符都没有的文件，各算一条。"""
+    counts, hits = {}, {}
+    for path, raw in sorted(_scoped(rule).items()):
+        _comments, stripped = _swift.scan_source(raw)
+        if "accessibility" in stripped:
+            continue
+        key = "%s|zero-a11y" % path
+        counts[key] = 1
+        hits[key] = [(path, 0, "整个文件没有一处 .accessibility 修饰符")]
+    return counts, hits
+
+
+def _balanced_args(raw, open_at):
+    """从 raw 的 open_at（一个左括号）取出配平的实参文本。"""
+    depth = 0
+    i = open_at
+    n = len(raw)
+    while i < n:
+        if raw[i] == "(":
+            depth += 1
+        elif raw[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return raw[open_at + 1:i]
+        i += 1
+    return raw[open_at + 1:]
+
+
+def _collect_cred_in_log(rule):
+    """日志调用里出现凭证，或出现**未经脱敏**的 URL。
+
+    怎么做到既不漏也不吵：
+      · 调用点从**剥过注释与字符串**的源码上找（位置与原文一一对应，
+        所以能按位置回到原文去看实参）；
+      · 实参文本里出现凭证关键字（`token=` / `pin=` / `password=` …）→ 命中；
+      · 实参文本里提到 URL（`url` / `URL`）→ 必须同时出现脱敏函数名
+        （`redactedURL` / `redact(` / `shortURL(` / `maskedToken`）才算通过。
+        仓库里 `RawLogStore` 已经走 `shortURL(url)`、`APIClient` 已经走 `redactedURL(url)`，
+        所以现有代码是干净的 —— 这条门禁是**守住**这个干净，不是去修它。
+    """
+    counts, hits = {}, {}
+    for path, raw in sorted(_scoped(rule).items()):
+        _comments, stripped = _swift.scan_source(raw)
+        for m in LOG_CALL.finditer(stripped):
+            args = _balanced_args(raw, m.end() - 1)
+            low = args.lower()
+            if not any(k in low for k in CRED_MARKERS):
+                if "url" not in low:
+                    continue
+                if any(s in low for s in SANITIZERS):
+                    continue
+            line = raw.count("\n", 0, m.start()) + 1
+            key = "%s|凭证进日志" % path
+            counts[key] = counts.get(key, 0) + 1
+            hits.setdefault(key, []).append(
+                (path, line, " ".join(args.split())[:110]))
+    return counts, hits
 
 
 RULES = {
@@ -194,6 +273,84 @@ RULES = {
             "这两处之外每多一处，边界就薄一分。"
         ),
     },
+    "nocomments": {
+        "title": "不许再往 Swift 源码里写解释性注释",
+        "scopes": [
+            "CarKeeper/CarKeeper/",
+            "CarKeeper/Tests/",
+        ],
+        "patterns": [],
+        "why": (
+            "本项目的约定写在 `docs/REFACTOR_PLAN_2026-12-02.md` §1.6：**不写代码注释**，"
+            "设计决策写 `docs/ADR/`，代码靠命名与类型自解释。\n"
+            "理由不是「注释没用」，而是注释有一个别的文档都没有的坏处：**它会过期**。"
+            "注释说「这里是错的」，代码改成对的时候，注释还在 —— 于是读代码的人"
+            "先读到一句假话，再自己验证一遍。一句话的成本是一行，代价是每个读者都得多做一遍。\n"
+            "仓库里现存的注释是**历史债**，不是范式：它们记录的是一次次重构当时的想法，"
+            "而那些想法有的已经改掉了。这条门禁只做一件事：**不许再增加**。"
+            "清历史债是另一批专门的活（要把内容搬进 ADR 再删），不在这里顺手做 —— "
+            "删注释不改变任何行为，却会让 diff 大到看不出真正改了什么。"
+        ),
+    },
+    "zeroa11y": {
+        "title": "Feature 文件不许一个可访问性修饰符都没有",
+        "scopes": [
+            "CarKeeper/CarKeeper/Features/",
+        ],
+        "patterns": [],
+        "why": (
+            "「零可访问性修饰符的 Feature 文件」是记分卡里权重最高的可访问性指标之一。\n"
+            "为什么要卡「一个都没有」而不是「覆盖率」：覆盖率需要一个分母，"
+            "而分母会被「多写几个修饰符」轻易做上去；「一个都没有」是**下限**——"
+            "它只要求每个功能页至少有一处替 VoiceOver 用户说话的地方，"
+            "剩下的靠逐页补强。\n"
+            "现状是 18 个 Feature 文件一个都没有（它们多半是纯展示的 section 或卡片，"
+            "但也可能是真的忘了）。这条门禁只保证**不再增加**，"
+            "补齐是另一批活（补的是真实的标签与播报，不是凑数）。"
+        ),
+    },
+    "nocredinlog": {
+        "title": "日志里不许出现凭证或未经脱敏的 URL",
+        "scopes": [
+            "CarKeeper/CarKeeper/",
+        ],
+        "patterns": [],
+        "why": (
+            "审计 §3.4 指出：token 现在是**进 URL 的**（`Services/API.swift` 里 "
+            "`url += \"&token=\\(TokenStore.currentToken())\"`），"
+            "而 URL 正是最容易被原样打进日志的东西 —— 一次 `NSLog(\"REQ \\(url)\")` "
+            "就把长期有效的凭证写进了设备日志（其它 App 读不到，但系统崩溃报告、"
+            "用户自己导出日志、备份都会带走它）。\n"
+            "仓库里已经有脱敏工具（`APIClient.redactedURL`、`RawLogStore.redact`），"
+            "这条门禁的作用是**不许绕过它们**：任何日志调用只要提到了 URL 或凭证，"
+            "就必须经过脱敏函数。"
+        ),
+    },
+    "nonslog": {
+        "title": "NSLog 不许再增加（往 os.Logger 收）",
+        "scopes": [
+            "CarKeeper/CarKeeper/",
+        ],
+        "patterns": [
+            (r"\bNSLog\s*\(", "NSLog"),
+        ],
+        "why": (
+            "记分卡里的 `os_logger` 指标（用 os.Logger 的文件数，目标 ≥1）现在是 0。\n"
+            "NSLog 的问题不在于「会打日志」，而在于**它打不进系统日志索引**："
+            "真机上的日志要靠 Xcode 连线才看得到，出问题时没人连着线，"
+            "于是这些日志等于没写。os.Logger 走的是系统日志，"
+            "崩溃报告与 Console 里都能捞到。\n"
+            "但换 os.Logger 不是改一行 import 的事 —— 它要带上 subsystem/category，"
+            "还要决定哪些内容属于隐私（`privacy` 标记）能不落盘。"
+            "所以这一条先只做**止血**：不许再增加 NSLog，剩下的逐个换。"
+        ),
+    },
+}
+
+CUSTOM = {
+    "nocomments": _collect_comments,
+    "zeroa11y": _collect_zero_a11y,
+    "nocredinlog": _collect_cred_in_log,
 }
 
 
@@ -221,6 +378,8 @@ def compile_rule(rule):
 def collect(rule_name):
     """跑一遍规则，返回 {key: 次数} 与 {key: [(文件, 行号, 命中文本), ...]}"""
     rule = RULES[rule_name]
+    if rule_name in CUSTOM:
+        return CUSTOM[rule_name](rule)
     srcs = scope_files(swift_files(), rule["scopes"])
     pats = compile_rule(rule)
     counts = {}
@@ -370,6 +529,10 @@ def selftest(rule_name):
         "nosingleton": "enum __RatchetProbe {\n    static let shared = __RatchetProbe()\n}\n",
         "nodirectdata": "enum __RatchetProbe {\n    static func f() { _ = AppStore.shared }\n}\n",
         "notypedict": "enum __RatchetProbe {\n    static let f: [String: Any] = [:]\n}\n",
+        "nocomments": "enum __RatchetProbe {\n    static let f = 1\n}\n// 探针：一条解释性注释\n",
+        "zeroa11y": "enum __RatchetProbe {\n    static let f = 1\n}\n",
+        "nocredinlog": "enum __RatchetProbe {\n    static func f() { NSLog(\"token=\\(x)\") }\n}\n",
+        "nonslog": "enum __RatchetProbe {\n    static func f() { NSLog(\"x\") }\n}\n",
     }[rule_name]
 
     try:

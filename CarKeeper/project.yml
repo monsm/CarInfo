@@ -7,7 +7,14 @@ options:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    SWIFT_EMIT_LOC_STRINGS: 'YES'
+    # ⚠️ 2026-12-14 按 ADR-0008 删掉 `SWIFT_EMIT_LOC_STRINGS: 'YES'`：
+    #   它会让构建生成一份**空的** String Catalog（全仓 0 处 LocalizedStringKey /
+    #   NSLocalizedString，1201 处内联中文 Text("…")）——
+    #   也就是「看起来在本地化、其实没有」，而将来真做多语言时那份空目录只会碍事。
+    #   `CFBundleLocalizations: [zh_CN]` 与 `CFBundleDevelopmentRegion: zh_CN` **保留**：
+    #   那两条告诉 iOS「这个 App 的内容是简体中文」，影响日期格式、键盘与分享面板，
+    #   删掉反而会让系统按英文环境处理一个中文 App。
+    #   要做多语言时是**一次性全量抽取**（含 VoiceOver 标签），不是半抽 —— 见 ADR-0008。
     CURRENT_PROJECT_VERSION: 1
     MARKETING_VERSION: 1.0.0
 targets:

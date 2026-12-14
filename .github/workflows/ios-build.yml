@@ -135,7 +135,7 @@ jobs:
           # v1.0 还犯了三个可量的错（自己画圆角 + 内缩 4%、透明边被压成黑角、
           # 没有深色 / 着色外观）。它自己读 PNG（不依赖 Pillow：scan/copy.py 会遮蔽
           # 标准库 copy，任何在 scan/ 里 import Pillow 的门禁都跑不起来）。
-          for s in delguard paths plistdrift design keys access lexguard scan logic shadowguard scenes targets unreachable futureproof orphans deep eol oneentry traps scopeguard paidcap copy lintcfg ternary enumguard spacing expand printguard glass extguard initguard iconcheck perf localstore nosingleton nodirectdata notypedict scorecard; do
+          for s in delguard paths plistdrift design keys access lexguard scan logic shadowguard scenes targets unreachable futureproof orphans deep eol oneentry traps scopeguard paidcap copy lintcfg ternary enumguard spacing expand printguard glass extguard initguard iconcheck perf localstore nosingleton nodirectdata notypedict nocomments zeroa11y nocredinlog nonslog featsize adrgate scorecard; do
             echo "::group::$s.py"
             python3 scan/$s.py
             echo "::endgroup::"
@@ -163,6 +163,18 @@ jobs:
           echo "::endgroup::"
           echo "::group::notypedict.py --selftest"
           python3 scan/notypedict.py --selftest
+          echo "::endgroup::"
+          echo "::group::nocomments.py --selftest"
+          python3 scan/nocomments.py --selftest
+          echo "::endgroup::"
+          echo "::group::zeroa11y.py --selftest"
+          python3 scan/zeroa11y.py --selftest
+          echo "::endgroup::"
+          echo "::group::nocredinlog.py --selftest"
+          python3 scan/nocredinlog.py --selftest
+          echo "::endgroup::"
+          echo "::group::nonslog.py --selftest"
+          python3 scan/nonslog.py --selftest
           echo "::endgroup::"
           echo "::group::scorecard.py --selftest"
           python3 scan/scorecard.py --selftest
