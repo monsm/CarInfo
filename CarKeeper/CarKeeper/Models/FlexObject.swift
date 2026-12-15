@@ -77,8 +77,8 @@ struct FlexObject {
     }
 
     private func firstValue(_ names: [String]) -> Any? {
-        for n in names {
-            if let found = self[n] {
+        for name in names {
+            if let found = self[name] {
                 return found
             }
         }

@@ -1,5 +1,5 @@
-import XCTest
 @testable import CarKeeperCore
+import XCTest
 
 final class FlexObjectTests: XCTestCase {
 

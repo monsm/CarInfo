@@ -88,7 +88,9 @@ struct CAUserInfo {
     let realnameAuthed: Bool?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         userId = obj.string("userId")
         openId = obj.string("openId")
         mobile = obj.string("mobile")
@@ -148,7 +150,9 @@ struct CACar {
     let funCode: String?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         carId = obj.string("carId")
         vin = obj.string("vin")
         carName = obj.string("carName")
@@ -210,7 +214,9 @@ struct CAChargeInfo {
     let chargPower: Double?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         chrgStatus = obj.string("chrgStatus")
         remainPower = obj.number("remainPower")
         chargeReservationStatus = obj.int("chargeReservationStatus")
@@ -255,7 +261,9 @@ struct CACarLocation {
     let thumbnailLocationImgUrl: String?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         carId = obj.string("carId")
         lng = obj.number("lng")
         lat = obj.number("lat")
@@ -286,7 +294,9 @@ struct CACarPm25 {
     let carLocationResp: CACarLocation?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         pm25InnnerCarValue = obj.string("pm25InnnerCarValue")
         pm25OuterCarValue = obj.string("pm25OuterCarValue")
         vehicleTemperature = obj.number("vehicleTemperature")
@@ -313,7 +323,9 @@ struct CADriveMotor {
     let controllerDcBusCurrent: Double?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         num = obj.int("num")
         state = obj.string("state")
         revolutionSpeed = obj.number("revolutionSpeed")
@@ -361,7 +373,9 @@ struct CAAirState {
     let wind: String?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         status = obj.string("status")
         temperature = obj.string("temperature")
         wind = obj.string("wind")
@@ -495,7 +509,9 @@ struct CAControlStatus {
     let driveMotorNum: Int?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
 
         vin = obj.string("vin")
         carId = obj.string("carId")
@@ -646,7 +662,9 @@ struct CACheckResult {
     let details: [CACheckDetail]
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         checkHistoryId = obj.string("checkHistoryId")
         carId = obj.string("carId")
         status = obj.string("status")
@@ -682,7 +700,9 @@ struct CAMessageRow {
     let jumpParam: String?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         id = obj.string("id")
         stubId = obj.string("stubId")
         infoTypeId = obj.string("infoTypeId")
@@ -712,7 +732,9 @@ struct CATokenRefreshResult {
     let expiresIn: Double?
 
     init?(_ obj: FlexObject) {
-        guard !obj.isEmpty else { return nil }
+        guard !obj.isEmpty else {
+            return nil
+        }
         statusCode = obj.int("status_code", "statusCode")
         accessToken = obj.string("access_token", "accessToken")
         refreshToken = obj.string("refresh_token", "refreshToken")
