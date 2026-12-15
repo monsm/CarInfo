@@ -166,6 +166,7 @@ struct MileageJournalSection: View {
 }
 
 struct AddCostEntrySheet: View {
+    @State private var tracker = MileageTracker()
     @Binding var selectedType: TripCostType
     @Binding var amountText: String
     @Binding var noteText: String
