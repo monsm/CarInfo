@@ -124,7 +124,6 @@
     },
     "nonslog": {},
     "nosingleton": {
-      "CarKeeper/CarKeeper/Features/Control/CarModelView.swift|static let shared": 1,
       "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|static let shared": 1,
       "CarKeeper/CarKeeper/Features/Vehicle/MileageJournalSection.swift|static let shared": 1
     },
@@ -173,7 +172,7 @@
       "数据层与网络": 6.64,
       "架构分层": 6.97,
       "测试与 CI": 8.61,
-      "状态管理": 6.57
+      "状态管理": 6.84
     },
     "metrics": {
       "a11y_adr": 3,
@@ -206,7 +205,7 @@
       "plist_drift": 1,
       "privacy_manifest": 1,
       "refresh_files": 4,
-      "singletons_feats_stores": 3,
+      "singletons_feats_stores": 2,
       "source_roots": 1,
       "store_files": 6,
       "store_network_tests": 31,
@@ -216,7 +215,7 @@
       "typedict_total": 179,
       "zero_a11y_files": 0
     },
-    "total": 62.48
+    "total": 62.75
   },
   "spec": {
     "a11y_adr": {

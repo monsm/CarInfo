@@ -32,8 +32,6 @@ enum CarPart: String, CaseIterable {
 
 
 final class CarRig {
-    static let shared = CarRig()
-
     let root = Entity()
 
     private var parts: [String: CarPart] = [:]
@@ -215,7 +213,7 @@ struct CarModelView: View {
     var windowCls: [String]
     var onTapPart: (CarPart) -> Void
 
-    private let rig = CarRig.shared
+    @State private var rig = CarRig()
 
     @State private var yaw: Float = 0.62
     @State private var pitch: Float = 0.34
@@ -228,7 +226,7 @@ struct CarModelView: View {
 
     var body: some View {
         RealityView { content in
-            let car = CarRig.shared
+            let car = rig
             car.install()
             content.add(car.root)
             car.applyState(doorCls: doorCls, trunkOpen: trunkOpen, windowCls: windowCls)
