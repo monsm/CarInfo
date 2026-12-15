@@ -123,6 +123,7 @@ extension MapSpineView {
                 .tracking(TokensTracking.title)
                 .foregroundStyle(TokensPalette.primary)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(Text("当前位置：\(d.address)"))
         }
         DSLightBar(progress: Double(d.socPct) / 100,
                    height: 5,

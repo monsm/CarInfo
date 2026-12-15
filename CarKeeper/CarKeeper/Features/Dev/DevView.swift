@@ -74,7 +74,7 @@ struct DevView: View {
 
     private var vehicleRows: [(String, String, String)] {
         let mileage = UserDefaults.standard.integer(forKey: AppStore.currentMileageKey)
-        let lastService = UserDefaults.standard.integer(forKey: AppStore.lastServiceMileageKey)
+        let lastService = UserDefaults.standard.integer(forKey: MaintenanceConstants.lastServiceMileageKey)
         let plan = store.vehicle.maintenancePlan(control: store.control.cache)
 
         return [
@@ -181,6 +181,7 @@ struct DevView: View {
                                 .font(TokensTypo.caption2)
                                 .foregroundStyle(TokensPalette.tertiary)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }

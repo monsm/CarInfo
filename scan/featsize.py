@@ -33,6 +33,7 @@ featsize.py —— Feature 视图不许再变胖（上限棘轮）
 用法：
     python scan/featsize.py              # 门禁本体
     python scan/featsize.py --update     # 把上限收缩到当前最大值（只缩不扩）
+    python scan/featsize.py --selftest   # 反向自测：注入超上限文件必须报出来
 """
 
 import io
@@ -77,6 +78,43 @@ def line_counts():
     return out
 
 
+def over_ceiling(counts, ceiling):
+    return sorted([(p, n) for p, n in counts.items() if n > ceiling], key=lambda kv: -kv[1])
+
+
+def selftest():
+    """反向自测：临时写一个超上限的 Feature 文件，必须被报出来；随后删除。"""
+    baseline = read_baseline()
+    ceiling = (baseline.get("ceilings") or {}).get("featsize")
+    if ceiling is None:
+        print("❌ 反向自测失败：基线里没有 ceilings.featsize，无法注入探针")
+        return 1
+    probe_rel = os.path.join(SCOPE, "__FeatsizeProbe.swift").replace(os.sep, "/")
+    probe_abs = os.path.join(ROOT, probe_rel)
+    body = "\n".join("let featsizeProbeLine%d = %d" % (i, i)
+                     for i in range(ceiling + 5)) + "\n"
+    try:
+        with io.open(probe_abs, "w", encoding="utf-8") as f:
+            f.write(body)
+        try:
+            counts = line_counts()
+            bad = over_ceiling(counts, ceiling)
+        finally:
+            if os.path.exists(probe_abs):
+                os.remove(probe_abs)
+        hit = [p for p, n in bad if p == probe_rel]
+        if not hit:
+            print("❌ 反向自测失败：注入了 %d 行的探针却没报出来" % (ceiling + 5))
+            return 1
+        print("✅ 反向：注入探针已报出（%s，%d 行 > 上限 %d）"
+              % (probe_rel, ceiling + 5, ceiling))
+        print("   探针文件已删除，仓库回到注入前状态。")
+        return 0
+    finally:
+        if os.path.exists(probe_abs):
+            os.remove(probe_abs)
+
+
 def main(argv):
     update = "--update" in argv
     counts = line_counts()
@@ -110,7 +148,7 @@ def main(argv):
 
     print("  上限：%d 行（目标 %d 行）" % (ceiling, TARGET))
 
-    over = sorted([(p, n) for p, n in counts.items() if n > ceiling], key=lambda kv: -kv[1])
+    over = over_ceiling(counts, ceiling)
     if over:
         print("")
         print("❌ 有 %d 个文件超上限 —— 这是本次要拦的东西：" % len(over))
@@ -151,4 +189,6 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
     sys.exit(main(sys.argv))

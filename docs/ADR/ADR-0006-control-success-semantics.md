@@ -14,7 +14,7 @@
 |---|---|---|---|
 | A | `Features/Control/CommandCenter.swift` | 是（轮询 `getControlInfo` 的 HandleStatus / CmdFinishTime） | `confirmed: outcome != nil` |
 | B | `Stores/ControlStore.swift` 的 `sendControlCommand` | 否 | `confirmed: false`（Round 5 已改） |
-| C | `Features/SiriShortcuts.swift` 直接调 `APIClient.shared.sendControlCommand` | 否 | **不写历史** |
+| C | `Features/SiriShortcuts.swift` 直接调 `APIClient.shared.sendControlCommand` | 否 | 写历史，但当时缺省 `confirmed: true`（2026-12-14 已改为显式 `confirmed: false`，与 B 一致） |
 
 **审计 §3.5 说「路径 B/C 没有 `confirmed: false`」这一句已经过时** ——
 B 在 Round 5 仲裁里已经改成 `confirmed: false`（那段注释把理由写得很清楚：

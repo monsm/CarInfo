@@ -74,6 +74,8 @@ extension MapSpineView {
             ForEach(d.holds) { h in
                 Annotation("停车点", coordinate: h.coordinate) {
                     MapSpotPin(kind: .hold(isLatest: h.isLatest))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("停车点：\(h.address)，\(h.agoText)"))
                 }
             }
         }
@@ -90,6 +92,8 @@ extension MapSpineView {
                 Annotation("充电站", coordinate: cluster.coordinate) {
                     if cluster.count == 1 {
                         MapSpotPin(kind: .charger(distanceText: cluster.nearest.distanceText))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text("充电站：\(cluster.nearest.name)，距离 \(cluster.nearest.distanceText)"))
                     } else {
                         Button {
                             withAnimation(TokensMotion.value) {
@@ -113,6 +117,8 @@ extension MapSpineView {
             ForEach(d.issues) { i in
                 Annotation("异常", coordinate: i.coordinate) {
                     MapSpotPin(kind: .issue, label: i.title)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("异常：\(i.title)"))
                 }
             }
         }

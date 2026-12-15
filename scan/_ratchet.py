@@ -160,12 +160,30 @@ def _collect_comments(rule):
     return counts, hits
 
 
+VIEW_DECL = re.compile(
+    r"(?m)^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|final\s+)*"
+    r"(?:struct|class|enum)\s+\w+[^\n{]*:\s*(?:SwiftUI\.)?View\b")
+
+
+def _declares_view(raw):
+    """这个文件里有没有声明一个 SwiftUI 视图类型。
+
+    为什么要有这一层（ADR-0010 第 7 条）：判据要数的是「**页面**没有替
+    VoiceOver 用户说话」，不是「这个文件里没有 accessibility 字样」。
+    之前的范围里混着 9 个不是视图的文件（`CommandCenter`、`MapSpineData`、
+    `SiriShortcuts` 等）—— 给它们加修饰符既没有用户价值，又让门禁失去可信度。
+    """
+    return bool(VIEW_DECL.search(raw))
+
+
 def _collect_zero_a11y(rule):
-    """整个文件里一处 `.accessibility` 修饰符都没有的文件，各算一条。"""
+    """声明了 SwiftUI 视图、却一处 `.accessibility` 修饰符都没有的文件，各算一条。"""
     counts, hits = {}, {}
     for path, raw in sorted(_scoped(rule).items()):
         _comments, stripped = _swift.scan_source(raw)
         if "accessibility" in stripped:
+            continue
+        if not _declares_view(raw):
             continue
         key = "%s|zero-a11y" % path
         counts[key] = 1
@@ -281,7 +299,7 @@ RULES = {
         ],
         "patterns": [],
         "why": (
-            "本项目的约定写在 `docs/REFACTOR_PLAN_2026-12-02.md` §1.6：**不写代码注释**，"
+            "本项目的约定写在 `docs/archive/REFACTOR_PLAN_2026-12-02.md` §1.6：**不写代码注释**，"
             "设计决策写 `docs/ADR/`，代码靠命名与类型自解释。\n"
             "理由不是「注释没用」，而是注释有一个别的文档都没有的坏处：**它会过期**。"
             "注释说「这里是错的」，代码改成对的时候，注释还在 —— 于是读代码的人"
@@ -530,7 +548,7 @@ def selftest(rule_name):
         "nodirectdata": "enum __RatchetProbe {\n    static func f() { _ = AppStore.shared }\n}\n",
         "notypedict": "enum __RatchetProbe {\n    static let f: [String: Any] = [:]\n}\n",
         "nocomments": "enum __RatchetProbe {\n    static let f = 1\n}\n// 探针：一条解释性注释\n",
-        "zeroa11y": "enum __RatchetProbe {\n    static let f = 1\n}\n",
+        "zeroa11y": "import SwiftUI\n\nstruct __RatchetProbe: View {\n    var body: some View { EmptyView() }\n}\n",
         "nocredinlog": "enum __RatchetProbe {\n    static func f() { NSLog(\"token=\\(x)\") }\n}\n",
         "nonslog": "enum __RatchetProbe {\n    static func f() { NSLog(\"x\") }\n}\n",
     }[rule_name]

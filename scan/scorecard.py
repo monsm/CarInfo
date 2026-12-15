@@ -320,14 +320,29 @@ def m_inline_cn(c):
 
     不是「中文不好」，而是中文文案散在代码里就没法本地化、没法校对、没法复用；
     审计把它列为「UI 与设计一致性」的主要欠账。
+
+    口径（2026-12-14）：`.accessibilityLabel/.accessibilityValue/.accessibilityHint`
+    调用行上的字符串**不计数**。理由：VoiceOver 标签是无障碍系统文案，
+    不是视觉 UI 文案——把它们算进「内联中文炎症」会让补 a11y 标签这件好事
+    在本指标上记成退步，于是门禁会反过来阻止可访问性修复（本轮地图 pin 的
+    3 条标签就是这么被拦下、进而改口径的）。实现是逐行抹除：调用所在行
+    的字符串字面量替换为空串再计数；多行调用（标签参数在下一行）不在本仓
+    现状内（已核对 grep），将来出现时这里会重新少报而不是误报视觉文案。
     """
     r = re.compile(r'"[^"]*[一-鿿][^"]*"')
+    a11y_markers = (".accessibilityLabel(", ".accessibilityValue(", ".accessibilityHint(")
     n = 0
     for k, v in c.raw.items():
         if not k.startswith(FEATURES):
             continue
-        body = "\n".join(l for l in v.split("\n") if not l.strip().startswith("//"))
-        n += len(r.findall(body))
+        lines = []
+        for line in v.split("\n"):
+            if line.strip().startswith("//"):
+                continue
+            if any(m in line for m in a11y_markers):
+                line = re.sub(r'"[^"]*"', '""', line)
+            lines.append(line)
+        n += len(r.findall("\n".join(lines)))
     return n
 
 
@@ -336,9 +351,17 @@ def m_ds_files(c):
 
 
 def m_max_sleep_ms(c):
-    """启动路径上最长的硬 sleep（毫秒）。Splash 的 1.5 秒在这里。"""
+    """启动路径上最长的硬 sleep（毫秒）。Splash 的 1.5 秒在这里。
+
+    2026-12-14 口径校准（ADR-0010）：旧口径扫**全仓**的 Task.sleep，
+    于是 `LoginView` 的 1 秒与 `RefreshLoop` 的 1 秒（都不在启动路径上）
+    也会被算进来 —— 指标写着「启动路径」，量的却是「全仓最长的 sleep」。
+    新口径只扫启动路径上的文件（App 入口 + Splash 视图）。
+    """
+    startup = [v for k, v in c.code.items()
+               if k.endswith("CarKeeperApp.swift") or k.endswith("Features/SplashView.swift")]
     ms = [int(x.replace("_", "")) / 1e6 for x in re.findall(
-        r"Task\.sleep\(nanoseconds:\s*([0-9_]+)\)", "\n".join(c.code.values()))]
+        r"Task\.sleep\(nanoseconds:\s*([0-9_]+)\)", "\n".join(startup))]
     return int(max(ms)) if ms else 0
 
 
@@ -353,7 +376,7 @@ def m_perf_markers(c):
     markers = [
         (r"LTTB|lttb", "图表降采样"),
         (r"pageDeck", "地图按需建页"),
-        (r"historyQueue|persistQueue|backgroundWrite|writeQueue", "历史后台持久化"),
+        (r"historyQueue|persistQueue|backgroundWrite|writeQueue|saveQueue", "历史后台持久化"),
         (r"downsample|Downsample", "壁纸下采样"),
         (r"LazyVStack", "惰性列表"),
         (r"ciPick", "ciPick 快路径"),
@@ -366,14 +389,30 @@ def m_refresh_files(c):
     return sum(1 for v in c.code.values() if "RefreshLoop" in v)
 
 
+VIEW_DECL = re.compile(
+    r"(?m)^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+|final\s+)*"
+    r"(?:struct|class|enum)\s+\w+[^\n{]*:\s*(?:SwiftUI\.)?View\b")
+
+
 def m_zero_a11y_files(c):
-    """一个可访问性修饰符都没有的 Feature 文件数。"""
+    """声明了 SwiftUI 视图、却一个可访问性修饰符都没有的 Feature 文件数。
+
+    2026-12-14 口径校准（ADR-0010 第 7 条）：旧口径数的是「Features 下没有
+    accessibility 字样的文件」，里面混着 9 个不是视图的文件（CommandCenter、
+    MapSpineData、SiriShortcuts …）—— 它们本来就没有落点，加修饰符是凑数。
+    新口径只数**声明了视图类型**的文件。
+    """
     r = re.compile(r"\.accessibility|accessibilityLabel|accessibilityValue|"
                    r"accessibilityHint|accessibilityAddTraits|accessibilityIdentifier")
     n = 0
     for k, v in c.raw.items():
-        if k.startswith(FEATURES) and not r.search(v):
-            n += 1
+        if not k.startswith(FEATURES):
+            continue
+        if r.search(v):
+            continue
+        if not VIEW_DECL.search(v):
+            continue
+        n += 1
     return n
 
 
@@ -388,7 +427,13 @@ def m_contrast_helper(c):
 
 
 def m_a11y_adr(c):
-    """可访问性取舍是否写进了 ADR（`scaledSize` 的 1.3× 上限必须留痕）。"""
+    """可访问性取舍是否写进了 ADR（`scaledSize` 的 1.3× 上限必须留痕）。
+
+    2026-12-14 口径校准（ADR-0010）：只认可**明确写了 `scaledSize`** 的 ADR。
+    旧口径是「文本里出现 可访问性 / a11y / scaledSize 任一就算」——
+    那样 ADR-0003 与 ADR-0008 只是顺带提词就被计成 2 分，
+    而真正该记录的 scaledSize 取舍反而没人写。
+    """
     adr = os.path.join(ROOT, "docs", "ADR")
     if not os.path.isdir(adr):
         return 0
@@ -396,14 +441,34 @@ def m_a11y_adr(c):
     for fn in os.listdir(adr):
         if fn.endswith(".md"):
             t = io.open(os.path.join(adr, fn), encoding="utf-8", errors="replace").read()
-            if "scaledSize" in t or "可访问性" in t or "a11y" in t.lower():
+            if "scaledSize" in t:
                 n += 1
     return n
 
 
 def m_test_count(c):
-    t = c.raw.get("CarKeeper/Tests/PureLogicTests.swift", "")
-    return len(re.findall(r"func test\w*", t))
+    """单元测试用例数：App 的 Tests/ 与将来 Swift Package 里的 Tests/ 并集（按函数名去重）。
+
+    2026-12-14 口径校准（ADR-0010）：旧口径只读 PureLogicTests.swift 一个文件，
+    测试搬进 Package 之后就会从记分卡上消失。
+    """
+    names = set()
+    bases = [os.path.join(ROOT, "CarKeeper", "Tests"),
+             os.path.join(ROOT, "Packages")]
+    for base in bases:
+        if not os.path.isdir(base):
+            continue
+        for dirpath, _dirnames, filenames in os.walk(base):
+            for fn in filenames:
+                if not fn.endswith(".swift"):
+                    continue
+                if dirpath.startswith(os.path.join(ROOT, "Packages")):
+                    parts = dirpath.replace("\\", "/").split("/")
+                    if "Tests" not in parts:
+                        continue
+                t = io.open(os.path.join(dirpath, fn), encoding="utf-8", errors="replace").read()
+                names.update(re.findall(r"func\s+(test\w+)", t))
+    return len(names)
 
 
 def m_store_network_tests(c):
@@ -413,12 +478,29 @@ def m_store_network_tests(c):
 
 
 def m_tests_on_push(c):
-    """CI 是否在 push 上真的跑测试（现在只有 schedule / 手动）。"""
+    """CI 是否在 push 上真的跑测试（现在只有 schedule / 手动）。
+
+    2026-12-14 口径校准（ADR-0010）：旧口径抓 `unit-tests` 这个 job 名的 if —
+    改个 job 名就能绕过。新口径解析工作流里的每个 job：
+    只要有一个 job **能在 push 上跑** 且真的执行测试命令（`xcodebuild test`
+    或 `swift test`，不是 build-for-testing），就算 1。
+    """
     wf = strip_yaml_comments(c.wf)
-    m = re.search(r"unit-tests[\s\S]{0,600}?if:\s*(.+)", wf)
-    if not m:
+    if "jobs:" not in wf:
         return 0
-    return 1 if "push" in m.group(1) else 0
+    header, jobs_text = wf.split("jobs:", 1)
+    if not re.search(r"(?m)^\s{2}push:\s*$", header):
+        return 0
+    blocks = re.split(r"(?m)^  ([A-Za-z0-9_-]+):\s*$", jobs_text)
+    for i in range(1, len(blocks) - 1, 2):
+        body = blocks[i + 1]
+        if not re.search(r"(xcodebuild\s+test\b|swift\s+test\b)", body):
+            continue
+        m = re.search(r"(?m)^    if:\s*(.+)$", body)
+        if m and "push" not in m.group(1):
+            continue
+        return 1
+    return 0
 
 
 def m_gate_count(c):

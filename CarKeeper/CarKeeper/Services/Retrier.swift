@@ -74,7 +74,11 @@ struct Retrier {
                     ? capped * (1.0 + Double.random(in: 0...policy.jitter))
                     : capped
                 let delay = jittered.clamp(to: 0.1...30.0)
-                NSLog("[Retrier] \(label) attempt \(attempt)/\(maxAttempts) failed (retryable), backoff %.2fs", delay)
+                let delayText = String(format: "%.2f", delay)
+                Log.notice(
+                    "[Retrier] \(label) attempt \(attempt)/\(maxAttempts) failed (retryable), backoff \(delayText)s",
+                    .network
+                )
                 try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
                 if Task.isCancelled {
                     throw CancellationError()

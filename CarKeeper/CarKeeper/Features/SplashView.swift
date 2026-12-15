@@ -28,6 +28,7 @@ struct SplashView: View {
                     Image(safeSymbol: "car.side.fill", fallback: "car.side.fill")
                         .font(TokensTypo.fixed(32, weight: .light))
                         .foregroundStyle(TokensPalette.labelOnTint)
+                        .accessibilityHidden(true)
                 }
                 .opacity(brandGlow)
 
@@ -55,9 +56,12 @@ struct SplashView: View {
                 }
                 .frame(width: 160, height: 2)
                 .padding(.top, TokensSpacing.md)
+                .accessibilityHidden(true)
             }
             .padding(.horizontal, TokensSpacing.page)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("长安车管家，正在启动"))
         .onAppear {
             withAnimation(.linear(duration: duration)) {
                 progress = 1.0

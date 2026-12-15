@@ -321,34 +321,45 @@ struct TripsEventsView: View {
     private func tripBack(_ trip: AppStore.TripRecord) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             headerText(trip)
-            DSDivider()
-            DSKeyValueRow(key: "出发", value: trip.startTime.formatted(date: .omitted, time: .shortened))
-            DSDivider()
-            DSKeyValueRow(key: "到达",
-                          value: trip.endTime.map { $0.formatted(date: .omitted, time: .shortened) }
-                                 ?? "还没熄火")
-            DSDivider()
-            DSKeyValueRow(key: "时长", value: trip.durationText)
-            DSDivider()
-            DSKeyValueRow(key: "两点直线", value: String(format: "%.1f km", trip.distanceKm))
-            if let road = roadRoute(trip) {
+            ForEach(tripBackRows(trip)) { row in
                 DSDivider()
-                DSKeyValueRow(key: "路线长度",
-                              value: String(format: "%.1f km", road.distanceMeters / 1000))
-            }
-            if !trip.startAddr.isEmpty {
-                DSDivider()
-                DSKeyValueRow(key: "起点", value: trip.startAddr)
-            }
-            if !trip.endAddr.isEmpty {
-                DSDivider()
-                DSKeyValueRow(key: "终点", value: trip.endAddr)
-            }
-            if let kmPerPct = trip.kmPerPercent {
-                DSDivider()
-                DSKeyValueRow(key: "每 1% 电量", value: String(format: "%.2f km", kmPerPct))
+                DSKeyValueRow(key: row.key, value: row.value)
             }
         }
+    }
+
+    private struct TripBackRow: Identifiable {
+        let id: String
+        let key: String
+        let value: String
+    }
+
+    private func tripBackRows(_ trip: AppStore.TripRecord) -> [TripBackRow] {
+        var rows: [TripBackRow] = [
+            TripBackRow(id: "depart", key: "出发",
+                        value: trip.startTime.formatted(date: .omitted, time: .shortened)),
+            TripBackRow(id: "arrive", key: "到达",
+                        value: trip.endTime.map { $0.formatted(date: .omitted, time: .shortened) }
+                               ?? "还没熄火"),
+            TripBackRow(id: "duration", key: "时长", value: trip.durationText),
+            TripBackRow(id: "straight", key: "两点直线",
+                        value: String(format: "%.1f km", trip.distanceKm)),
+        ]
+        if let road = roadRoute(trip) {
+            rows.append(TripBackRow(id: "road", key: "路线长度",
+                                    value: String(format: "%.1f km", road.distanceMeters / 1000)))
+        }
+        if !trip.startAddr.isEmpty {
+            rows.append(TripBackRow(id: "start", key: "起点", value: trip.startAddr))
+        }
+        if !trip.endAddr.isEmpty {
+            rows.append(TripBackRow(id: "end", key: "终点", value: trip.endAddr))
+        }
+        if let kmPerPct = trip.kmPerPercent {
+            rows.append(TripBackRow(id: "perPercent", key: "每 1% 电量",
+                                    value: String(format: "%.2f km", kmPerPct)))
+        }
+        return rows
     }
 
     private func headerText(_ trip: AppStore.TripRecord) -> some View {

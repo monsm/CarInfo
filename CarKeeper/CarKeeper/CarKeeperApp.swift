@@ -111,7 +111,7 @@ struct CarKeeperApp: App {
                 SplashView()
                     .ignoresSafeArea()
                     .task {
-                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        try? await Task.sleep(nanoseconds: 600_000_000)
                         showSplash = false
                     }
             } else if !onboardingSeen && !store.isLoggedIn {

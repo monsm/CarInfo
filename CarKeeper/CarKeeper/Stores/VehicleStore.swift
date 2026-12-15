@@ -59,16 +59,12 @@ final class VehicleStore {
         set { UserDefaults.standard.set(newValue, forKey: "carkeeper_total_mileage") }
     }
 
-    /// Mileage at the last service, as entered locally by the user. The
-    /// *keys* (`AppStore.lastServiceMileageKey` etc.) stay declared on
-    /// `AppStore` rather than moving here: `Models/ViewModels+Vehicle.swift`
-    /// (a Models-layer file) also reads `AppStore.lastServiceMileageKey`
-    /// directly as its own local-fallback source, and keeping the key
-    /// constants on the coordinator avoids adding a new Models -> sub-store
-    /// dependency that didn't exist before this round.
+    /// Mileage at the last service, as entered locally by the user.
+    /// The key itself lives in the Models layer (MaintenanceConstants),
+    /// so neither Models nor this store depends on the coordinator for it.
     var lastServiceMileage: Int {
-        get { UserDefaults.standard.integer(forKey: AppStore.lastServiceMileageKey) }
-        set { UserDefaults.standard.set(newValue, forKey: AppStore.lastServiceMileageKey) }
+        get { UserDefaults.standard.integer(forKey: MaintenanceConstants.lastServiceMileageKey) }
+        set { UserDefaults.standard.set(newValue, forKey: MaintenanceConstants.lastServiceMileageKey) }
     }
 
     /// Selects car at `idx`, updates identity + persists the choice.

@@ -31,7 +31,7 @@ struct PrivacySection: View {
         (
             title: "账户数据",
             items: [
-                ("登录凭证", "钥匙串", "生物识别保护"),
+                ("登录凭证", "钥匙串", "设备解锁后可读"),
                 ("生物识别", store.control.hasBiometricSetup ? "已启用" : "未启用", "钥匙串"),
                 ("设备 ID", "随机", "本机")
             ]
@@ -101,6 +101,7 @@ struct PrivacySection: View {
                     }
                     .tint(TokensPalette.ambient)
                     .disabled(!store.control.canUseBiometric())
+                    .accessibilityHint(Text("发控车指令前用 Face ID 代替控车码"))
                 }
                 // Round 30：这一条和上面「控车指令确认」共用同一个
                 // canUseBiometric() 可用性判断，但写入的是另一个独立开关
@@ -115,6 +116,7 @@ struct PrivacySection: View {
                     }
                     .tint(TokensPalette.ambient)
                     .disabled(!store.control.canUseBiometric())
+                    .accessibilityHint(Text("打开或回到这个 App 时先验证身份"))
                 }
             }
 
@@ -128,6 +130,7 @@ struct PrivacySection: View {
                             .foregroundStyle(TokensPalette.error)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .accessibilityHint(Text("清除后无法恢复，本机没有云端副本"))
                 }
 
                 DSGroupRow(showsSeparator: false) {

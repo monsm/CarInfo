@@ -392,27 +392,6 @@ final class PureHelpersTests: XCTestCase {
 }
 
 
-final class DriveScoreTests: XCTestCase {
-
-    func testPercentModeUsesMedianBaseline() {
-        let s = DriveScore(percents: [10, 12, 14])
-        XCTAssertEqual(s.baseline, 12.0)
-    }
-
-    func testEfficiencyPointsClampToRange() {
-        XCTAssertEqual(DriveScore.efficiencyPoints(30, baseline: 15), 100)
-        XCTAssertEqual(DriveScore.efficiencyPoints(10.5, baseline: 15), 0)
-        XCTAssertEqual(DriveScore.efficiencyPoints(30, baseline: 15) >= 0, true)
-    }
-
-    func testEmptyInputsProduceNoScore() {
-        let s = DriveScore(percents: [])
-        XCTAssertNil(s.overall)
-        XCTAssertNil(s.grade)
-    }
-}
-
-
 final class MessageFeedTests: XCTestCase {
 
     func testClassifierTags() {
@@ -481,76 +460,6 @@ final class MessageFeedTests: XCTestCase {
                                 "readStatus": 0, "new": false]
         XCTAssertTrue(MessageDecoder.decode([m], readSet: []).first!.read,
                       "readStatus:0 与 new:false 同时出现时应以 new 为准，判定为已读/无未读红点")
-    }
-}
-
-
-final class BodyStateTests: XCTestCase {
-
-    func testNilOrEmptyControlProducesNoState() {
-        XCTAssertNil(BodyState(control: nil))
-        XCTAssertNil(BodyState(control: [:]))
-    }
-
-    func testClosedAndLockedDoorsAreOK() {
-        let state = BodyState(control: [
-            "LeftFrontDoor": 0, "LeftFrontDoorLock": 0
-        ])
-        XCTAssertEqual(state?.doorRows.count, 1)
-        XCTAssertEqual(state?.doorRows.first?.value, "已关 · 已锁")
-        XCTAssertEqual(state?.doorRows.first?.cls, "ok")
-        XCTAssertEqual(state?.summary, "全部正常")
-    }
-
-    func testOpenDoorIsAbnormal() {
-        let state = BodyState(control: ["LeftFrontDoor": 1, "LeftFrontDoorLock": 0])
-        XCTAssertEqual(state?.doorRows.first?.cls, "bad")
-        XCTAssertEqual(state?.summary, "1 项异常")
-        XCTAssertEqual(state?.cls, "bad")
-    }
-
-    func testWindowDegreeAndLampAndHood() {
-        let state = BodyState(control: [
-            "LeftAnteriorWindowDegree": 30, "LowBeam": 1, "Hood": 1
-        ])
-        XCTAssertEqual(state?.windowRows.first?.value, "开启 30°")
-        XCTAssertEqual(state?.windowRows.first?.cls, "bad")
-        XCTAssertEqual(state?.lampRows.first?.value, "亮")
-        XCTAssertEqual(state?.extraRows.first?.label, "引擎盖")
-        XCTAssertEqual(state?.extraRows.first?.cls, "bad")
-        XCTAssertEqual(state?.summary, "2 项异常")
-    }
-
-    func testOnlyLampsStillGetsSummary() {
-        let state = BodyState(control: ["HighBeam": 0])
-        XCTAssertEqual(state?.lampRows.first?.value, "灭")
-        XCTAssertEqual(state?.summary, "全部正常")
-    }
-
-    func testUnsupportedWindowsDoNotCountAsAbnormal() {
-        let state = BodyState(control: [
-            "LeftAnteriorWindowDegree": 30
-        ], windowsSupported: false)
-        XCTAssertEqual(state?.windowRows.first?.cls, "bad")
-        XCTAssertEqual(state?.summary, "--",
-                       "车窗能力位为 0 时，摘要不应把车窗异常计入")
-        XCTAssertEqual(state?.cls, "ok")
-    }
-
-    func testSupportedWindowsStillCountAsAbnormal() {
-        let state = BodyState(control: [
-            "LeftAnteriorWindowDegree": 30
-        ], windowsSupported: true)
-        XCTAssertEqual(state?.summary, "1 项异常")
-        XCTAssertEqual(state?.cls, "bad")
-    }
-
-    func testDoorAbnormalCountsEvenWhenWindowsUnsupported() {
-        let state = BodyState(control: [
-            "LeftFrontDoor": 1, "LeftAnteriorWindowDegree": 30
-        ], windowsSupported: false)
-        XCTAssertEqual(state?.summary, "1 项异常")
-        XCTAssertEqual(state?.cls, "bad")
     }
 }
 

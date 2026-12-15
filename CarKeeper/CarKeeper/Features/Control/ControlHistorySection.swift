@@ -25,11 +25,15 @@ struct ControlHistoryCard: View {
 
     private var filteredRuns: [AppStore.HistoryEntry] {
         switch historyFilter {
-        case "ok": return runs.filter { $0.success && $0.confirmed }
-        case "fail": return runs.filter { !$0.success && $0.confirmed }
-        case "unknown": return runs.filter { !$0.confirmed }
+        case "ok": return runs.filter { outcome($0) == .confirmedSuccess }
+        case "fail": return runs.filter { outcome($0) == .confirmedFailure }
+        case "unknown": return runs.filter { outcome($0) == .unconfirmed }
         default: return runs
         }
+    }
+
+    private func outcome(_ r: AppStore.HistoryEntry) -> CommandOutcome {
+        CommandOutcome(success: r.success, confirmed: r.confirmed)
     }
 
     private var historyFilterOptions: [(value: String, title: String)] {

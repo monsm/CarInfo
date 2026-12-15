@@ -44,17 +44,8 @@ final class CommandCenter: ObservableObject {
     // getting a `taskId` back and `finish()` writing the outcome into
     // `commandHistory`, that in-flight state is gone for good - the car
     // may have actually executed the command, but the user sees no trace
-    // of it on next launch. `pendingKey` persists just enough to let the
-    // next cold start ask the server once, directly, what happened.
-    private static let pendingKey = "carkeeper_pending_control_task"
-
-    private struct PendingCommand: Codable {
-        let taskId: String
-        let cmd: String
-        let name: String
-        let startedAt: String
-        let carId: String
-    }
+    // of it on next launch. `ControlPendingStore` persists just enough to
+    // let the next cold start ask the server once, directly, what happened.
 
     private static let seq: () -> Int = {
         var n = 0
@@ -65,18 +56,15 @@ final class CommandCenter: ObservableObject {
     private init() {}
 
     private func savePending(_ p: PendingCommand) {
-        if let data = try? JSONEncoder().encode(p) {
-            UserDefaults.standard.set(data, forKey: Self.pendingKey)
-        }
+        ControlPendingStore.save(p)
     }
 
     private func clearPending() {
-        UserDefaults.standard.removeObject(forKey: Self.pendingKey)
+        ControlPendingStore.clear()
     }
 
     private func loadPending() -> PendingCommand? {
-        guard let data = UserDefaults.standard.data(forKey: Self.pendingKey) else { return nil }
-        return try? JSONDecoder().decode(PendingCommand.self, from: data)
+        ControlPendingStore.load()
     }
 
     func send(cmd: String, temperature: Int, pin: String, displayName: String) {
@@ -92,14 +80,14 @@ final class CommandCenter: ObservableObject {
         sendToken = token
         sendTask = Task { @MainActor in
             do {
-                let data = try await APIClient.shared.sendControlCommand(
+                let receipt = try await CommandService.submit(
                     cmd: cmd, carId: store.vehicle.carId,
                     pin: pin, temperature: temperature)
                 if Task.isCancelled || store.isLoggedIn == false {
                     if sendToken == token { sendTask = nil; sendToken = nil }
                     return
                 }
-                let taskId = data.flatMap { ciString($0, ["TaskId", "taskId"]) } ?? ""
+                let taskId = receipt.taskId
                 if !taskId.isEmpty {
                     running?.taskId = taskId
                     savePending(PendingCommand(taskId: taskId, cmd: cmd, name: displayName,
@@ -107,7 +95,8 @@ final class CommandCenter: ObservableObject {
                                                carId: store.vehicle.carId))
                     startPolling(taskId: taskId, run: run)
                 } else {
-                    finish(run, ok: true, text: "执行成功", desc: "服务端已受理")
+                    finish(run, ok: false, text: "已提交",
+                           desc: "服务端已受理，未收到车端确认", neutral: true)
                 }
             } catch {
                 if Task.isCancelled { if sendToken == token { sendTask = nil; sendToken = nil }; return }
