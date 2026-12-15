@@ -11,7 +11,6 @@ opt_in_rules:
   - closure_body_length
   - closure_end_indentation
   - closure_spacing
-  - collects_testcase
   - conditional_returns_on_newline
   - contains_over_filter_is_empty
   - contains_over_filter_count
@@ -30,7 +29,7 @@ opt_in_rules:
   - flatmap_over_map_reduce
   - force_unwrapping
   - implicitly_unwrapped_optional
-  - join_absolute_paths
+  - indentation_width
   - last_where
   - legacy_hashing
   - legacy_random
@@ -110,8 +109,8 @@ function_body_length:
   warning: 160
   error: 300
 
-indentation_size:
-  size: 4
+indentation_width:
+  indentation_width: 4
 
 trailing_whitespace:
   ignores_empty_lines: true

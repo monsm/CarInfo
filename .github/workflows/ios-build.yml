@@ -2,7 +2,7 @@ name: iOS Build (Unsigned)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'seed/swiftlint' ]
     # 只改文档的提交不跑 CI（2026-09-24 加，为转私有后的额度）。
     #
     # ⚠️ 2026-12 审计修正：这里**不能**再写 `**.md`。`scan/localstore.py` 把
@@ -57,6 +57,10 @@ permissions:
 env:
   XCODEGEN_VERSION: 2.43.0
   XCODEGEN_SHA256: a4847ed77d3341a4d24049bc4424a3babca4c94ff1dcaaee923eaca2b32c678f
+  # SwiftLint 钉死版本（ADR-0014）：规则集随版本变，基线只在同一版本下可比。
+  # 校验和写死在这里 —— Release 标签可变，没有校验时上游被替换也不会有任何东西出声。
+  SWIFTLINT_VERSION: 0.65.1
+  SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
 
 jobs:
   # 先跑一遍本地静态检查器（Linux，秒级）。
@@ -82,6 +86,33 @@ jobs:
           # 默认的 depth 1 拿不到它（拿不到时会退回 HEAD，而 CI 的工作区就是 HEAD，
           # 于是检查恒为空：「没检查」长得和「没问题」一模一样）。多拉一层是它的前提。
           fetch-depth: 2
+
+      - name: 安装 SwiftLint ${{ env.SWIFTLINT_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/swiftlint.zip \
+            "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip"
+          echo "${SWIFTLINT_SHA256}  /tmp/swiftlint.zip" | sha256sum -c -
+          unzip -q /tmp/swiftlint.zip -d /tmp/swiftlint
+          sudo install -m 0755 /tmp/swiftlint/swiftlint /usr/local/bin/swiftlint
+          swiftlint --version
+
+      # 【一次性 · 只在 seed 分支上】把当前违规如实写成基线。
+      # 基线必须由**跑 lint 的那台机器**生成 —— 规则集随平台与版本变，
+      # 所以这一步只在 Linux 上跑，产物作为 artifact 带回来提交。
+      # 合并到 main 之前本步骤会被删掉（main 上永远不自动生成基线）。
+      - name: 生成 SwiftLint 基线（一次性）
+        if: github.ref == 'refs/heads/seed/swiftlint'
+        run: |
+          python3 scan/swiftlintgate.py --seed
+          mkdir -p /tmp/seed
+          cp scan/swiftlint_baseline.json /tmp/seed/swiftlint_baseline.json
+      - name: 上传 SwiftLint 基线
+        if: github.ref == 'refs/heads/seed/swiftlint'
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftlint-baseline
+          path: /tmp/seed/swiftlint_baseline.json
 
       - name: 静态检查器
         run: |
@@ -200,11 +231,14 @@ jobs:
           echo "::group::selftestcover.py --selftest"
           python3 scan/selftestcover.py --selftest
           echo "::endgroup::"
+          echo "::group::swiftlintgate.py --selftest"
+          python3 scan/swiftlintgate.py --selftest
+          echo "::endgroup::"
 
   build-unsigned-ipa:
     name: Build unsigned IPA
     needs: static-gate
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'push' && github.ref != 'refs/heads/seed/swiftlint') || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     permissions:
       contents: write
