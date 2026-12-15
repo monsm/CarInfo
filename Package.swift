@@ -18,6 +18,18 @@ let package = Package(
                 "Services/PollingPolicy.swift",
                 "Models/ApiModels.swift",
                 "Features/Control/ControlBody.swift",
+                "Models/AppInfo.swift",
+                "Models/DTC.swift",
+                "Models/MaintenanceConstants.swift",
+                "Models/NetworkContracts.swift",
+                "Models/ViewModels.swift",
+                "Models/ViewModels+Telemetry.swift",
+                "Services/CellHealthHistoryStore.swift",
+                "Services/ControlPendingStore.swift",
+                "Services/DateText.swift",
+                "Services/HistoryStore.swift",
+                "Services/MD5.swift",
+                "Services/TyreHistoryStore.swift",
             ]
         ),
         .testTarget(

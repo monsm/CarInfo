@@ -194,7 +194,7 @@
       "性能": 8.22,
       "数据层与网络": 6.64,
       "架构分层": 6.09,
-      "测试与 CI": 8.03,
+      "测试与 CI": 8.61,
       "状态管理": 6.31
     },
     "metrics": {
@@ -231,14 +231,14 @@
       "singletons_feats_stores": 4,
       "source_roots": 1,
       "store_files": 6,
-      "store_network_tests": 23,
+      "store_network_tests": 31,
       "swiftlint_in_ci": 0,
-      "test_count": 105,
+      "test_count": 143,
       "tests_on_push": 1,
       "typedict_total": 179,
       "zero_a11y_files": 0
     },
-    "total": 60.63
+    "total": 61.21
   },
   "spec": {
     "a11y_adr": {
