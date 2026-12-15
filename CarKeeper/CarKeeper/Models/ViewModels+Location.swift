@@ -15,19 +15,19 @@ extension VM {
     /// `private` in Swift is file-scoped (an `extension VM` in a different
     /// file could not see it).
     private static func resolvedLocation(_ cache: [String: Any?]) -> CACarLocation? {
-        let locRaw = CACarLocation(dict: ciVal(cache, "location"))
+        let locRaw = CACarLocation(FlexObject(ciVal(cache, "location")))
         guard let locRaw else {
-            return CACarPm25(dict: ciVal(cache, "pm25"))?.carLocationResp
+            return CACarPm25(FlexObject(ciVal(cache, "pm25")))?.carLocationResp
         }
         let hasAddr = !(locRaw.addrDesc ?? "").isEmpty
         let hasCoord = locRaw.lat != nil && locRaw.lng != nil
         if hasAddr || hasCoord { return locRaw }
-        return CACarPm25(dict: ciVal(cache, "pm25"))?.carLocationResp ?? locRaw
+        return CACarPm25(FlexObject(ciVal(cache, "pm25")))?.carLocationResp ?? locRaw
     }
 
     static func locStatus(_ cache: [String: Any?]) -> LocModel {
         let control = ciVal(cache, "control")
-        let typedControl = CAControlStatus(dict: control)
+        let typedControl = CAControlStatus(FlexObject(control))
         let hasCtrl = control != nil
         let loc = resolvedLocation(cache)
         let gpsOk = loc?.validGps
@@ -52,7 +52,7 @@ extension VM {
     }
 
     static func isMovingFast(_ cache: [String: Any?]) -> Bool {
-        guard let location = CACarLocation(dict: ciVal(cache, "location")) else { return false }
+        guard let location = CACarLocation(FlexObject(ciVal(cache, "location"))) else { return false }
         return (location.speed ?? 0) > 0
     }
 

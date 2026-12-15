@@ -6,8 +6,8 @@ import Foundation
 extension VM {
 
     static func chargePowerKW(_ charge: [String: Any]?, _ control: [String: Any]?) -> Double? {
-        let typedCharge = CAChargeInfo(dict: charge)
-        let typedControl = CAControlStatus(dict: control)
+        let typedCharge = CAChargeInfo(FlexObject(charge))
+        let typedControl = CAControlStatus(FlexObject(control))
         if let p = typedCharge?.chargPower, p > 0.1 { return p }
         guard let v = typedControl?.totalVoltage,
               let a = typedControl?.totalCurrent, a > 0 else { return nil }
@@ -17,8 +17,8 @@ extension VM {
     static func energy(_ cache: [String: Any?], _ car: [String: Any]?) -> EnergyModel {
         let control = ciVal(cache, "control")
         let charge = ciVal(cache, "charge")
-        let typedControl = CAControlStatus(dict: control)
-        let typedCharge = CAChargeInfo(dict: charge)
+        let typedControl = CAControlStatus(FlexObject(control))
+        let typedCharge = CAChargeInfo(FlexObject(charge))
         let hasCtrl = control != nil
 
         let socStr = typedCharge?.remainPower.map { String(Int($0.rounded())) }
@@ -66,7 +66,7 @@ extension VM {
 
         let carName: String
         if let car {
-            let typedCar = CACar(dict: car)
+            let typedCar = CACar(FlexObject(car))
             let cname = typedCar?.carName ?? ""
             let plate = typedCar?.plateNumber ?? ""
             carName = "\(cname) \(plate)".trimmingCharacters(in: .whitespaces)

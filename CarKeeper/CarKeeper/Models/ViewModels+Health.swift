@@ -6,7 +6,7 @@ import Foundation
 extension VM {
 
     static func healthModel(_ checkRaw: [String: Any]?) -> HealthModel? {
-        guard let d = CACheckResult(dict: checkRaw) else { return nil }
+        guard let d = CACheckResult(FlexObject(checkRaw)) else { return nil }
         let score = d.score
         let map: [String: [String: String]] = [
             "normal": ["cls": "ok", "cn": "正常"], "ok": ["cls": "ok", "cn": "正常"],

@@ -177,9 +177,9 @@ final class AppStore: @unchecked Sendable {
             vehicle.cars = carsRes
             if let u = userRes { user = u }
             let savedCarId = UserDefaults.standard.string(forKey: Self.selectedCarIdKey) ?? ""
-            let picked = vehicle.cars.first { (CACar(dict: $0)?.carId ?? "") == savedCarId } ?? vehicle.cars.first
+            let picked = vehicle.cars.first { (CACar(FlexObject($0))?.carId ?? "") == savedCarId } ?? vehicle.cars.first
             if let first = picked {
-                let id = CACar(dict: first)?.carId ?? ""
+                let id = CACar(FlexObject(first))?.carId ?? ""
                 vehicle.car = first
                 vehicle.carId = id
                 if !savedCarId.isEmpty { UserDefaults.standard.set(id, forKey: Self.selectedCarIdKey) }
@@ -338,8 +338,8 @@ final class AppStore: @unchecked Sendable {
             recordHistory()
         }
         if let msgs = patch["messages"] as? [[String: Any]] {
-            let soc = CAChargeInfo(dict: charge.cache)?.remainPower.map { Int($0) }
-            let mileage = CAControlStatus(dict: control.cache)?.totalOdometer.map { Int($0.rounded()) }
+            let soc = CAChargeInfo(FlexObject(charge.cache))?.remainPower.map { Int($0) }
+            let mileage = CAControlStatus(FlexObject(control.cache))?.totalOdometer.map { Int($0.rounded()) }
             let fallbackSoc = charge.energyHistory.last?.soc ?? 0
             trip.ingestEvents(msgs, carId: vehicle.carId, soc: soc, mileage: mileage,
                               fallbackSoc: fallbackSoc) { [weak self] loc, at, addr in
@@ -349,7 +349,7 @@ final class AppStore: @unchecked Sendable {
         if let chargeDict = patch["charge"] as? [String: Any] {
             // Truncating (not rounding) to match the pre-existing
             // `ciNumberInt` behavior this replaces (see round 2).
-            let typedCharge = CAChargeInfo(dict: chargeDict)
+            let typedCharge = CAChargeInfo(FlexObject(chargeDict))
             let soc = typedCharge?.remainPower.map { Int($0) }
             let range = typedCharge?.remainedPowerMile.map { Int($0) }
             if let soc, let range {
@@ -367,7 +367,7 @@ final class AppStore: @unchecked Sendable {
                 isOfflineMode = true
             }
         }
-        if let loc = CACarLocation(dict: patch["location"] as? [String: Any]),
+        if let loc = CACarLocation(FlexObject(patch["location"] as? [String: Any])),
            let lat = loc.lat, let lng = loc.lng {
             DriveTrace.shared.ingest(CLLocationCoordinate2D(latitude: lat, longitude: lng),
                                      moving: location.isCarMoving)
@@ -398,7 +398,7 @@ final class AppStore: @unchecked Sendable {
         if let cell = bm.cellStats, let score = AN.cellConsistencyScore(cell.bars) {
             CellHealthHistoryStore.shared.record(score: score.score)
         }
-        let typedControlForTyres = CAControlStatus(dict: controlCache)
+        let typedControlForTyres = CAControlStatus(FlexObject(controlCache))
         if let asym = AN.tyreAsymmetry(lf: typedControlForTyres?.leftFrontTireTemperature,
                                        rf: typedControlForTyres?.rightFrontTireTemperature,
                                        lr: typedControlForTyres?.leftRearTireTemperature,
@@ -406,7 +406,7 @@ final class AppStore: @unchecked Sendable {
             TyreHistoryStore.shared.record(diffC: asym.maxDiffC)
         }
 
-        if let km = CAControlStatus(dict: controlCache)?.totalOdometer, km > 0 {
+        if let km = CAControlStatus(FlexObject(controlCache))?.totalOdometer, km > 0 {
             let intKm = Int(km.rounded())
             let previous = UserDefaults.standard.integer(forKey: Self.currentMileageKey)
             if vehicle.totalMileage != intKm { vehicle.totalMileage = intKm }

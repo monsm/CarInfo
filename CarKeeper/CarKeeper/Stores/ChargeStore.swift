@@ -37,7 +37,7 @@ final class ChargeStore {
     /// documented in round 2's summary (section 2.1, point 1).
     var isCharging: Bool {
         guard cache != nil else { return false }
-        let typedCharge = CAChargeInfo(dict: cache)
+        let typedCharge = CAChargeInfo(FlexObject(cache))
         return ChargingState(raw: typedCharge?.chrgStatus).isCharging
     }
 }

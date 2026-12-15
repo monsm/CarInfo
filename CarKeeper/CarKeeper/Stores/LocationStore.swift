@@ -43,7 +43,7 @@ final class LocationStore {
     /// specific to `VM.locStatus`/`headingDegFast`'s heading/address
     /// resolution, not to this raw-coordinate accessor).
     var currentLocation: CLLocation? {
-        guard let loc = CACarLocation(dict: cache), let lat = loc.lat, let lng = loc.lng else {
+        guard let loc = CACarLocation(FlexObject(cache)), let lat = loc.lat, let lng = loc.lng else {
             return nil
         }
         return CLLocation(latitude: lat, longitude: lng)

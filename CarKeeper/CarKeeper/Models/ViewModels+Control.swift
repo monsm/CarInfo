@@ -22,7 +22,7 @@ extension VM {
     }
 
     static func activeAlarms(_ cache: [String: Any?]) -> [String] {
-        guard let control = CAControlStatus(dict: cacheObject(cache, "control")) else { return [] }
+        guard let control = CAControlStatus(FlexObject(cacheObject(cache, "control"))) else { return [] }
         // Round 6 fix: these two real alarm bits follow the exact same
         // "0 = 正常" convention as every other flag in this list below, but
         // were never modeled before this pass (see NetworkContracts.swift)
@@ -50,7 +50,7 @@ extension VM {
 
     static func bodyStatus(_ cache: [String: Any?]) -> [StatusChip] {
         let control = ciVal(cache, "control")
-        let typedControl = CAControlStatus(dict: control)
+        let typedControl = CAControlStatus(FlexObject(control))
         let hasCtrl = control != nil
 
         func mk(_ label: String, _ ok: Bool?, _ text: String) -> StatusChip {
@@ -103,10 +103,10 @@ extension VM {
 
     static func driveStatus(_ cache: [String: Any?]) -> DriveModel {
         let control = ciVal(cache, "control")
-        let typedControl = CAControlStatus(dict: control)
+        let typedControl = CAControlStatus(FlexObject(control))
         let hasCtrl = control != nil
         let location = ciVal(cache, "location")
-        let typedLocation = CACarLocation(dict: location)
+        let typedLocation = CACarLocation(FlexObject(location))
         let speed = typedLocation?.speed
 
         let motor = typedControl?.driveMotorData.first
@@ -144,10 +144,10 @@ extension VM {
 
     static func comfortStatus(_ cache: [String: Any?]) -> ComfortModel {
         let control = ciVal(cache, "control")
-        let typedControl = CAControlStatus(dict: control)
+        let typedControl = CAControlStatus(FlexObject(control))
         let hasCtrl = control != nil
         let pmRaw = ciVal(cache, "pm25")
-        let typedPm = CACarPm25(dict: pmRaw)
+        let typedPm = CACarPm25(FlexObject(pmRaw))
         // Round 2 bug fix (log-verified): the real `getControlStatus` payload
         // nests this object under the lowercase key "air" (confirmed by
         // `changan_net_log_20260922.log`, e.g. `"air":{"temperature":"26",
@@ -215,7 +215,7 @@ extension VM {
 
     static func tyreStatus(_ cache: [String: Any?]) -> TyreModel {
         let control = ciVal(cache, "control")
-        let typedControl = CAControlStatus(dict: control)
+        let typedControl = CAControlStatus(FlexObject(control))
         let hasCtrl = control != nil
 
         func item(_ label: String, _ pres: Double?, _ temp: Double?, _ warnVal: Double?) -> TyreItem {

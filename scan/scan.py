@@ -389,6 +389,7 @@ def load_baseline_cache():
 
 
 VERIFIED_SDK_ADDITIONS = {
+    "flatMap": "Swift 标准库 Optional.flatMap / Collection.flatMap（Swift 1.0+；FreeFunc-flatMap）—— 容错取值链里把「有值就转换、没值就保持 nil」接起来",
     "getWhite": "UIColor.getWhite(_:alpha:) -> Bool（UIKit，iOS 5+）—— 灰阶色（.white/.black/动态灰）取分量时 getRed 会失败，需回退到白色分量",
     "CGImageSourceCreateWithData": "ImageIO.CGImageSourceCreateWithData(_:_:)（iOS 4+；externalID c:@F@CGImageSourceCreateWithData）—— 壁纸按目标像素下采样解码，避免整张 4K 图展开到内存",
     "CGImageSourceCreateThumbnailAtIndex": "ImageIO.CGImageSourceCreateThumbnailAtIndex(_:_:_:)（iOS 4+；externalID c:@F@CGImageSourceCreateThumbnailAtIndex）—— 生成下采样缩略图",

@@ -203,8 +203,8 @@ final class CIPickTests: XCTestCase {
 final class NetworkContractsTests: XCTestCase {
 
     func testCACarNilForNilAndEmptyDicts() {
-        XCTAssertNil(CACar(dict: nil))
-        XCTAssertNil(CACar(dict: [:]))
+        XCTAssertNil(CACar(FlexObject(nil)))
+        XCTAssertNil(CACar(FlexObject([:])))
     }
 
     func testCACarTolerantDecodeAcceptsMixedCaseAndStringNumbers() {
@@ -217,7 +217,7 @@ final class NetworkContractsTests: XCTestCase {
             "maintainSpaceMileage": "12000.5",
             "ISPRIVACYDRVINGHISTORY": 1
         ]
-        let car = CACar(dict: dict)
+        let car = CACar(FlexObject(dict))
         XCTAssertEqual(car?.carId, "car-1")
         XCTAssertEqual(car?.vin, "LS6A3E0TEST123456")
         XCTAssertEqual(car?.carName, "电车")
@@ -228,7 +228,7 @@ final class NetworkContractsTests: XCTestCase {
     }
 
     func testCACarMissingFieldsStayNil() {
-        let car = CACar(dict: ["carId": "car-2"])
+        let car = CACar(FlexObject(["carId": "car-2"]))
         XCTAssertEqual(car?.carId, "car-2")
         XCTAssertNil(car?.vin)
         XCTAssertNil(car?.isNev)
@@ -244,7 +244,7 @@ final class NetworkContractsTests: XCTestCase {
             "chargDeltMins": "286",
             "chargingPower": "7.2"
         ]
-        let info = CAChargeInfo(dict: dict)
+        let info = CAChargeInfo(FlexObject(dict))
         XCTAssertEqual(info?.chrgStatus, "3")
         XCTAssertEqual(info?.remainPower, 66.5)
         XCTAssertEqual(info?.chargeReservationStatus, 1)
@@ -260,7 +260,7 @@ final class NetworkContractsTests: XCTestCase {
             "realnameAuthed": "true",
             "status": 1
         ]
-        let info = CAUserInfo(dict: dict)
+        let info = CAUserInfo(FlexObject(dict))
         XCTAssertEqual(info?.userId, "user-1")
         XCTAssertEqual(info?.mobile, "13986240310")
         XCTAssertEqual(info?.realnameAuthed, true)
@@ -270,7 +270,7 @@ final class NetworkContractsTests: XCTestCase {
     func testCACarLocationKeepsRawHeading() {
         let dict: [String: Any] = ["lng": "114.2323", "lat": 30.52225, "heading": 550.4,
                                    "validGps": "true", "status": "2"]
-        let loc = CACarLocation(dict: dict)
+        let loc = CACarLocation(FlexObject(dict))
         XCTAssertEqual(loc?.lng, 114.2323)
         XCTAssertEqual(loc?.lat, 30.52225)
         XCTAssertEqual(loc?.heading, 550.4)
@@ -285,7 +285,7 @@ final class NetworkContractsTests: XCTestCase {
             "vehicleTemperature": "21.5",
             "carLocationResp": ["lng": 114.1, "lat": 30.5] as [String: Any]
         ]
-        let pm25 = CACarPm25(dict: dict)
+        let pm25 = CACarPm25(FlexObject(dict))
         XCTAssertEqual(pm25?.pm25InnnerCarValue, "-1")
         XCTAssertEqual(pm25?.pm25OuterCarValue, "20.0")
         XCTAssertEqual(pm25?.vehicleTemperature, 21.5)
@@ -313,7 +313,7 @@ final class NetworkContractsTests: XCTestCase {
                 ["chargeTemperatureProbeNum": "8", "probeTemperatures": [21, "22.5"] as [Any]] as [String: Any]
             ] as [Any]
         ]
-        let status = CAControlStatus(dict: dict)
+        let status = CAControlStatus(FlexObject(dict))
         XCTAssertEqual(status?.vin, "vin-1")
         XCTAssertEqual(status?.carMode, 2)
         XCTAssertEqual(status?.soc, 66.5)
@@ -333,7 +333,7 @@ final class NetworkContractsTests: XCTestCase {
             "soc": 50,
             "motorData": [["num": 3, "state": "on"] as [String: Any]] as [Any]
         ]
-        let status = CAControlStatus(dict: dict)
+        let status = CAControlStatus(FlexObject(dict))
         XCTAssertEqual(status?.driveMotorData.count, 1)
         XCTAssertEqual(status?.driveMotorData.first?.num, 3)
     }
@@ -349,7 +349,7 @@ final class NetworkContractsTests: XCTestCase {
                  "child": [["itemName": "安全气囊系统状态", "status": "normal", "detectValue": "0"] as [String: Any]] as [Any]] as [String: Any]
             ] as [Any]
         ]
-        let result = CACheckResult(dict: dict)
+        let result = CACheckResult(FlexObject(dict))
         XCTAssertEqual(result?.score, 98.5)
         XCTAssertEqual(result?.normalCount, 5)
         XCTAssertEqual(result?.details.first?.itemName, "电器系统")
@@ -358,13 +358,13 @@ final class NetworkContractsTests: XCTestCase {
     }
 
     func testCAMessageRowAndTokenRefreshDecodeAliases() {
-        let row = CAMessageRow(dict: ["id": "m1", "readStatus": "1", "jumpParam": "{}"])
+        let row = CAMessageRow(FlexObject(["id": "m1", "readStatus": "1", "jumpParam": "{}"]))
         XCTAssertEqual(row?.readStatus, 1)
         XCTAssertEqual(row?.jumpParam, "{}")
-        let token = CATokenRefreshResult(dict: [
+        let token = CATokenRefreshResult(FlexObject([
             "status_code": "0", "access_token": "a-token", "refresh_token": "r-token",
             "expires_in": "86400"
-        ])
+        ]))
         XCTAssertEqual(token?.statusCode, 0)
         XCTAssertEqual(token?.accessToken, "a-token")
         XCTAssertEqual(token?.refreshToken, "r-token")

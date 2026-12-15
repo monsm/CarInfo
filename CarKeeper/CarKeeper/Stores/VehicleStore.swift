@@ -77,7 +77,7 @@ final class VehicleStore {
     func select(_ idx: Int) -> String? {
         guard cars.indices.contains(idx) else { return nil }
         let c = cars[idx]
-        let newId = CACar(dict: c)?.carId ?? ""
+        let newId = CACar(FlexObject(c))?.carId ?? ""
         car = c
         carId = newId
         UserDefaults.standard.set(newId, forKey: AppStore.selectedCarIdKey)

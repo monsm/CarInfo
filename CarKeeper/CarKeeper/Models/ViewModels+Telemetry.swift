@@ -57,8 +57,8 @@ extension VM {
         // file's "nothing in this app consumes" header note) - read them
         // the same raw way the old call site did, via `ci*` directly.
         let controlRaw = ciVal(cache, "control")
-        let control = CAControlStatus(dict: controlRaw)
-        let car = CACar(dict: carRaw)
+        let control = CAControlStatus(FlexObject(controlRaw))
+        let car = CACar(FlexObject(carRaw))
         var groups: [TelemetryGroup] = []
 
         // MARK: 整车状态

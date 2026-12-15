@@ -22,6 +22,7 @@ let package = Package(
                 "Models/DTC.swift",
                 "Models/MaintenanceConstants.swift",
                 "Models/NetworkContracts.swift",
+                "Models/FlexObject.swift",
                 "Models/ViewModels.swift",
                 "Models/ViewModels+Telemetry.swift",
                 "Services/CellHealthHistoryStore.swift",

@@ -11,7 +11,7 @@ extension VM {
     ) -> (options: [(id: String, name: String)], index: Int,
           car: [String: Any]?, count: Int) {
         let options = cars.map { c in
-            let typed = CACar(dict: c)
+            let typed = CACar(FlexObject(c))
             let cname = typed?.carName ?? ""
             let plate = typed?.plateNumber ?? ""
             let name = "\(cname) \(plate)".trimmingCharacters(in: .whitespaces)
@@ -24,8 +24,8 @@ extension VM {
     }
 
     static func maintenancePlan(_ carRaw: [String: Any]?, _ control: [String: Any]?) -> MaintenancePlan? {
-        let typedControl = CAControlStatus(dict: control)
-        let typedCar = CACar(dict: carRaw)
+        let typedControl = CAControlStatus(FlexObject(control))
+        let typedCar = CACar(FlexObject(carRaw))
         guard let cur = typedControl?.totalOdometer, cur > 0 else { return nil }
         let srvLast = typedCar?.lastMaintainMileage.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
         let srvInterval = typedCar?.maintainSpaceMileage.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
@@ -39,7 +39,7 @@ extension VM {
 
     static func vehicleSummary(_ carRaw: [String: Any]?, _ control: [String: Any]? = nil) -> VehicleSummary? {
         guard carRaw != nil else { return nil }
-        let c = CACar(dict: carRaw)
+        let c = CACar(FlexObject(carRaw))
         let pinCN: [String: String] = ["exist": "已设置", "none": "未设置"]
         let pinKey = (c?.pin ?? "").lowercased()
         let insuranceEnd = VM.antiSentinel(c?.insuranceEndDate) ?? ""
@@ -81,7 +81,7 @@ extension VM {
 
     static func userModel(_ uRaw: [String: Any]?) -> UserVM? {
         guard uRaw != nil else { return nil }
-        let u = CAUserInfo(dict: uRaw)
+        let u = CAUserInfo(FlexObject(uRaw))
         let name = (u?.userFullname ?? u?.userNickname) ?? ""
         let nameFinal = name.isEmpty ? "车主" : name
         let mobile = u?.mobile ?? ""

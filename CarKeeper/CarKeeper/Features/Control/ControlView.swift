@@ -106,7 +106,7 @@ struct ControlView: View {
         // home. Placed right after the comfort card, same control-cache
         // family as "body"/"comfort" above it.
         let tyreModel = VM.tyreStatus(store.caches)
-        let typedControlForTyreCard = CAControlStatus(dict: ciVal(store.caches, "control"))
+        let typedControlForTyreCard = CAControlStatus(FlexObject(ciVal(store.caches, "control")))
         let tyreAsym = AN.tyreAsymmetry(lf: typedControlForTyreCard?.leftFrontTireTemperature,
                                         rf: typedControlForTyreCard?.rightFrontTireTemperature,
                                         lr: typedControlForTyreCard?.leftRearTireTemperature,

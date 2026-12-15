@@ -71,7 +71,7 @@
       "CarKeeper/CarKeeper/Models/Analysis.swift|comment": 27,
       "CarKeeper/CarKeeper/Models/AppDomain.swift|comment": 13,
       "CarKeeper/CarKeeper/Models/DisplayModels.swift|comment": 5,
-      "CarKeeper/CarKeeper/Models/NetworkContracts.swift|comment": 152,
+      "CarKeeper/CarKeeper/Models/NetworkContracts.swift|comment": 149,
       "CarKeeper/CarKeeper/Models/ViewModels+Charge.swift|comment": 9,
       "CarKeeper/CarKeeper/Models/ViewModels+Control.swift|comment": 32,
       "CarKeeper/CarKeeper/Models/ViewModels+Health.swift|comment": 1,
@@ -140,7 +140,7 @@
       "CarKeeper/CarKeeper/Models/Analysis.swift|[String: Any]": 3,
       "CarKeeper/CarKeeper/Models/ApiModels.swift|[String: Any]": 27,
       "CarKeeper/CarKeeper/Models/AppDomain.swift|[String: Any]": 8,
-      "CarKeeper/CarKeeper/Models/NetworkContracts.swift|[String: Any]": 15,
+      "CarKeeper/CarKeeper/Models/FlexObject.swift|[String: Any]": 6,
       "CarKeeper/CarKeeper/Models/ViewModels+Charge.swift|[String: Any]": 4,
       "CarKeeper/CarKeeper/Models/ViewModels+Control.swift|[String: Any]": 5,
       "CarKeeper/CarKeeper/Models/ViewModels+Health.swift|[String: Any]": 1,
@@ -167,9 +167,9 @@
       "可访问性": 8.93,
       "工程化配置": 8.18,
       "性能": 8.22,
-      "数据层与网络": 6.64,
+      "数据层与网络": 6.75,
       "架构分层": 7.17,
-      "测试与 CI": 8.61,
+      "测试与 CI": 8.83,
       "状态管理": 7.11
     },
     "metrics": {
@@ -208,12 +208,12 @@
       "store_files": 6,
       "store_network_tests": 31,
       "swiftlint_in_ci": 0,
-      "test_count": 143,
+      "test_count": 157,
       "tests_on_push": 1,
-      "typedict_total": 179,
+      "typedict_total": 170,
       "zero_a11y_files": 0
     },
-    "total": 63.22
+    "total": 63.55
   },
   "spec": {
     "a11y_adr": {

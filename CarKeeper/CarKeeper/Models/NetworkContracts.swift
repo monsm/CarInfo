@@ -20,21 +20,21 @@ import Foundation
 // (ApiModels.swift). They give every important endpoint a compile-time
 // checked, documented field list matching the real payloads below.
 //
-// Round 2 update: as of this pass these types are no longer just available-
-// but-unused scaffolding - `VM` (ViewModels.swift) decodes every cache-backed
-// read through them internally (`CAControlStatus(dict:)`, `CAChargeInfo(dict:)`,
-// `CACarLocation(dict:)`, `CACarPm25(dict:)`, `CACheckResult(dict:)`,
-// `CAUserInfo(dict:)`, `CACar(dict:)`) in place of per-call-site
-// `ciString`/`ciNumber(dict, [...])` string-key lookups, while every VM
-// function keeps its original `[String: Any?]`/`[String: Any]?` parameter
+// Round 2 update: `VM` (ViewModels.swift) decodes every cache-backed
+// read through these types in place of per-call-site `ciString`/`ciNumber`
+// string-key lookups, while every VM function keeps its original parameter
 // and return types so no caller anywhere in Features/AppStore changes. The
-// raw `[String: Any]` dictionaries themselves are still what `AppStore.caches`
-// stores and what the raw-dump debug views (`RawDataSection`, `DevView`,
+// raw dictionaries themselves are still what `AppStore.caches` stores and
+// what the raw-dump debug views (`RawDataSection`, `DevView`,
 // `MessageProbeSection`) read directly - those intentionally need the full,
 // untyped payload (including the 100+ fields this file does not model), so
 // the cache storage itself was deliberately left as dictionaries rather than
 // replaced with these structs. See REFACTOR_SUMMARY.md round 2 section for
 // the full rationale and the file-by-file diff.
+//
+// B6 update (2026-12-15): every init now takes a `FlexObject` (the typed,
+// case-insensitive, string/number tolerant container in Models/FlexObject.swift)
+// instead of a raw dictionary - tolerance is unchanged, the shape is typed.
 //
 // Every struct below is deliberately a *subset* of the real payload: only
 // the fields this app actually reads (cross-referenced against
@@ -67,17 +67,6 @@ enum CAEndpoint {
     static let authRefresh = "/refresh"
 }
 
-/// Shared tolerant-number parsing for fields the backend sometimes encodes
-/// as JSON numbers and sometimes as numeric strings (see `BatteryVoltage`,
-/// `ProbeTemperatures` inside `getControlStatus`, confirmed in the log).
-private func caDoubleArray(_ dict: [String: Any]?, _ key: String) -> [Double] {
-    (ciPick(dict, [key]) as? [Any])?.compactMap { v -> Double? in
-        if let s = v as? String { return Double(s) }
-        if let n = v as? NSNumber { return n.doubleValue }
-        return nil
-    } ?? []
-}
-
 // MARK: - /appserver/api/user/getUserInfoByToken
 
 /// Matches the real `data` object, e.g.:
@@ -98,20 +87,20 @@ struct CAUserInfo {
     let registerTime: String?
     let realnameAuthed: Bool?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        userId = ciString(dict, ["userId"])
-        openId = ciString(dict, ["openId"])
-        mobile = ciString(dict, ["mobile"])
-        userNickname = ciString(dict, ["userNickname"])
-        userFullname = ciString(dict, ["userFullname"])
-        gender = ciString(dict, ["gender"])
-        birthday = ciString(dict, ["birthday"])
-        status = ciString(dict, ["status"])
-        source = ciString(dict, ["source"])
-        lastLoginTime = ciString(dict, ["lastLoginTime"])
-        registerTime = ciString(dict, ["registerTime"])
-        realnameAuthed = ciBool(dict, ["realnameAuthed"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        userId = o.string("userId")
+        openId = o.string("openId")
+        mobile = o.string("mobile")
+        userNickname = o.string("userNickname")
+        userFullname = o.string("userFullname")
+        gender = o.string("gender")
+        birthday = o.string("birthday")
+        status = o.string("status")
+        source = o.string("source")
+        lastLoginTime = o.string("lastLoginTime")
+        registerTime = o.string("registerTime")
+        realnameAuthed = o.bool("realnameAuthed")
     }
 }
 
@@ -158,33 +147,33 @@ struct CACar {
     /// raw string here rather than re-parsed, to avoid duplicating that logic.
     let funCode: String?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        carId = ciString(dict, ["carId"])
-        vin = ciString(dict, ["vin"])
-        carName = ciString(dict, ["carName"])
-        carNameForCar = ciString(dict, ["carNameForCar"])
-        seriesCode = ciString(dict, ["seriesCode"])
-        modelCode = ciString(dict, ["modelCode"])
-        confCode = ciString(dict, ["confCode"])
-        confName = ciString(dict, ["confName"])
-        engineNo = ciString(dict, ["engineNo"])
-        plateNumber = ciString(dict, ["plateNumber"])
-        pin = ciString(dict, ["pin"])
-        isNev = ciNumberInt(dict, ["isNev"])
-        isCaCar = ciBool(dict, ["isCaCar"])
-        insuranceCompany = ciString(dict, ["insuranceCompany"])
-        insurancePhone = ciString(dict, ["insurancePhone"])
-        insuranceEndDate = ciString(dict, ["insuranceEndDate"])
-        tserviceStatus = ciString(dict, ["tserviceStatus"])
-        tserviceEndtime = ciString(dict, ["tserviceEndtime"])
-        realnameAuthStatus = ciString(dict, ["realnameAuthStatus"])
-        maintainSpaceMileage = ciNumber(dict, ["maintainSpaceMileage"])
-        lastMaintainMileage = ciNumber(dict, ["lastMaintainMileage"])
-        currentDeviceType = ciString(dict, ["currentDeviceType"])
-        color = ciString(dict, ["color"])
-        isPrivacyDrvingHistory = ciNumberInt(dict, ["isPrivacyDrvingHistory"])
-        funCode = ciString(dict, ["funCode"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        carId = o.string("carId")
+        vin = o.string("vin")
+        carName = o.string("carName")
+        carNameForCar = o.string("carNameForCar")
+        seriesCode = o.string("seriesCode")
+        modelCode = o.string("modelCode")
+        confCode = o.string("confCode")
+        confName = o.string("confName")
+        engineNo = o.string("engineNo")
+        plateNumber = o.string("plateNumber")
+        pin = o.string("pin")
+        isNev = o.int("isNev")
+        isCaCar = o.bool("isCaCar")
+        insuranceCompany = o.string("insuranceCompany")
+        insurancePhone = o.string("insurancePhone")
+        insuranceEndDate = o.string("insuranceEndDate")
+        tserviceStatus = o.string("tserviceStatus")
+        tserviceEndtime = o.string("tserviceEndtime")
+        realnameAuthStatus = o.string("realnameAuthStatus")
+        maintainSpaceMileage = o.number("maintainSpaceMileage")
+        lastMaintainMileage = o.number("lastMaintainMileage")
+        currentDeviceType = o.string("currentDeviceType")
+        color = o.string("color")
+        isPrivacyDrvingHistory = o.int("isPrivacyDrvingHistory")
+        funCode = o.string("funCode")
     }
 }
 
@@ -220,24 +209,24 @@ struct CAChargeInfo {
     /// derive it from `totalVoltage * totalCurrent` (see `CAControlStatus`).
     let chargPower: Double?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        chrgStatus = ciString(dict, ["chrgStatus"])
-        remainPower = ciNumber(dict, ["remainPower"])
-        chargeReservationStatus = ciNumberInt(dict, ["chargeReservationStatus"])
-        chargeStarttime = ciString(dict, ["chargeStarttime"])
-        chargeStoptime = ciString(dict, ["chargeStoptime"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        chrgStatus = o.string("chrgStatus")
+        remainPower = o.number("remainPower")
+        chargeReservationStatus = o.int("chargeReservationStatus")
+        chargeStarttime = o.string("chargeStarttime")
+        chargeStoptime = o.string("chargeStoptime")
         // Double, not Int: VM formats this with `.rounded()` (see
         // `VM.energy`), so truncating here first would silently change the
         // displayed value for any fractional reading.
-        remainedPowerMile = ciNumber(dict, ["remainedPowerMile"])
-        powerLineStatus = ciNumberInt(dict, ["powerLineStatus"])
-        batteryChargeStatus = ciNumberInt(dict, ["batteryChargeStatus"])
-        chargDeltMins = ciNumberInt(dict, ["chargDeltMins"])
-        batteryHeatingStatus = ciNumberInt(dict, ["batteryHeatingStatus"])
-        reservationBatteryHeatingStatus = ciNumberInt(dict, ["reservationBatteryHeatingStatus"])
-        reservationUseVehicleTime = ciString(dict, ["reservationUseVehicleTime"])
-        chargPower = ciNumber(dict, ["chargPower", "chargingPower"])
+        remainedPowerMile = o.number("remainedPowerMile")
+        powerLineStatus = o.int("powerLineStatus")
+        batteryChargeStatus = o.int("batteryChargeStatus")
+        chargDeltMins = o.int("chargDeltMins")
+        batteryHeatingStatus = o.int("batteryHeatingStatus")
+        reservationBatteryHeatingStatus = o.int("reservationBatteryHeatingStatus")
+        reservationUseVehicleTime = o.string("reservationUseVehicleTime")
+        chargPower = o.number("chargPower", "chargingPower")
     }
 }
 
@@ -265,19 +254,19 @@ struct CACarLocation {
     let locationImgUrl: String?
     let thumbnailLocationImgUrl: String?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        carId = ciString(dict, ["carId"])
-        lng = ciNumber(dict, ["lng"])
-        lat = ciNumber(dict, ["lat"])
-        speed = ciNumber(dict, ["speed"])
-        heading = ciNumber(dict, ["heading"])
-        addrDesc = ciString(dict, ["addrDesc"])
-        gpsTime = ciString(dict, ["gpsTime"])
-        status = ciNumberInt(dict, ["status"])
-        validGps = ciBool(dict, ["validGps"])
-        locationImgUrl = ciString(dict, ["locationImgurl"])
-        thumbnailLocationImgUrl = ciString(dict, ["thumbnailLocationImgUrl"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        carId = o.string("carId")
+        lng = o.number("lng")
+        lat = o.number("lat")
+        speed = o.number("speed")
+        heading = o.number("heading")
+        addrDesc = o.string("addrDesc")
+        gpsTime = o.string("gpsTime")
+        status = o.int("status")
+        validGps = o.bool("validGps")
+        locationImgUrl = o.string("locationImgurl")
+        thumbnailLocationImgUrl = o.string("thumbnailLocationImgUrl")
     }
 }
 
@@ -296,14 +285,14 @@ struct CACarPm25 {
     let updateTime: String?
     let carLocationResp: CACarLocation?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        pm25InnnerCarValue = ciString(dict, ["pm25InnnerCarValue"])
-        pm25OuterCarValue = ciString(dict, ["pm25OuterCarValue"])
-        vehicleTemperature = ciNumber(dict, ["vehicleTemperature"])
-        environmentalTemperature = ciNumber(dict, ["environmentalTemperature"])
-        updateTime = ciString(dict, ["updateTime"])
-        carLocationResp = CACarLocation(dict: ciObject(dict, ["carLocationResp"]))
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        pm25InnnerCarValue = o.string("pm25InnnerCarValue")
+        pm25OuterCarValue = o.string("pm25OuterCarValue")
+        vehicleTemperature = o.number("vehicleTemperature")
+        environmentalTemperature = o.number("environmentalTemperature")
+        updateTime = o.string("updateTime")
+        carLocationResp = o.object("carLocationResp").flatMap(CACarLocation.init)
     }
 }
 
@@ -323,16 +312,16 @@ struct CADriveMotor {
     let controllerInputVoltage: Double?
     let controllerDcBusCurrent: Double?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        num = ciNumberInt(dict, ["num"])
-        state = ciString(dict, ["state"])
-        revolutionSpeed = ciNumber(dict, ["revolutionSpeed"])
-        torque = ciNumber(dict, ["torque"])
-        temperature = ciNumber(dict, ["temperature"])
-        controllerTemperature = ciNumber(dict, ["controllerTemperature"])
-        controllerInputVoltage = ciNumber(dict, ["controllerInputVoltage"])
-        controllerDcBusCurrent = ciNumber(dict, ["controllerDcBusCurrent"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        num = o.int("num")
+        state = o.string("state")
+        revolutionSpeed = o.number("revolutionSpeed")
+        torque = o.number("torque")
+        temperature = o.number("temperature")
+        controllerTemperature = o.number("controllerTemperature")
+        controllerInputVoltage = o.number("controllerInputVoltage")
+        controllerDcBusCurrent = o.number("controllerDcBusCurrent")
     }
 }
 
@@ -344,13 +333,13 @@ struct CANevVoltageGroup {
     let chargeSystemCurrent: Double?
     let batteryVoltage: [Double]
 
-    init(dict: [String: Any]) {
-        childSystemNum = ciNumberInt(dict, ["childSystemNum"])
-        currentBatteryCount = ciNumberInt(dict, ["currentBatteryCount"])
-        batteryCount = ciNumberInt(dict, ["batteryCount"])
-        chargeSystemVoltage = ciNumber(dict, ["chargeSystemVoltage"])
-        chargeSystemCurrent = ciNumber(dict, ["chargeSystemCurrent"])
-        batteryVoltage = caDoubleArray(dict, "batteryVoltage")
+    init(_ o: FlexObject) {
+        childSystemNum = o.int("childSystemNum")
+        currentBatteryCount = o.int("currentBatteryCount")
+        batteryCount = o.int("batteryCount")
+        chargeSystemVoltage = o.number("chargeSystemVoltage")
+        chargeSystemCurrent = o.number("chargeSystemCurrent")
+        batteryVoltage = o.doubleArray("batteryVoltage")
     }
 }
 
@@ -359,10 +348,10 @@ struct CANevTemperatureGroup {
     let chargeTemperatureProbeNum: Int?
     let probeTemperatures: [Double]
 
-    init(dict: [String: Any]) {
-        childSystemNum = ciNumberInt(dict, ["childSystemNum"])
-        chargeTemperatureProbeNum = ciNumberInt(dict, ["chargeTemperatureProbeNum"])
-        probeTemperatures = caDoubleArray(dict, "probeTemperatures")
+    init(_ o: FlexObject) {
+        childSystemNum = o.int("childSystemNum")
+        chargeTemperatureProbeNum = o.int("chargeTemperatureProbeNum")
+        probeTemperatures = o.doubleArray("probeTemperatures")
     }
 }
 
@@ -371,11 +360,11 @@ struct CAAirState {
     let temperature: String?
     let wind: String?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        status = ciString(dict, ["status"])
-        temperature = ciString(dict, ["temperature"])
-        wind = ciString(dict, ["wind"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        status = o.string("status")
+        temperature = o.string("temperature")
+        wind = o.string("wind")
     }
 }
 
@@ -505,118 +494,114 @@ struct CAControlStatus {
     /// modeled or shown anywhere before this pass.
     let driveMotorNum: Int?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
 
-        vin = ciString(dict, ["vin"])
-        carId = ciString(dict, ["carId"])
-        deviceTime = ciString(dict, ["deviceTime"])
-        lastUpdatedTime = ciString(dict, ["lastUpdatedTime"])
-        serverTime = ciString(dict, ["serverTime"])
-        fireStatus = ciString(dict, ["fireStatus"])
-        carMode = ciNumberInt(dict, ["carMode"])
+        vin = o.string("vin")
+        carId = o.string("carId")
+        deviceTime = o.string("deviceTime")
+        lastUpdatedTime = o.string("lastUpdatedTime")
+        serverTime = o.string("serverTime")
+        fireStatus = o.string("fireStatus")
+        carMode = o.int("carMode")
 
-        door = ciNumber(dict, ["door"])
-        window = ciNumber(dict, ["window"])
-        trunk = ciNumber(dict, ["trunk"])
-        sunroof = ciNumber(dict, ["sunroof"])
-        driverDoorLock = ciNumber(dict, ["driverDoorLock"])
-        brakeSystemAlarm = ciNumber(dict, ["brakeSystemAlarm"])
-        airbagSystemStatus = ciNumber(dict, ["airbagSystemStatus"])
+        door = o.number("door")
+        window = o.number("window")
+        trunk = o.number("trunk")
+        sunroof = o.number("sunroof")
+        driverDoorLock = o.number("driverDoorLock")
+        brakeSystemAlarm = o.number("brakeSystemAlarm")
+        airbagSystemStatus = o.number("airbagSystemStatus")
 
-        shiftPosition = ciNumber(dict, ["shiftPosition"])
-        totalOdometer = ciNumber(dict, ["totalOdometer"])
-        let motorList = (ciArray(dict, ["driveMotorData"])?.isEmpty == false
-                         ? ciArray(dict, ["driveMotorData"])
-                         : ciArray(dict, ["motorData"])) ?? []
-        driveMotorData = motorList.compactMap { CADriveMotor(dict: $0) }
+        shiftPosition = o.number("shiftPosition")
+        totalOdometer = o.number("totalOdometer")
+        let motorList = o.array("driveMotorData").isEmpty ? o.array("motorData") : o.array("driveMotorData")
+        driveMotorData = motorList.compactMap(CADriveMotor.init)
 
-        soc = ciNumber(dict, ["soc"])
+        soc = o.number("soc")
         // Double, not Int: VM formats this with `.rounded()`, so truncating
         // here first would silently change the displayed value.
-        remainedPowerMile = ciNumber(dict, ["remainedPowerMile"])
-        totalVoltage = ciNumber(dict, ["totalVoltage"])
-        totalCurrent = ciNumber(dict, ["totalCurrent"])
-        maxVoltageBattery = ciNumber(dict, ["maxVoltageBattery"])
-        minVoltageBattery = ciNumber(dict, ["minVoltageBattery"])
-        maxVoltageBatteryNum = ciNumberInt(dict, ["maxVoltageBatteryNum"])
-        minVoltageBatteryNum = ciNumberInt(dict, ["minVoltageBatteryNum"])
-        maxTemperatureValue = ciNumber(dict, ["maxTemperatureValue"])
-        minTemperatureValue = ciNumber(dict, ["minTemperatureValue"])
-        insulateResistance = ciNumber(dict, ["insulateResistance"])
-        nevChargeSystemVoltageDtoList = (ciArray(dict, ["nevChargeSystemVoltageDtoList"]) ?? [])
-            .map { CANevVoltageGroup(dict: $0) }
-        nevChargeSystemTemperatureDtoList = (ciArray(dict, ["nevChargeSystemTemperatureDtoList"]) ?? [])
-            .map { CANevTemperatureGroup(dict: $0) }
+        remainedPowerMile = o.number("remainedPowerMile")
+        totalVoltage = o.number("totalVoltage")
+        totalCurrent = o.number("totalCurrent")
+        maxVoltageBattery = o.number("maxVoltageBattery")
+        minVoltageBattery = o.number("minVoltageBattery")
+        maxVoltageBatteryNum = o.int("maxVoltageBatteryNum")
+        minVoltageBatteryNum = o.int("minVoltageBatteryNum")
+        maxTemperatureValue = o.number("maxTemperatureValue")
+        minTemperatureValue = o.number("minTemperatureValue")
+        insulateResistance = o.number("insulateResistance")
+        nevChargeSystemVoltageDtoList = o.array("nevChargeSystemVoltageDtoList").map(CANevVoltageGroup.init)
+        nevChargeSystemTemperatureDtoList = o.array("nevChargeSystemTemperatureDtoList").map(CANevTemperatureGroup.init)
 
-        engineFaultCount = ciNumber(dict, ["engineFaultCount"])
-        engineFaultCodes = ciString(dict, ["engineFaultCodes"])
-        driveMotorFaultCount = ciNumber(dict, ["driveMotorFaultCount"])
-        driveMotorFaultCodes = ciString(dict, ["driveMotorFaultCodes"])
-        rechargeableStorageDevicesFaultCount = ciNumber(dict, ["rechargeableStorageDevicesFaultCount"])
-        rechargeableStorageDevicesFaultCodes = ciString(dict, ["rechargeableStorageDevicesFaultCodes"])
-        otherFaultCount = ciNumber(dict, ["otherFaultCount"])
-        otherFaultCodes = ciString(dict, ["otherFaultCodes"])
+        engineFaultCount = o.number("engineFaultCount")
+        engineFaultCodes = o.string("engineFaultCodes")
+        driveMotorFaultCount = o.number("driveMotorFaultCount")
+        driveMotorFaultCodes = o.string("driveMotorFaultCodes")
+        rechargeableStorageDevicesFaultCount = o.number("rechargeableStorageDevicesFaultCount")
+        rechargeableStorageDevicesFaultCodes = o.string("rechargeableStorageDevicesFaultCodes")
+        otherFaultCount = o.number("otherFaultCount")
+        otherFaultCodes = o.string("otherFaultCodes")
 
-        maxAlarmLevel = ciNumber(dict, ["maxAlarmLevel"])
-        batteryAlarm = ciNumber(dict, ["batteryAlarm"])
-        insulationAlarm = ciNumber(dict, ["insulationAlarm"])
-        batteryConsistencyDifferenceAlarm = ciNumber(dict, ["batteryConsistencyDifferenceAlarm"])
-        highVoltageInterlockStateAlarm = ciNumber(dict, ["highVoltageInterlockStateAlarm"])
-        singleBatteryOverVoltageAlarm = ciNumber(dict, ["singleBatteryOverVoltageAlarm"])
-        singleBatteryUnderVoltageAlarm = ciNumber(dict, ["singleBatteryUnderVoltageAlarm"])
-        socLowAlarm = ciNumber(dict, ["socLowAlarm"])
-        socHighAlarm = ciNumber(dict, ["socHighAlarm"])
-        socJumpAlarm = ciNumber(dict, ["socJumpAlarm"])
-        temperatureDifferenceAlarm = ciNumber(dict, ["temperatureDifferenceAlarm"])
-        driveMotorTemperatureAlarm = ciNumber(dict, ["driveMotorTemperatureAlarm"])
-        driveMotorControllerTemperatureAlarm = ciNumber(dict, ["driveMotorControllerTemperatureAlarm"])
-        vehicleStorageDeviceOvervoltageAlarm = ciNumber(dict, ["vehicleStorageDeviceOvervoltageAlarm"])
-        vehicleStorageDeviceUndervoltageAlarm = ciNumber(dict, ["vehicleStorageDeviceUndervoltageAlarm"])
-        rechargeableStorageDeviceMismatchAlarm = ciNumber(dict, ["rechargeableStorageDeviceMismatchAlarm"])
-        vehiclePureDeviceTypeOvercharge = ciNumber(dict, ["vehiclePureDeviceTypeOvercharge"])
+        maxAlarmLevel = o.number("maxAlarmLevel")
+        batteryAlarm = o.number("batteryAlarm")
+        insulationAlarm = o.number("insulationAlarm")
+        batteryConsistencyDifferenceAlarm = o.number("batteryConsistencyDifferenceAlarm")
+        highVoltageInterlockStateAlarm = o.number("highVoltageInterlockStateAlarm")
+        singleBatteryOverVoltageAlarm = o.number("singleBatteryOverVoltageAlarm")
+        singleBatteryUnderVoltageAlarm = o.number("singleBatteryUnderVoltageAlarm")
+        socLowAlarm = o.number("socLowAlarm")
+        socHighAlarm = o.number("socHighAlarm")
+        socJumpAlarm = o.number("socJumpAlarm")
+        temperatureDifferenceAlarm = o.number("temperatureDifferenceAlarm")
+        driveMotorTemperatureAlarm = o.number("driveMotorTemperatureAlarm")
+        driveMotorControllerTemperatureAlarm = o.number("driveMotorControllerTemperatureAlarm")
+        vehicleStorageDeviceOvervoltageAlarm = o.number("vehicleStorageDeviceOvervoltageAlarm")
+        vehicleStorageDeviceUndervoltageAlarm = o.number("vehicleStorageDeviceUndervoltageAlarm")
+        rechargeableStorageDeviceMismatchAlarm = o.number("rechargeableStorageDeviceMismatchAlarm")
+        vehiclePureDeviceTypeOvercharge = o.number("vehiclePureDeviceTypeOvercharge")
 
-        air = CAAirState(dict: ciObject(dict, ["air"]))
-        driverSeatAirStatus = ciNumber(dict, ["driverSeatAirStatus"])
-        driverSeatHeatStatus = ciNumber(dict, ["driverSeatHeatStatus"])
-        passengerSeatAirStatus = ciNumber(dict, ["passengerSeatAirStatus"])
-        passengerSeatHeatStatus = ciNumber(dict, ["passengerSeatHeatStatus"])
-        airPurifierStatus = ciNumber(dict, ["airPurifierStatus"])
+        air = o.object("air").flatMap(CAAirState.init)
+        driverSeatAirStatus = o.number("driverSeatAirStatus")
+        driverSeatHeatStatus = o.number("driverSeatHeatStatus")
+        passengerSeatAirStatus = o.number("passengerSeatAirStatus")
+        passengerSeatHeatStatus = o.number("passengerSeatHeatStatus")
+        airPurifierStatus = o.number("airPurifierStatus")
 
-        lfTyrePressure = ciNumber(dict, ["lfTyrePressure"])
-        rfTyrePressure = ciNumber(dict, ["rfTyrePressure"])
-        lrTyrePressure = ciNumber(dict, ["lrTyrePressure"])
-        rrTyrePressure = ciNumber(dict, ["rrTyrePressure"])
-        leftFrontTireTemperature = ciNumber(dict, ["leftFrontTireTemperature"])
-        rightFrontTireTemperature = ciNumber(dict, ["rightFrontTireTemperature"])
-        leftRearTireTemperature = ciNumber(dict, ["leftRearTireTemperature"])
-        rightRearTireTemperature = ciNumber(dict, ["rightRearTireTemperature"])
-        lfPressureWarning = ciNumber(dict, ["lfPressureWarning"])
-        rfPressureWarning = ciNumber(dict, ["rfPressureWarning"])
-        lrPressureWarning = ciNumber(dict, ["lrPressureWarning"])
-        rrPressureWarning = ciNumber(dict, ["rrPressureWarning"])
+        lfTyrePressure = o.number("lfTyrePressure")
+        rfTyrePressure = o.number("rfTyrePressure")
+        lrTyrePressure = o.number("lrTyrePressure")
+        rrTyrePressure = o.number("rrTyrePressure")
+        leftFrontTireTemperature = o.number("leftFrontTireTemperature")
+        rightFrontTireTemperature = o.number("rightFrontTireTemperature")
+        leftRearTireTemperature = o.number("leftRearTireTemperature")
+        rightRearTireTemperature = o.number("rightRearTireTemperature")
+        lfPressureWarning = o.number("lfPressureWarning")
+        rfPressureWarning = o.number("rfPressureWarning")
+        lrPressureWarning = o.number("lrPressureWarning")
+        rrPressureWarning = o.number("rrPressureWarning")
 
-        satNum = ciNumberInt(dict, ["satNum"])
-        alti = ciNumber(dict, ["alti"])
-        lat = ciNumber(dict, ["lat"])
-        lng = ciNumber(dict, ["lng"])
-        validGps = ciBool(dict, ["validGps"])
+        satNum = o.int("satNum")
+        alti = o.number("alti")
+        lat = o.number("lat")
+        lng = o.number("lng")
+        validGps = o.bool("validGps")
 
         // Round 6 additions - see property declarations above for context.
-        vehicleSpeed = ciNumber(dict, ["vehicleSpeed"])
-        dcStatus = ciNumberInt(dict, ["dcStatus"])
-        dcdcStatusAlarm = ciNumber(dict, ["dcdcStatusAlarm"])
-        dcdcTemperatureAlarm = ciNumber(dict, ["dcdcTemperatureAlarm"])
-        keyAlarm = ciNumber(dict, ["keyAlarm"])
-        keyLowPower = ciNumber(dict, ["keyLowPower"])
-        powerBatteryStatus = ciNumber(dict, ["powerBatteryStatus"])
-        batteryPowerSystemStatus = ciNumber(dict, ["batteryPowerSystemStatus"])
-        tireTemperatureStatus = ciNumber(dict, ["tireTemperatureStatus"])
-        accPedal = ciNumber(dict, ["accPedal"])
-        brakePedal = ciNumber(dict, ["brakePedal"])
-        shiftPositionStatus = ciNumber(dict, ["shiftPositionStatus"])
-        batteryChargeLightStatus = ciNumber(dict, ["batteryChargeLightStatus"])
-        driveMotorNum = ciNumberInt(dict, ["driveMotorNum"])
+        vehicleSpeed = o.number("vehicleSpeed")
+        dcStatus = o.int("dcStatus")
+        dcdcStatusAlarm = o.number("dcdcStatusAlarm")
+        dcdcTemperatureAlarm = o.number("dcdcTemperatureAlarm")
+        keyAlarm = o.number("keyAlarm")
+        keyLowPower = o.number("keyLowPower")
+        powerBatteryStatus = o.number("powerBatteryStatus")
+        batteryPowerSystemStatus = o.number("batteryPowerSystemStatus")
+        tireTemperatureStatus = o.number("tireTemperatureStatus")
+        accPedal = o.number("accPedal")
+        brakePedal = o.number("brakePedal")
+        shiftPositionStatus = o.number("shiftPositionStatus")
+        batteryChargeLightStatus = o.number("batteryChargeLightStatus")
+        driveMotorNum = o.int("driveMotorNum")
     }
 }
 
@@ -636,14 +621,14 @@ struct CACheckDetail {
     let suggest: String?
     let child: [CACheckDetail]
 
-    init(dict: [String: Any]) {
-        itemName = ciString(dict, ["itemName"])
-        itemCode = ciString(dict, ["itemCode"])
-        status = ciString(dict, ["status"])
-        description = ciString(dict, ["description"])
-        detectValue = ciString(dict, ["detectValue"])
-        suggest = ciString(dict, ["suggest"])
-        child = (ciArray(dict, ["child"]) ?? []).map { CACheckDetail(dict: $0) }
+    init(_ o: FlexObject) {
+        itemName = o.string("itemName")
+        itemCode = o.string("itemCode")
+        status = o.string("status")
+        description = o.string("description")
+        detectValue = o.string("detectValue")
+        suggest = o.string("suggest")
+        child = o.array("child").map(CACheckDetail.init)
     }
 }
 
@@ -659,18 +644,18 @@ struct CACheckResult {
     let carDataUpdateTime: String?
     let details: [CACheckDetail]
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        checkHistoryId = ciString(dict, ["checkHistoryId"])
-        carId = ciString(dict, ["carId"])
-        status = ciString(dict, ["status"])
-        score = ciNumber(dict, ["score"])
-        normalCount = ciNumberInt(dict, ["normalCount"])
-        riskCount = ciNumberInt(dict, ["riskCount"])
-        faultCount = ciNumberInt(dict, ["faultCount"])
-        checkTime = ciString(dict, ["checkTime"])
-        carDataUpdateTime = ciString(dict, ["carDataUpdateTime"])
-        details = (ciArray(dict, ["details"]) ?? []).map { CACheckDetail(dict: $0) }
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        checkHistoryId = o.string("checkHistoryId")
+        carId = o.string("carId")
+        status = o.string("status")
+        score = o.number("score")
+        normalCount = o.int("normalCount")
+        riskCount = o.int("riskCount")
+        faultCount = o.int("faultCount")
+        checkTime = o.string("checkTime")
+        carDataUpdateTime = o.string("carDataUpdateTime")
+        details = o.array("details").map(CACheckDetail.init)
     }
 }
 
@@ -695,17 +680,17 @@ struct CAMessageRow {
     /// "uriParams":{"lat":...,"lng":...,"gpsTime":...}}` - parsed by `JumpParam.params`.
     let jumpParam: String?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        id = ciString(dict, ["id"])
-        stubId = ciString(dict, ["stubId"])
-        infoTypeId = ciString(dict, ["infoTypeId"])
-        title = ciString(dict, ["title"])
-        content = ciString(dict, ["content"])
-        createdAt = ciString(dict, ["createdAt"])
-        readStatus = ciNumberInt(dict, ["readStatus"])
-        realReceiverId = ciString(dict, ["realReceiverId"])
-        jumpParam = ciString(dict, ["jumpParam"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        id = o.string("id")
+        stubId = o.string("stubId")
+        infoTypeId = o.string("infoTypeId")
+        title = o.string("title")
+        content = o.string("content")
+        createdAt = o.string("createdAt")
+        readStatus = o.int("readStatus")
+        realReceiverId = o.string("realReceiverId")
+        jumpParam = o.string("jumpParam")
     }
 }
 
@@ -725,11 +710,11 @@ struct CATokenRefreshResult {
     let refreshToken: String?
     let expiresIn: Double?
 
-    init?(dict: [String: Any]?) {
-        guard let dict, !dict.isEmpty else { return nil }
-        statusCode = ciNumberInt(dict, ["status_code", "statusCode"])
-        accessToken = ciString(dict, ["access_token", "accessToken"])
-        refreshToken = ciString(dict, ["refresh_token", "refreshToken"])
-        expiresIn = ciNumber(dict, ["expires_in", "expiresIn"])
+    init?(_ o: FlexObject) {
+        guard !o.isEmpty else { return nil }
+        statusCode = o.int("status_code", "statusCode")
+        accessToken = o.string("access_token", "accessToken")
+        refreshToken = o.string("refresh_token", "refreshToken")
+        expiresIn = o.number("expires_in", "expiresIn")
     }
 }
