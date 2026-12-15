@@ -57,8 +57,9 @@ struct CarKeeperApp: App {
     // 结构本身收不到——见 Features/QuickActions.swift 顶部注释核实的技术
     // 路径。这是本项目第一次引入 UIKit 生命周期桥接。
     @UIApplicationDelegateAdaptor(CarKeeperAppDelegate.self) private var appDelegate
-    private let store = AppStore.shared
-    @StateObject private var nav = NavState.shared
+    private let env = AppEnvironment()
+    private var store: AppStore { env.store }
+    private var nav: NavState { env.nav }
     // 第三十一轮核对时发现：下方 Round 30 生物识别锁屏代码引用了
     // `scenePhase`，但整个工程里都没有任何地方声明它——`CarKeeper_backup_
     // round31_start` 备份（本轮开工前的干净快照）里这段 Round 30 代码和这处
@@ -126,6 +127,7 @@ struct CarKeeperApp: App {
                 LoginView()
             }
         }
+        .environment(env.store)
         .background { AppCanvas() }
         .onAppear {
             // Round 30：冷启动那一刻判断是否需要锁屏——只在开关开、已登录、
