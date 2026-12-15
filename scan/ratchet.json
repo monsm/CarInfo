@@ -118,14 +118,12 @@
       "CarKeeper/CarKeeper/Features/SiriShortcuts.swift|UserDefaults": 2,
       "CarKeeper/CarKeeper/Features/Trips/MessageFeed.swift|UserDefaults": 2,
       "CarKeeper/CarKeeper/Features/Trips/MessagesSection.swift|APIClient": 1,
-      "CarKeeper/CarKeeper/Features/Vehicle/MileageJournalSection.swift|UserDefaults": 3,
       "CarKeeper/CarKeeper/Features/Vehicle/VehicleTelemetryView.swift|APIClient": 1,
       "CarKeeper/CarKeeper/Features/Vehicle/VehicleView.swift|UserDefaults": 2
     },
     "nonslog": {},
     "nosingleton": {
-      "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|static let shared": 1,
-      "CarKeeper/CarKeeper/Features/Vehicle/MileageJournalSection.swift|static let shared": 1
+      "CarKeeper/CarKeeper/Features/Control/CommandCenter.swift|static let shared": 1
     },
     "notypedict": {
       "CarKeeper/CarKeeper/AppStore.swift|[String: Any]": 15,
@@ -170,9 +168,9 @@
       "工程化配置": 8.18,
       "性能": 8.22,
       "数据层与网络": 6.64,
-      "架构分层": 6.97,
+      "架构分层": 7.17,
       "测试与 CI": 8.61,
-      "状态管理": 6.84
+      "状态管理": 7.11
     },
     "metrics": {
       "a11y_adr": 3,
@@ -190,7 +188,7 @@
       "envelope_fail_closed": 1,
       "features_apiclient": 26,
       "features_appstore": 14,
-      "features_userdefaults": 13,
+      "features_userdefaults": 10,
       "fixed_heights": 16,
       "font_literals": 0,
       "gate_count": 49,
@@ -205,7 +203,7 @@
       "plist_drift": 1,
       "privacy_manifest": 1,
       "refresh_files": 4,
-      "singletons_feats_stores": 2,
+      "singletons_feats_stores": 1,
       "source_roots": 1,
       "store_files": 6,
       "store_network_tests": 31,
@@ -215,7 +213,7 @@
       "typedict_total": 179,
       "zero_a11y_files": 0
     },
-    "total": 62.75
+    "total": 63.22
   },
   "spec": {
     "a11y_adr": {
