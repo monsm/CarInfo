@@ -4,7 +4,7 @@ import CoreLocation
 import UIKit
 
 struct MapSpineView: View {
-    @Environment(AppStore.self) private var store
+    @Environment(AppStore.self) var store
     @EnvironmentObject var nav: NavState
     // Round 7 arbitration: the bottom bar and toast cross-fade were two of
     // the handful of `.animation` call sites never covered by Reduce
