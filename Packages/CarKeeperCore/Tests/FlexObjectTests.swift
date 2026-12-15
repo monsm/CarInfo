@@ -3,9 +3,16 @@ import XCTest
 
 final class FlexObjectTests: XCTestCase {
 
-    func testExactKeyBeatsLowercaseCollision() {
+    func testExactKeyWinsOverCaseInsensitiveMatch() {
         let obj = FlexObject(["Code": "A", "code": "B"])
-        XCTAssertEqual(obj.string("code"), "A")
+        XCTAssertEqual(obj.string("code"), "B")
+    }
+
+    func testCaseInsensitiveFallbackPicksDeterministicKey() {
+        let obj = FlexObject(["CARID": "car-1", "carid": "car-2"])
+        XCTAssertEqual(obj.string("carId"), "car-1")
+        let reversed = FlexObject(["carid": "car-2", "CARID": "car-1"])
+        XCTAssertEqual(reversed.string("carId"), "car-1")
     }
 
     func testLowercaseFallbackMatchesAnyCase() {

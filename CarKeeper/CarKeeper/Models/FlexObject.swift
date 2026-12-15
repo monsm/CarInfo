@@ -14,17 +14,18 @@ struct FlexObject {
     var isEmpty: Bool { raw.isEmpty }
 
     subscript(key: String) -> Any? {
-        let value = raw[key]
-        if value != nil, !(value is NSNull) {
+        if let value = raw[key], !(value is NSNull) {
             return value
         }
         let lowered = key.lowercased()
-        for (key, value) in raw where key.lowercased() == lowered {
+        var candidates: [(String, Any)] = []
+        for (candidate, value) in raw where candidate.lowercased() == lowered {
             if !(value is NSNull) {
-                return value
+                candidates.append((candidate, value))
             }
         }
-        return nil
+        candidates.sort { $0.0 < $1.0 }
+        return candidates.first?.1
     }
 
     func string(_ names: String...) -> String? {
