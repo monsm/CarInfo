@@ -248,7 +248,7 @@ struct LoginView: View {
             content()
         }
         .padding(.horizontal, TokensSpacing.md)
-        .frame(height: TokensSize.button)
+        .frame(minHeight: TokensSize.button)
         .background {
             // Round 17: 同心圆角，`minimum` 兜底到原来的 `TokensRadius.medium`。
             ConcentricRectangle(corners: .concentric(minimum: .fixed(TokensRadius.medium)), isUniform: true)
@@ -308,7 +308,7 @@ struct LoginView: View {
                 .font(TokensTypo.footnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(smsBtnDisabled ? TokensPalette.tertiary : TokensPalette.labelOnTint)
                 .padding(.horizontal, TokensSpacing.md)
-                .frame(height: TokensSize.button)
+                .frame(minHeight: TokensSize.button)
                 .frame(minWidth: 92)
                 .background {
                     Capsule().fill(smsBtnDisabled ? TokensPalette.fillSubtle : TokensPalette.accent)

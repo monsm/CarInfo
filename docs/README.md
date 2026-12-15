@@ -47,6 +47,8 @@
 | [ADR-0014-swiftlint-ci-baseline.md](ADR/ADR-0014-swiftlint-ci-baseline.md) | SwiftLint 进 CI：钉死版本 + sha256 校验、违规基线只许收缩（1713 处如实记账）、build.sh 与 CI 同一把尺子；记分卡 `swiftlint_in_ci` 口径同时收紧 | 已决 |
 | [ADR-0015-a11y-depth.md](ADR/ADR-0015-a11y-depth.md) | 可访问性深度：13 个输入框有名字、27 处装饰性图标不进无障碍树、起点→终点的箭头改成「到」而不是隐藏、小时滑杆按小时步进并给数值与可调节动作 | 已决 |
 | [ADR-0016-composition-root.md](ADR/ADR-0016-composition-root.md) | 组合根：依赖在 `AppEnvironment` 装配、root Group 注入、视图改用 `@Environment(AppStore.self)`；静态上下文 / AppIntents / Services 三处例外写明 | 已决 |
+| [ADR-0017-flexobject-boundary.md](ADR/ADR-0017-flexobject-boundary.md) | 数据边界用 FlexObject 容错容器而不是严格 Decodable：大小写混用与数字/字符串混用照旧容忍，14 个 CA* DTO 与全部调用点同批迁移 | 已决 |
+| [ADR-0018-cold-start-readiness.md](ADR/ADR-0018-cold-start-readiness.md) | 启动页退出改由真实就绪信号驱动（删掉 600ms 装饰 sleep）、三处固定高度改 minHeight、两条 hairline 改用 DSDivider | 已决 |
 
 `scan/adrgate.py` 守着这份清单：每份 ADR 的结构、编号连续性、索引完整性，
 以及**审计 §7 里每一条待拍板决策都必须有对应的 ADR** ——

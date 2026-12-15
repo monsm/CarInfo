@@ -185,7 +185,7 @@ extension MapSpineView {
             // Round 5 arbitration：原来热区只有 TokensSpacing.lg（24pt），低于 44pt
             // 的最小点按标准，而这是地图主屏常驻的展开/收起把手。视觉胶囊仍保持
             // 5pt 高，只放大点击/拖拽判定区域。
-            .frame(height: TokensSize.tap)
+            .frame(minHeight: TokensSize.tap)
             .contentShape(Rectangle())
             .onTapGesture {
                 TokensHaptic.select()

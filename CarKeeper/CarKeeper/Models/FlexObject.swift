@@ -25,7 +25,10 @@ struct FlexObject {
             }
         }
         candidates.sort { $0.0 < $1.0 }
-        return candidates.first?.1
+        if let first = candidates.first {
+            return first.1
+        }
+        return nil
     }
 
     func string(_ names: String...) -> String? {

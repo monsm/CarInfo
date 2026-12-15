@@ -106,15 +106,33 @@ struct CarKeeperApp: App {
         nav.handle(link)
     }
 
+    private func finishColdStart() async {
+        guard store.isLoggedIn else {
+            showSplash = false
+            return
+        }
+        guard store.vehicle.cars.isEmpty else {
+            showSplash = false
+            return
+        }
+        let outcome = await store.bootstrap()
+        // Round 12：只在真正的冷启动分支（内存里的 cars 列表还是空的）
+        // 补查一次上次可能被系统杀掉进程而没确认到终态的指令，不在每次
+        // onAppear 都查——bootstrap() 跑完后 vehicle.carId 已经就位。
+        await CommandCenter.shared.resumePendingIfAny()
+        if outcome == .networkFailure {
+            TokensHaptic.warning()
+            ToastManager.shared.show("数据加载失败，请检查网络后重试", icon: "wifi.exclamationmark")
+        }
+        showSplash = false
+    }
+
     private var root: some View {
         Group {
             if showSplash {
                 SplashView()
                     .ignoresSafeArea()
-                    .task {
-                        try? await Task.sleep(nanoseconds: 600_000_000)
-                        showSplash = false
-                    }
+                    .task { await finishColdStart() }
             } else if !onboardingSeen && !store.isLoggedIn {
                 OnboardingView()
             } else if store.isLoggedIn {
@@ -144,19 +162,6 @@ struct CarKeeperApp: App {
             // 显式写出来和上面几行的风格保持一致、意图更直白。
             if store.isLoggedIn {
                 nav.consumePendingSiriFeedback()
-            }
-            if store.isLoggedIn && store.vehicle.cars.isEmpty {
-                Task {
-                    let outcome = await store.bootstrap()
-                    // Round 12：只在真正的冷启动分支（内存里的 cars 列表还是空的）
-                    // 补查一次上次可能被系统杀掉进程而没确认到终态的指令，不在每次
-                    // onAppear 都查——bootstrap() 跑完后 vehicle.carId 已经就位。
-                    await CommandCenter.shared.resumePendingIfAny()
-                    if outcome == .networkFailure {
-                        TokensHaptic.warning()
-                        ToastManager.shared.show("数据加载失败，请检查网络后重试", icon: "wifi.exclamationmark")
-                    }
-                }
             }
             if let c = store.location.currentLocation?.coordinate {
                 Task {

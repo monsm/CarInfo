@@ -104,7 +104,7 @@ struct MaintenanceMoneyView: View {
                             .padding(.leading, TokensSpacing.xs)
                         Spacer(minLength: 0)
                     }
-                    Rectangle().fill(TokensPalette.hairline).frame(height: TokensHair.line)
+                    DSDivider()
                     HStack(spacing: 0) {
                         statCell(label: "年均", value: "¥\(Int(avgAnnualCost))")
                         statCell(label: "记录", value: "\(entries.count)")

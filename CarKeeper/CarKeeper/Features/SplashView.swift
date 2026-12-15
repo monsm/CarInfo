@@ -2,7 +2,6 @@ import SwiftUI
 
 struct SplashView: View {
     @State private var progress: CGFloat = 0
-    @State private var dissolved = false
     @State private var brandGlow: CGFloat = 0
 
     let duration: TimeInterval = 1.1
@@ -75,13 +74,6 @@ struct SplashView: View {
                 brandGlow = 1.0
             }
 
-            DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
-                withAnimation(.easeOut(duration: 0.4)) {
-                    dissolved = true
-                }
-            }
         }
-        .scaleEffect(dissolved ? 0.95 : 1)
-        .opacity(dissolved ? 0 : 1)
     }
 }

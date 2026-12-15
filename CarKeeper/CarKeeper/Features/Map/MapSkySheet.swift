@@ -150,9 +150,7 @@ struct SkyFactTable: View {
                 .accessibilityElement(children: .combine)
                 .padding(.vertical, TokensSpacing.sm)
                 .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(TokensPalette.hairline)
-                        .frame(height: TokensHair.line)
+                    DSDivider()
                 }
             }
         }
