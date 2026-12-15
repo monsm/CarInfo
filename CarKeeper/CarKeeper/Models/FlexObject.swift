@@ -28,19 +28,19 @@ struct FlexObject {
     }
 
     func string(_ names: String...) -> String? {
-        firstValue(names).flatMap(String.flex)
+        firstValue(names).flatMap(FlexObject.flexString)
     }
 
     func number(_ names: String...) -> Double? {
-        firstValue(names).flatMap(Double.flex)
+        firstValue(names).flatMap(FlexObject.flexNumber)
     }
 
     func int(_ names: String...) -> Int? {
-        firstValue(names).flatMap(Int.flex)
+        firstValue(names).flatMap(FlexObject.flexInt)
     }
 
     func bool(_ names: String...) -> Bool? {
-        firstValue(names).flatMap(Bool.flex)
+        firstValue(names).flatMap(FlexObject.flexBool)
     }
 
     func array(_ names: String...) -> [FlexObject] {
@@ -73,7 +73,7 @@ struct FlexObject {
         guard let values = firstValue(names) as? [Any] else {
             return []
         }
-        return values.compactMap(Double.flex)
+        return values.compactMap(FlexObject.flexNumber)
     }
 
     private func firstValue(_ names: [String]) -> Any? {
@@ -92,5 +92,96 @@ extension FlexObject {
             return nil
         }
         return FlexObject(dict)
+    }
+
+    static func flexString(_ any: Any?) -> String? {
+        guard let any else {
+            return nil
+        }
+        if let text = any as? String {
+            return text
+        }
+        if let flag = any as? Bool {
+            return flag ? "1" : "0"
+        }
+        if let number = any as? Double {
+            return number == number.rounded() && abs(number) < 1e15
+                ? String(Int(number))
+                : String(number)
+        }
+        if let boxed = any as? NSNumber {
+            return boxed.stringValue
+        }
+        return nil
+    }
+
+    static func flexNumber(_ any: Any?) -> Double? {
+        guard let any else {
+            return nil
+        }
+        if let number = any as? Double {
+            return number
+        }
+        if let integer = any as? Int {
+            return Double(integer)
+        }
+        if let flag = any as? Bool {
+            return flag ? 1 : 0
+        }
+        if let text = any as? String {
+            return Double(text)
+        }
+        if let boxed = any as? NSNumber {
+            return boxed.doubleValue
+        }
+        return nil
+    }
+
+    static func flexInt(_ any: Any?) -> Int? {
+        guard let any else {
+            return nil
+        }
+        if let integer = any as? Int {
+            return integer
+        }
+        if let number = any as? Double {
+            return Int(number)
+        }
+        if let flag = any as? Bool {
+            return flag ? 1 : 0
+        }
+        if let text = any as? String {
+            return Int(text)
+        }
+        if let boxed = any as? NSNumber {
+            return boxed.intValue
+        }
+        return nil
+    }
+
+    static func flexBool(_ any: Any?) -> Bool? {
+        guard let any else {
+            return nil
+        }
+        if let flag = any as? Bool {
+            return flag
+        }
+        if let text = any as? String {
+            switch text.lowercased() {
+            case "true", "1", "authed": return true
+            case "false", "0", "unauth", "none": return false
+            default: return nil
+            }
+        }
+        if let integer = any as? Int {
+            return integer != 0
+        }
+        if let number = any as? Double {
+            return number != 0
+        }
+        if let boxed = any as? NSNumber {
+            return boxed.boolValue
+        }
+        return nil
     }
 }
