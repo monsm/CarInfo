@@ -19,9 +19,9 @@ struct FlexObject {
             return value
         }
         let lowered = key.lowercased()
-        for (k, v) in raw where k.lowercased() == lowered {
-            if !(v is NSNull) {
-                return v
+        for (key, value) in raw where key.lowercased() == lowered {
+            if !(value is NSNull) {
+                return value
             }
         }
         return nil
@@ -44,10 +44,14 @@ struct FlexObject {
     }
 
     func array(_ names: String...) -> [FlexObject] {
-        guard let v = firstValue(names) else { return [] }
-        if let arr = v as? [Any] {
+        guard let found = firstValue(names) else {
+            return []
+        }
+        if let arr = found as? [Any] {
             return arr.compactMap { item -> FlexObject? in
-                guard let dict = item as? [String: Any] else { return nil }
+                guard let dict = item as? [String: Any] else {
+                    return nil
+                }
                 return FlexObject(dict)
             }
         }
@@ -55,7 +59,9 @@ struct FlexObject {
     }
 
     func object(_ names: String...) -> FlexObject? {
-        guard let dict = firstValue(names) as? [String: Any] else { return nil }
+        guard let dict = firstValue(names) as? [String: Any] else {
+            return nil
+        }
         return FlexObject(dict)
     }
 
@@ -64,14 +70,16 @@ struct FlexObject {
     }
 
     func doubleArray(_ names: String...) -> [Double] {
-        guard let v = firstValue(names) as? [Any] else { return [] }
-        return v.compactMap(Double.flex)
+        guard let values = firstValue(names) as? [Any] else {
+            return []
+        }
+        return values.compactMap(Double.flex)
     }
 
     private func firstValue(_ names: [String]) -> Any? {
         for n in names {
-            if let v = self[n] {
-                return v
+            if let found = self[n] {
+                return found
             }
         }
         return nil
@@ -80,7 +88,9 @@ struct FlexObject {
 
 extension FlexObject {
     static func from(_ any: Any?) -> FlexObject? {
-        guard let dict = any as? [String: Any] else { return nil }
+        guard let dict = any as? [String: Any] else {
+            return nil
+        }
         return FlexObject(dict)
     }
 }

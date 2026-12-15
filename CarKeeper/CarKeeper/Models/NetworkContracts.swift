@@ -87,20 +87,20 @@ struct CAUserInfo {
     let registerTime: String?
     let realnameAuthed: Bool?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        userId = o.string("userId")
-        openId = o.string("openId")
-        mobile = o.string("mobile")
-        userNickname = o.string("userNickname")
-        userFullname = o.string("userFullname")
-        gender = o.string("gender")
-        birthday = o.string("birthday")
-        status = o.string("status")
-        source = o.string("source")
-        lastLoginTime = o.string("lastLoginTime")
-        registerTime = o.string("registerTime")
-        realnameAuthed = o.bool("realnameAuthed")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        userId = obj.string("userId")
+        openId = obj.string("openId")
+        mobile = obj.string("mobile")
+        userNickname = obj.string("userNickname")
+        userFullname = obj.string("userFullname")
+        gender = obj.string("gender")
+        birthday = obj.string("birthday")
+        status = obj.string("status")
+        source = obj.string("source")
+        lastLoginTime = obj.string("lastLoginTime")
+        registerTime = obj.string("registerTime")
+        realnameAuthed = obj.bool("realnameAuthed")
     }
 }
 
@@ -147,33 +147,33 @@ struct CACar {
     /// raw string here rather than re-parsed, to avoid duplicating that logic.
     let funCode: String?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        carId = o.string("carId")
-        vin = o.string("vin")
-        carName = o.string("carName")
-        carNameForCar = o.string("carNameForCar")
-        seriesCode = o.string("seriesCode")
-        modelCode = o.string("modelCode")
-        confCode = o.string("confCode")
-        confName = o.string("confName")
-        engineNo = o.string("engineNo")
-        plateNumber = o.string("plateNumber")
-        pin = o.string("pin")
-        isNev = o.int("isNev")
-        isCaCar = o.bool("isCaCar")
-        insuranceCompany = o.string("insuranceCompany")
-        insurancePhone = o.string("insurancePhone")
-        insuranceEndDate = o.string("insuranceEndDate")
-        tserviceStatus = o.string("tserviceStatus")
-        tserviceEndtime = o.string("tserviceEndtime")
-        realnameAuthStatus = o.string("realnameAuthStatus")
-        maintainSpaceMileage = o.number("maintainSpaceMileage")
-        lastMaintainMileage = o.number("lastMaintainMileage")
-        currentDeviceType = o.string("currentDeviceType")
-        color = o.string("color")
-        isPrivacyDrvingHistory = o.int("isPrivacyDrvingHistory")
-        funCode = o.string("funCode")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        carId = obj.string("carId")
+        vin = obj.string("vin")
+        carName = obj.string("carName")
+        carNameForCar = obj.string("carNameForCar")
+        seriesCode = obj.string("seriesCode")
+        modelCode = obj.string("modelCode")
+        confCode = obj.string("confCode")
+        confName = obj.string("confName")
+        engineNo = obj.string("engineNo")
+        plateNumber = obj.string("plateNumber")
+        pin = obj.string("pin")
+        isNev = obj.int("isNev")
+        isCaCar = obj.bool("isCaCar")
+        insuranceCompany = obj.string("insuranceCompany")
+        insurancePhone = obj.string("insurancePhone")
+        insuranceEndDate = obj.string("insuranceEndDate")
+        tserviceStatus = obj.string("tserviceStatus")
+        tserviceEndtime = obj.string("tserviceEndtime")
+        realnameAuthStatus = obj.string("realnameAuthStatus")
+        maintainSpaceMileage = obj.number("maintainSpaceMileage")
+        lastMaintainMileage = obj.number("lastMaintainMileage")
+        currentDeviceType = obj.string("currentDeviceType")
+        color = obj.string("color")
+        isPrivacyDrvingHistory = obj.int("isPrivacyDrvingHistory")
+        funCode = obj.string("funCode")
     }
 }
 
@@ -209,24 +209,24 @@ struct CAChargeInfo {
     /// derive it from `totalVoltage * totalCurrent` (see `CAControlStatus`).
     let chargPower: Double?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        chrgStatus = o.string("chrgStatus")
-        remainPower = o.number("remainPower")
-        chargeReservationStatus = o.int("chargeReservationStatus")
-        chargeStarttime = o.string("chargeStarttime")
-        chargeStoptime = o.string("chargeStoptime")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        chrgStatus = obj.string("chrgStatus")
+        remainPower = obj.number("remainPower")
+        chargeReservationStatus = obj.int("chargeReservationStatus")
+        chargeStarttime = obj.string("chargeStarttime")
+        chargeStoptime = obj.string("chargeStoptime")
         // Double, not Int: VM formats this with `.rounded()` (see
         // `VM.energy`), so truncating here first would silently change the
         // displayed value for any fractional reading.
-        remainedPowerMile = o.number("remainedPowerMile")
-        powerLineStatus = o.int("powerLineStatus")
-        batteryChargeStatus = o.int("batteryChargeStatus")
-        chargDeltMins = o.int("chargDeltMins")
-        batteryHeatingStatus = o.int("batteryHeatingStatus")
-        reservationBatteryHeatingStatus = o.int("reservationBatteryHeatingStatus")
-        reservationUseVehicleTime = o.string("reservationUseVehicleTime")
-        chargPower = o.number("chargPower", "chargingPower")
+        remainedPowerMile = obj.number("remainedPowerMile")
+        powerLineStatus = obj.int("powerLineStatus")
+        batteryChargeStatus = obj.int("batteryChargeStatus")
+        chargDeltMins = obj.int("chargDeltMins")
+        batteryHeatingStatus = obj.int("batteryHeatingStatus")
+        reservationBatteryHeatingStatus = obj.int("reservationBatteryHeatingStatus")
+        reservationUseVehicleTime = obj.string("reservationUseVehicleTime")
+        chargPower = obj.number("chargPower", "chargingPower")
     }
 }
 
@@ -254,19 +254,19 @@ struct CACarLocation {
     let locationImgUrl: String?
     let thumbnailLocationImgUrl: String?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        carId = o.string("carId")
-        lng = o.number("lng")
-        lat = o.number("lat")
-        speed = o.number("speed")
-        heading = o.number("heading")
-        addrDesc = o.string("addrDesc")
-        gpsTime = o.string("gpsTime")
-        status = o.int("status")
-        validGps = o.bool("validGps")
-        locationImgUrl = o.string("locationImgurl")
-        thumbnailLocationImgUrl = o.string("thumbnailLocationImgUrl")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        carId = obj.string("carId")
+        lng = obj.number("lng")
+        lat = obj.number("lat")
+        speed = obj.number("speed")
+        heading = obj.number("heading")
+        addrDesc = obj.string("addrDesc")
+        gpsTime = obj.string("gpsTime")
+        status = obj.int("status")
+        validGps = obj.bool("validGps")
+        locationImgUrl = obj.string("locationImgurl")
+        thumbnailLocationImgUrl = obj.string("thumbnailLocationImgUrl")
     }
 }
 
@@ -285,14 +285,14 @@ struct CACarPm25 {
     let updateTime: String?
     let carLocationResp: CACarLocation?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        pm25InnnerCarValue = o.string("pm25InnnerCarValue")
-        pm25OuterCarValue = o.string("pm25OuterCarValue")
-        vehicleTemperature = o.number("vehicleTemperature")
-        environmentalTemperature = o.number("environmentalTemperature")
-        updateTime = o.string("updateTime")
-        carLocationResp = o.object("carLocationResp").flatMap(CACarLocation.init)
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        pm25InnnerCarValue = obj.string("pm25InnnerCarValue")
+        pm25OuterCarValue = obj.string("pm25OuterCarValue")
+        vehicleTemperature = obj.number("vehicleTemperature")
+        environmentalTemperature = obj.number("environmentalTemperature")
+        updateTime = obj.string("updateTime")
+        carLocationResp = obj.object("carLocationResp").flatMap(CACarLocation.init)
     }
 }
 
@@ -312,16 +312,16 @@ struct CADriveMotor {
     let controllerInputVoltage: Double?
     let controllerDcBusCurrent: Double?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        num = o.int("num")
-        state = o.string("state")
-        revolutionSpeed = o.number("revolutionSpeed")
-        torque = o.number("torque")
-        temperature = o.number("temperature")
-        controllerTemperature = o.number("controllerTemperature")
-        controllerInputVoltage = o.number("controllerInputVoltage")
-        controllerDcBusCurrent = o.number("controllerDcBusCurrent")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        num = obj.int("num")
+        state = obj.string("state")
+        revolutionSpeed = obj.number("revolutionSpeed")
+        torque = obj.number("torque")
+        temperature = obj.number("temperature")
+        controllerTemperature = obj.number("controllerTemperature")
+        controllerInputVoltage = obj.number("controllerInputVoltage")
+        controllerDcBusCurrent = obj.number("controllerDcBusCurrent")
     }
 }
 
@@ -333,13 +333,13 @@ struct CANevVoltageGroup {
     let chargeSystemCurrent: Double?
     let batteryVoltage: [Double]
 
-    init(_ o: FlexObject) {
-        childSystemNum = o.int("childSystemNum")
-        currentBatteryCount = o.int("currentBatteryCount")
-        batteryCount = o.int("batteryCount")
-        chargeSystemVoltage = o.number("chargeSystemVoltage")
-        chargeSystemCurrent = o.number("chargeSystemCurrent")
-        batteryVoltage = o.doubleArray("batteryVoltage")
+    init(_ obj: FlexObject) {
+        childSystemNum = obj.int("childSystemNum")
+        currentBatteryCount = obj.int("currentBatteryCount")
+        batteryCount = obj.int("batteryCount")
+        chargeSystemVoltage = obj.number("chargeSystemVoltage")
+        chargeSystemCurrent = obj.number("chargeSystemCurrent")
+        batteryVoltage = obj.doubleArray("batteryVoltage")
     }
 }
 
@@ -348,10 +348,10 @@ struct CANevTemperatureGroup {
     let chargeTemperatureProbeNum: Int?
     let probeTemperatures: [Double]
 
-    init(_ o: FlexObject) {
-        childSystemNum = o.int("childSystemNum")
-        chargeTemperatureProbeNum = o.int("chargeTemperatureProbeNum")
-        probeTemperatures = o.doubleArray("probeTemperatures")
+    init(_ obj: FlexObject) {
+        childSystemNum = obj.int("childSystemNum")
+        chargeTemperatureProbeNum = obj.int("chargeTemperatureProbeNum")
+        probeTemperatures = obj.doubleArray("probeTemperatures")
     }
 }
 
@@ -360,11 +360,11 @@ struct CAAirState {
     let temperature: String?
     let wind: String?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        status = o.string("status")
-        temperature = o.string("temperature")
-        wind = o.string("wind")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        status = obj.string("status")
+        temperature = obj.string("temperature")
+        wind = obj.string("wind")
     }
 }
 
@@ -494,114 +494,115 @@ struct CAControlStatus {
     /// modeled or shown anywhere before this pass.
     let driveMotorNum: Int?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
 
-        vin = o.string("vin")
-        carId = o.string("carId")
-        deviceTime = o.string("deviceTime")
-        lastUpdatedTime = o.string("lastUpdatedTime")
-        serverTime = o.string("serverTime")
-        fireStatus = o.string("fireStatus")
-        carMode = o.int("carMode")
+        vin = obj.string("vin")
+        carId = obj.string("carId")
+        deviceTime = obj.string("deviceTime")
+        lastUpdatedTime = obj.string("lastUpdatedTime")
+        serverTime = obj.string("serverTime")
+        fireStatus = obj.string("fireStatus")
+        carMode = obj.int("carMode")
 
-        door = o.number("door")
-        window = o.number("window")
-        trunk = o.number("trunk")
-        sunroof = o.number("sunroof")
-        driverDoorLock = o.number("driverDoorLock")
-        brakeSystemAlarm = o.number("brakeSystemAlarm")
-        airbagSystemStatus = o.number("airbagSystemStatus")
+        door = obj.number("door")
+        window = obj.number("window")
+        trunk = obj.number("trunk")
+        sunroof = obj.number("sunroof")
+        driverDoorLock = obj.number("driverDoorLock")
+        brakeSystemAlarm = obj.number("brakeSystemAlarm")
+        airbagSystemStatus = obj.number("airbagSystemStatus")
 
-        shiftPosition = o.number("shiftPosition")
-        totalOdometer = o.number("totalOdometer")
-        let motorList = o.array("driveMotorData").isEmpty ? o.array("motorData") : o.array("driveMotorData")
+        shiftPosition = obj.number("shiftPosition")
+        totalOdometer = obj.number("totalOdometer")
+        let motorList = obj.array("driveMotorData").isEmpty ? obj.array("motorData") : obj.array("driveMotorData")
         driveMotorData = motorList.compactMap(CADriveMotor.init)
 
-        soc = o.number("soc")
+        soc = obj.number("soc")
         // Double, not Int: VM formats this with `.rounded()`, so truncating
         // here first would silently change the displayed value.
-        remainedPowerMile = o.number("remainedPowerMile")
-        totalVoltage = o.number("totalVoltage")
-        totalCurrent = o.number("totalCurrent")
-        maxVoltageBattery = o.number("maxVoltageBattery")
-        minVoltageBattery = o.number("minVoltageBattery")
-        maxVoltageBatteryNum = o.int("maxVoltageBatteryNum")
-        minVoltageBatteryNum = o.int("minVoltageBatteryNum")
-        maxTemperatureValue = o.number("maxTemperatureValue")
-        minTemperatureValue = o.number("minTemperatureValue")
-        insulateResistance = o.number("insulateResistance")
-        nevChargeSystemVoltageDtoList = o.array("nevChargeSystemVoltageDtoList").map(CANevVoltageGroup.init)
-        nevChargeSystemTemperatureDtoList = o.array("nevChargeSystemTemperatureDtoList").map(CANevTemperatureGroup.init)
+        remainedPowerMile = obj.number("remainedPowerMile")
+        totalVoltage = obj.number("totalVoltage")
+        totalCurrent = obj.number("totalCurrent")
+        maxVoltageBattery = obj.number("maxVoltageBattery")
+        minVoltageBattery = obj.number("minVoltageBattery")
+        maxVoltageBatteryNum = obj.int("maxVoltageBatteryNum")
+        minVoltageBatteryNum = obj.int("minVoltageBatteryNum")
+        maxTemperatureValue = obj.number("maxTemperatureValue")
+        minTemperatureValue = obj.number("minTemperatureValue")
+        insulateResistance = obj.number("insulateResistance")
+        nevChargeSystemVoltageDtoList = obj.array("nevChargeSystemVoltageDtoList").map(CANevVoltageGroup.init)
+        nevChargeSystemTemperatureDtoList = obj
+            .array("nevChargeSystemTemperatureDtoList").map(CANevTemperatureGroup.init)
 
-        engineFaultCount = o.number("engineFaultCount")
-        engineFaultCodes = o.string("engineFaultCodes")
-        driveMotorFaultCount = o.number("driveMotorFaultCount")
-        driveMotorFaultCodes = o.string("driveMotorFaultCodes")
-        rechargeableStorageDevicesFaultCount = o.number("rechargeableStorageDevicesFaultCount")
-        rechargeableStorageDevicesFaultCodes = o.string("rechargeableStorageDevicesFaultCodes")
-        otherFaultCount = o.number("otherFaultCount")
-        otherFaultCodes = o.string("otherFaultCodes")
+        engineFaultCount = obj.number("engineFaultCount")
+        engineFaultCodes = obj.string("engineFaultCodes")
+        driveMotorFaultCount = obj.number("driveMotorFaultCount")
+        driveMotorFaultCodes = obj.string("driveMotorFaultCodes")
+        rechargeableStorageDevicesFaultCount = obj.number("rechargeableStorageDevicesFaultCount")
+        rechargeableStorageDevicesFaultCodes = obj.string("rechargeableStorageDevicesFaultCodes")
+        otherFaultCount = obj.number("otherFaultCount")
+        otherFaultCodes = obj.string("otherFaultCodes")
 
-        maxAlarmLevel = o.number("maxAlarmLevel")
-        batteryAlarm = o.number("batteryAlarm")
-        insulationAlarm = o.number("insulationAlarm")
-        batteryConsistencyDifferenceAlarm = o.number("batteryConsistencyDifferenceAlarm")
-        highVoltageInterlockStateAlarm = o.number("highVoltageInterlockStateAlarm")
-        singleBatteryOverVoltageAlarm = o.number("singleBatteryOverVoltageAlarm")
-        singleBatteryUnderVoltageAlarm = o.number("singleBatteryUnderVoltageAlarm")
-        socLowAlarm = o.number("socLowAlarm")
-        socHighAlarm = o.number("socHighAlarm")
-        socJumpAlarm = o.number("socJumpAlarm")
-        temperatureDifferenceAlarm = o.number("temperatureDifferenceAlarm")
-        driveMotorTemperatureAlarm = o.number("driveMotorTemperatureAlarm")
-        driveMotorControllerTemperatureAlarm = o.number("driveMotorControllerTemperatureAlarm")
-        vehicleStorageDeviceOvervoltageAlarm = o.number("vehicleStorageDeviceOvervoltageAlarm")
-        vehicleStorageDeviceUndervoltageAlarm = o.number("vehicleStorageDeviceUndervoltageAlarm")
-        rechargeableStorageDeviceMismatchAlarm = o.number("rechargeableStorageDeviceMismatchAlarm")
-        vehiclePureDeviceTypeOvercharge = o.number("vehiclePureDeviceTypeOvercharge")
+        maxAlarmLevel = obj.number("maxAlarmLevel")
+        batteryAlarm = obj.number("batteryAlarm")
+        insulationAlarm = obj.number("insulationAlarm")
+        batteryConsistencyDifferenceAlarm = obj.number("batteryConsistencyDifferenceAlarm")
+        highVoltageInterlockStateAlarm = obj.number("highVoltageInterlockStateAlarm")
+        singleBatteryOverVoltageAlarm = obj.number("singleBatteryOverVoltageAlarm")
+        singleBatteryUnderVoltageAlarm = obj.number("singleBatteryUnderVoltageAlarm")
+        socLowAlarm = obj.number("socLowAlarm")
+        socHighAlarm = obj.number("socHighAlarm")
+        socJumpAlarm = obj.number("socJumpAlarm")
+        temperatureDifferenceAlarm = obj.number("temperatureDifferenceAlarm")
+        driveMotorTemperatureAlarm = obj.number("driveMotorTemperatureAlarm")
+        driveMotorControllerTemperatureAlarm = obj.number("driveMotorControllerTemperatureAlarm")
+        vehicleStorageDeviceOvervoltageAlarm = obj.number("vehicleStorageDeviceOvervoltageAlarm")
+        vehicleStorageDeviceUndervoltageAlarm = obj.number("vehicleStorageDeviceUndervoltageAlarm")
+        rechargeableStorageDeviceMismatchAlarm = obj.number("rechargeableStorageDeviceMismatchAlarm")
+        vehiclePureDeviceTypeOvercharge = obj.number("vehiclePureDeviceTypeOvercharge")
 
-        air = o.object("air").flatMap(CAAirState.init)
-        driverSeatAirStatus = o.number("driverSeatAirStatus")
-        driverSeatHeatStatus = o.number("driverSeatHeatStatus")
-        passengerSeatAirStatus = o.number("passengerSeatAirStatus")
-        passengerSeatHeatStatus = o.number("passengerSeatHeatStatus")
-        airPurifierStatus = o.number("airPurifierStatus")
+        air = obj.object("air").flatMap(CAAirState.init)
+        driverSeatAirStatus = obj.number("driverSeatAirStatus")
+        driverSeatHeatStatus = obj.number("driverSeatHeatStatus")
+        passengerSeatAirStatus = obj.number("passengerSeatAirStatus")
+        passengerSeatHeatStatus = obj.number("passengerSeatHeatStatus")
+        airPurifierStatus = obj.number("airPurifierStatus")
 
-        lfTyrePressure = o.number("lfTyrePressure")
-        rfTyrePressure = o.number("rfTyrePressure")
-        lrTyrePressure = o.number("lrTyrePressure")
-        rrTyrePressure = o.number("rrTyrePressure")
-        leftFrontTireTemperature = o.number("leftFrontTireTemperature")
-        rightFrontTireTemperature = o.number("rightFrontTireTemperature")
-        leftRearTireTemperature = o.number("leftRearTireTemperature")
-        rightRearTireTemperature = o.number("rightRearTireTemperature")
-        lfPressureWarning = o.number("lfPressureWarning")
-        rfPressureWarning = o.number("rfPressureWarning")
-        lrPressureWarning = o.number("lrPressureWarning")
-        rrPressureWarning = o.number("rrPressureWarning")
+        lfTyrePressure = obj.number("lfTyrePressure")
+        rfTyrePressure = obj.number("rfTyrePressure")
+        lrTyrePressure = obj.number("lrTyrePressure")
+        rrTyrePressure = obj.number("rrTyrePressure")
+        leftFrontTireTemperature = obj.number("leftFrontTireTemperature")
+        rightFrontTireTemperature = obj.number("rightFrontTireTemperature")
+        leftRearTireTemperature = obj.number("leftRearTireTemperature")
+        rightRearTireTemperature = obj.number("rightRearTireTemperature")
+        lfPressureWarning = obj.number("lfPressureWarning")
+        rfPressureWarning = obj.number("rfPressureWarning")
+        lrPressureWarning = obj.number("lrPressureWarning")
+        rrPressureWarning = obj.number("rrPressureWarning")
 
-        satNum = o.int("satNum")
-        alti = o.number("alti")
-        lat = o.number("lat")
-        lng = o.number("lng")
-        validGps = o.bool("validGps")
+        satNum = obj.int("satNum")
+        alti = obj.number("alti")
+        lat = obj.number("lat")
+        lng = obj.number("lng")
+        validGps = obj.bool("validGps")
 
         // Round 6 additions - see property declarations above for context.
-        vehicleSpeed = o.number("vehicleSpeed")
-        dcStatus = o.int("dcStatus")
-        dcdcStatusAlarm = o.number("dcdcStatusAlarm")
-        dcdcTemperatureAlarm = o.number("dcdcTemperatureAlarm")
-        keyAlarm = o.number("keyAlarm")
-        keyLowPower = o.number("keyLowPower")
-        powerBatteryStatus = o.number("powerBatteryStatus")
-        batteryPowerSystemStatus = o.number("batteryPowerSystemStatus")
-        tireTemperatureStatus = o.number("tireTemperatureStatus")
-        accPedal = o.number("accPedal")
-        brakePedal = o.number("brakePedal")
-        shiftPositionStatus = o.number("shiftPositionStatus")
-        batteryChargeLightStatus = o.number("batteryChargeLightStatus")
-        driveMotorNum = o.int("driveMotorNum")
+        vehicleSpeed = obj.number("vehicleSpeed")
+        dcStatus = obj.int("dcStatus")
+        dcdcStatusAlarm = obj.number("dcdcStatusAlarm")
+        dcdcTemperatureAlarm = obj.number("dcdcTemperatureAlarm")
+        keyAlarm = obj.number("keyAlarm")
+        keyLowPower = obj.number("keyLowPower")
+        powerBatteryStatus = obj.number("powerBatteryStatus")
+        batteryPowerSystemStatus = obj.number("batteryPowerSystemStatus")
+        tireTemperatureStatus = obj.number("tireTemperatureStatus")
+        accPedal = obj.number("accPedal")
+        brakePedal = obj.number("brakePedal")
+        shiftPositionStatus = obj.number("shiftPositionStatus")
+        batteryChargeLightStatus = obj.number("batteryChargeLightStatus")
+        driveMotorNum = obj.int("driveMotorNum")
     }
 }
 
@@ -621,14 +622,14 @@ struct CACheckDetail {
     let suggest: String?
     let child: [CACheckDetail]
 
-    init(_ o: FlexObject) {
-        itemName = o.string("itemName")
-        itemCode = o.string("itemCode")
-        status = o.string("status")
-        description = o.string("description")
-        detectValue = o.string("detectValue")
-        suggest = o.string("suggest")
-        child = o.array("child").map(CACheckDetail.init)
+    init(_ obj: FlexObject) {
+        itemName = obj.string("itemName")
+        itemCode = obj.string("itemCode")
+        status = obj.string("status")
+        description = obj.string("description")
+        detectValue = obj.string("detectValue")
+        suggest = obj.string("suggest")
+        child = obj.array("child").map(CACheckDetail.init)
     }
 }
 
@@ -644,18 +645,18 @@ struct CACheckResult {
     let carDataUpdateTime: String?
     let details: [CACheckDetail]
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        checkHistoryId = o.string("checkHistoryId")
-        carId = o.string("carId")
-        status = o.string("status")
-        score = o.number("score")
-        normalCount = o.int("normalCount")
-        riskCount = o.int("riskCount")
-        faultCount = o.int("faultCount")
-        checkTime = o.string("checkTime")
-        carDataUpdateTime = o.string("carDataUpdateTime")
-        details = o.array("details").map(CACheckDetail.init)
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        checkHistoryId = obj.string("checkHistoryId")
+        carId = obj.string("carId")
+        status = obj.string("status")
+        score = obj.number("score")
+        normalCount = obj.int("normalCount")
+        riskCount = obj.int("riskCount")
+        faultCount = obj.int("faultCount")
+        checkTime = obj.string("checkTime")
+        carDataUpdateTime = obj.string("carDataUpdateTime")
+        details = obj.array("details").map(CACheckDetail.init)
     }
 }
 
@@ -680,17 +681,17 @@ struct CAMessageRow {
     /// "uriParams":{"lat":...,"lng":...,"gpsTime":...}}` - parsed by `JumpParam.params`.
     let jumpParam: String?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        id = o.string("id")
-        stubId = o.string("stubId")
-        infoTypeId = o.string("infoTypeId")
-        title = o.string("title")
-        content = o.string("content")
-        createdAt = o.string("createdAt")
-        readStatus = o.int("readStatus")
-        realReceiverId = o.string("realReceiverId")
-        jumpParam = o.string("jumpParam")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        id = obj.string("id")
+        stubId = obj.string("stubId")
+        infoTypeId = obj.string("infoTypeId")
+        title = obj.string("title")
+        content = obj.string("content")
+        createdAt = obj.string("createdAt")
+        readStatus = obj.int("readStatus")
+        realReceiverId = obj.string("realReceiverId")
+        jumpParam = obj.string("jumpParam")
     }
 }
 
@@ -710,11 +711,11 @@ struct CATokenRefreshResult {
     let refreshToken: String?
     let expiresIn: Double?
 
-    init?(_ o: FlexObject) {
-        guard !o.isEmpty else { return nil }
-        statusCode = o.int("status_code", "statusCode")
-        accessToken = o.string("access_token", "accessToken")
-        refreshToken = o.string("refresh_token", "refreshToken")
-        expiresIn = o.number("expires_in", "expiresIn")
+    init?(_ obj: FlexObject) {
+        guard !obj.isEmpty else { return nil }
+        statusCode = obj.int("status_code", "statusCode")
+        accessToken = obj.string("access_token", "accessToken")
+        refreshToken = obj.string("refresh_token", "refreshToken")
+        expiresIn = obj.number("expires_in", "expiresIn")
     }
 }

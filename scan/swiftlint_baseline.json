@@ -296,8 +296,6 @@
     "CarKeeper/CarKeeper/Models/DisplayModels.swift|sorted_imports": 1,
     "CarKeeper/CarKeeper/Models/DriveScore.swift|conditional_returns_on_newline": 2,
     "CarKeeper/CarKeeper/Models/DriveScore.swift|identifier_name": 3,
-    "CarKeeper/CarKeeper/Models/NetworkContracts.swift|conditional_returns_on_newline": 13,
-    "CarKeeper/CarKeeper/Models/NetworkContracts.swift|identifier_name": 3,
     "CarKeeper/CarKeeper/Models/ViewModels+Charge.swift|conditional_returns_on_newline": 1,
     "CarKeeper/CarKeeper/Models/ViewModels+Charge.swift|force_unwrapping": 3,
     "CarKeeper/CarKeeper/Models/ViewModels+Charge.swift|identifier_name": 7,
