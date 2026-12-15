@@ -20,6 +20,7 @@ struct BiometricLockOverlay: View {
                         .font(TokensTypo.fixed(60))
                         .foregroundStyle(TokensPalette.ambient)
                         .symbolEffect(.bounce)
+                        .accessibilityHidden(true)
 
                     Text("需要身份验证")
                         .font(TokensTypo.title2)

@@ -168,7 +168,8 @@ struct EmergencyPanel: View {
                 HStack(spacing: TokensSpacing.md) {
                     Image(safeSymbol: "person.fill", fallback: "person.fill")
                         .foregroundStyle(TokensPalette.ambient)
-                    TextField("输入紧急电话", text: $emergencyContact)
+                        .accessibilityHidden(true)
+                    TextField("输入紧急电话", text: $emergencyContact).accessibilityLabel(Text("紧急联系电话"))
                         .keyboardType(.phonePad)
                         .textContentType(.telephoneNumber)
                         .font(TokensTypo.data)
@@ -208,6 +209,7 @@ struct EmergencyPanel: View {
                 Image(safeSymbol: "exclamationmark.octagon.fill", fallback: "exclamationmark.octagon.fill")
                     .font(TokensTypo.fixed(64))
                     .foregroundStyle(TokensPalette.error)
+                    .accessibilityHidden(true)
 
                 Text("紧急呼叫中...")
                     .font(TokensTypo.title.bold())

@@ -218,6 +218,7 @@ struct CarKeeperApp: App {
                     Image(safeSymbol: "lock.fill", fallback: "lock.fill")
                         .font(TokensTypo.fixed(44))
                         .foregroundStyle(TokensPalette.secondary)
+                        .accessibilityHidden(true)
                 }
             }
         }
@@ -340,7 +341,7 @@ struct ToastView: View {
     let icon: String?
     var body: some View {
         HStack(spacing: TokensSpacing.sm) {
-            if let icon = icon { Image(safeSymbol: icon, fallback: icon) }
+            if let icon = icon { Image(safeSymbol: icon, fallback: icon).accessibilityHidden(true) }
             Text(text)
         }
         .padding(.horizontal, TokensSpacing.md).padding(.vertical, TokensSpacing.sm)

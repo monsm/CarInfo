@@ -84,6 +84,7 @@ struct MessagesSection: View {
             Image(safeSymbol: "magnifyingglass", fallback: "magnifyingglass")
                 .font(TokensTypo.fixed(15))
                 .foregroundStyle(TokensPalette.tertiary)
+                .accessibilityHidden(true)
             TextField("搜索标题或内容", text: $searchText)
                 .font(TokensTypo.subheadline)
                 .textInputAutocapitalization(.never)
@@ -232,6 +233,7 @@ struct MessagesSection: View {
                                     HStack(spacing: TokensSpacing.sm) {
                                         Image(safeSymbol: "map", fallback: "location")
                                             .font(TokensTypo.fixed(12))
+                                            .accessibilityHidden(true)
                                         Text("在图上看看")
                                             .font(TokensTypo.caption.weight(.semibold))
                                     }
@@ -367,6 +369,7 @@ struct MessagesSection: View {
             Image(safeSymbol: "arrow.down.circle", fallback: "arrow.down.circle")
                 .font(TokensTypo.footnote)
                 .foregroundStyle(TokensPalette.tertiary)
+                .accessibilityHidden(true)
             Text("往下滑，更早的 \(rest) 天接着出来")
                 .font(TokensTypo.footnote)
                 .foregroundStyle(TokensPalette.secondary)

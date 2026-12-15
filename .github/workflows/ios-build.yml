@@ -169,6 +169,21 @@ jobs:
             echo "::endgroup::"
           done
 
+      # 门禁红了的时候，顺手产出「收缩后的基线」当 artifact。
+      # 棘轮只许收紧，所以收缩件是可以直接提交回仓库的（只减不增）；
+      # 而新增违规不会被写进去 —— 那必须改代码，不许靠基线蒙混。
+      # 没有这一步，每修一批违规都要重走一次「临时分支 + 手动下载」的流程。
+      - name: 产出 SwiftLint 基线收缩件
+        if: failure()
+        run: python3 scan/swiftlintgate.py --update --out /tmp/swiftlint_baseline.json
+      - name: 上传 SwiftLint 基线收缩件
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftlint-baseline-refresh
+          path: /tmp/swiftlint_baseline.json
+          if-no-files-found: ignore
+
       - name: 棘轮门禁自测
         run: |
           # 一条从未被观察到变红的门禁，与一条永远绿的门禁，在输出上长得一模一样。

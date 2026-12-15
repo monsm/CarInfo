@@ -121,6 +121,7 @@ struct ScoreSection: View {
                 Image(safeSymbol: icon, fallback: "gauge")
                     .font(TokensTypo.caption)
                     .foregroundStyle(value == nil ? TokensPalette.tertiary : tint)
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(TokensTypo.subheadline)
                     .foregroundStyle(TokensPalette.primary)

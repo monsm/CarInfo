@@ -184,6 +184,7 @@ struct DSChip: View {
                 Image(safeSymbol: icon, fallback: "circle.fill")
                     .font(TokensTypo.fixed(10, weight: .semibold))
                     .foregroundStyle(color)
+                    .accessibilityHidden(true)
             } else {
                 Circle()
                     .fill(color)
@@ -226,6 +227,7 @@ struct DSRow: View {
                     .font(.system(size: TokensSize.icon))
                     .foregroundStyle(TokensPalette.ambient)
                     .frame(width: TokensSize.iconColumn, alignment: .center)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -249,6 +251,7 @@ struct DSRow: View {
                 Image(systemName: "chevron.right")
                     .font(TokensTypo.fixed(13, weight: .semibold))
                     .foregroundStyle(TokensPalette.tertiary)
+                    .accessibilityHidden(true)
             }
         }
         .frame(minHeight: TokensSpacing.row)

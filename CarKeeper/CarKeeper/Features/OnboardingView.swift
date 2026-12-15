@@ -121,6 +121,7 @@ struct OnboardingView: View {
                 Image(safeSymbol: page.icon, fallback: "car.fill")
                     .font(TokensTypo.fixed(40))
                     .foregroundStyle(TokensPalette.labelOnTint)
+                    .accessibilityHidden(true)
             }
 
             VStack(spacing: TokensSpacing.snug) {

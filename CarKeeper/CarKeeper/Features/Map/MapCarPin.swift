@@ -131,6 +131,7 @@ struct MapSpotPin: View {
                 Image(safeSymbol: "bolt.fill", fallback: "bolt.fill")
                     .font(TokensTypo.fixed(10, weight: .semibold))
                     .foregroundStyle(TokensPalette.info)
+                    .accessibilityHidden(true)
             }
             Text(distanceText)
                 .font(TokensTypo.digits(10).weight(.medium))

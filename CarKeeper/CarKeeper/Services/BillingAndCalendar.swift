@@ -146,7 +146,7 @@ struct InspectionSection: View {
 
                 DSGroup(title: "添加年检", footer: "添加后立即可提醒。") {
                     DSGroupRow {
-                        TextField("车辆名称", text: $inspectionName)
+                        TextField("车辆名称", text: $inspectionName).accessibilityLabel(Text("车辆名称"))
                             .font(TokensTypo.subheadline)
                     }
                     DSGroupRow {
@@ -168,7 +168,7 @@ struct InspectionSection: View {
 
                 DSGroup(title: "添加保险") {
                     DSGroupRow {
-                        TextField("保险公司（如：平安）", text: $insurer)
+                        TextField("保险公司（如：平安）", text: $insurer).accessibilityLabel(Text("保险公司"))
                             .font(TokensTypo.subheadline)
                     }
                     DSGroupRow {
@@ -185,7 +185,7 @@ struct InspectionSection: View {
                         HStack {
                             Text("保费（元）").font(TokensTypo.subheadline)
                             Spacer()
-                            TextField("如 3800", text: $premiumText)
+                            TextField("如 3800", text: $premiumText).accessibilityLabel(Text("保费，单位元"))
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)
                                 .font(TokensTypo.data)
@@ -285,7 +285,7 @@ struct VehicleValuationSection: View {
                         HStack {
                             Text("购车价").font(TokensTypo.subheadline)
                             Spacer()
-                            TextField("200000", text: $initialPrice)
+                            TextField("200000", text: $initialPrice).accessibilityLabel(Text("购车价，单位元"))
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)
                                 .font(TokensTypo.data)
@@ -299,7 +299,7 @@ struct VehicleValuationSection: View {
                         HStack {
                             Text("当前里程（km）").font(TokensTypo.subheadline)
                             Spacer()
-                            TextField("30000", text: $currentMileage)
+                            TextField("30000", text: $currentMileage).accessibilityLabel(Text("当前里程，单位公里"))
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)
                                 .font(TokensTypo.data)

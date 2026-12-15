@@ -108,6 +108,7 @@ struct ControlVehicleHeaderCard: View {
                     Image(safeSymbol: "checkmark.seal.fill", fallback: "checkmark.seal.fill")
                         .font(TokensTypo.caption)
                         .foregroundStyle(TokensPalette.success)
+                        .accessibilityHidden(true)
                     Text(closedSummary(bd))
                         .font(TokensTypo.footnote)
                         .foregroundStyle(TokensPalette.secondary)

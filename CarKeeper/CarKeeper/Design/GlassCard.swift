@@ -85,6 +85,7 @@ struct GlassCardEmpty: View {
             Image(safeSymbol: icon, fallback: icon)
                 .font(TokensTypo.footnote)
                 .foregroundStyle(TokensInk.tertiary)
+                .accessibilityHidden(true)
             Text(text)
                 .font(TokensTypo.footnote)
                 .foregroundStyle(TokensInk.secondary)

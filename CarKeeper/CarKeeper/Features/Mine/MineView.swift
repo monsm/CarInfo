@@ -108,6 +108,7 @@ struct MineView: View {
                     Image(safeSymbol: "chevron.right", fallback: "chevron.right")
                         .font(TokensTypo.fixed(13, weight: .semibold))
                         .foregroundStyle(TokensPalette.tertiary)
+                        .accessibilityHidden(true)
                 }
 
                 DSDivider()
@@ -127,6 +128,7 @@ struct MineView: View {
                     HStack(spacing: TokensSpacing.xs) {
                         Image(safeSymbol: "clock", fallback: "clock")
                             .font(TokensTypo.fixed(11))
+                            .accessibilityHidden(true)
                         Text("上次登录 \(lt)")
                     }
                     .font(TokensTypo.caption)

@@ -61,6 +61,7 @@ extension MapSpineView {
             .frame(width: TokensSize.tap, height: TokensSize.tap)
             .dsGlass(in: Circle(), tier: .ultraThin, interactive: true)
             .contentShape(Circle())
+            .accessibilityHidden(true)
     }
 
     private var phoneSymbol: String {

@@ -349,6 +349,7 @@ struct CostEntryRow: View {
                 .frame(width: 36, height: 36)
                 .background(TokensPalette.ambient.opacity(0.15))
                 .clipShape(Circle())
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: TokensSpacing.xxs) {
                 Text(entry.type.displayName)

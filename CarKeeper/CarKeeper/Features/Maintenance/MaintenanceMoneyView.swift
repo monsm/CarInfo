@@ -284,7 +284,7 @@ struct AddServiceView: View {
                     }
                 }
                 Section("详情") {
-                    TextField("当前里程（km）", text: $mileage)
+                    TextField("当前里程（km）", text: $mileage).accessibilityLabel(Text("当前里程，单位公里"))
                         .keyboardType(.numberPad)
                         .focused($focusedField, equals: .mileage)
                         .toolbar {
@@ -293,7 +293,7 @@ struct AddServiceView: View {
                                 Button("下一步") { focusedField = .cost }
                             }
                         }
-                    TextField("费用（元）", text: $cost)
+                    TextField("费用（元）", text: $cost).accessibilityLabel(Text("费用，单位元"))
                         .keyboardType(.decimalPad)
                         .focused($focusedField, equals: .cost)
                         .toolbar {
@@ -302,11 +302,11 @@ struct AddServiceView: View {
                                 Button("下一步") { focusedField = .description }
                             }
                         }
-                    TextField("说明", text: $description)
+                    TextField("说明", text: $description).accessibilityLabel(Text("说明"))
                         .focused($focusedField, equals: .description)
                         .submitLabel(.next)
                         .onSubmit { focusedField = .nextMileage }
-                    TextField("下次建议里程", text: $nextMileage)
+                    TextField("下次建议里程", text: $nextMileage).accessibilityLabel(Text("下次建议里程，单位公里"))
                         .keyboardType(.numberPad)
                         .focused($focusedField, equals: .nextMileage)
                         .toolbar {

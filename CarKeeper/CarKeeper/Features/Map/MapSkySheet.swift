@@ -44,9 +44,16 @@ struct MapSkySheet: View {
                                     .buttonStyle(.plain)
                                 }
                             }
-                            Slider(value: $skyHour, in: 0...23)
+                            Slider(value: $skyHour, in: 0...23, step: 1)
                                 .tint(TokensPalette.accent)
                                 .onChange(of: skyHour) { _, _ in skyLive = false }
+                                .accessibilityLabel(Text("光照时刻"))
+                                .accessibilityValue(Text(skyLive ? "此刻"
+                                                                 : String(format: "%02d:00", Int(skyHour.rounded()))))
+                                .accessibilityAdjustableAction { direction in
+                                    skyLive = false
+                                    skyHour = min(23, max(0, skyHour + (direction == .increment ? 1.0 : -1.0)))
+                                }
                             Text("按你所在时区。")
                                 .font(TokensTypo.caption)
                                 .foregroundStyle(TokensPalette.tertiary)
@@ -106,6 +113,7 @@ struct MapNotice: View {
             Image(safeSymbol: "info.circle", fallback: "info.circle")
                 .font(TokensTypo.fixed(13))
                 .foregroundStyle(TokensPalette.tertiary)
+                .accessibilityHidden(true)
             Text(text)
                 .font(TokensTypo.footnote)
                 .foregroundStyle(TokensPalette.secondary)

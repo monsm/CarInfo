@@ -28,6 +28,7 @@ swiftlintgate.py —— SwiftLint 进 CI 的硬墙：违规基线只许收缩，
     python scan/swiftlintgate.py --update     # 基线收缩（只减不增；新增仍然红）
     python scan/swiftlintgate.py --seed       # 一次性生成基线（仅基线批用）
     python scan/swiftlintgate.py --quiet      # 只出汇总，不出逐条清单（build.sh --fast）
+    python scan/swiftlintgate.py --out <路径> # 把基线写到别处（CI 产「收缩件」用）
     python scan/swiftlintgate.py --selftest   # 反向自测：假 lint 输出必须被报出
 """
 import hashlib
@@ -58,8 +59,9 @@ def load_baseline():
         return json.load(f)
 
 
-def save_baseline(data):
-    with io.open(BASELINE, "w", encoding="utf-8") as f:
+def save_baseline(data, out=None):
+    path = out or BASELINE
+    with io.open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
         f.write("\n")
 
@@ -178,6 +180,13 @@ def main(argv):
     if "--selftest" in argv:
         return selftest()
     quiet = "--quiet" in argv
+    out = None
+    if "--out" in argv:
+        i = argv.index("--out")
+        if i + 1 >= len(argv):
+            print("【swiftlintgate】--out 后面要跟一个路径")
+            return 1
+        out = argv[i + 1]
     binary = find_binary()
     if not binary:
         if os.environ.get("CI"):
@@ -207,10 +216,12 @@ def main(argv):
             "config_sha256": config_sha256(),
             "counts": counts,
         }
-        save_baseline(new)
+        save_baseline(new, out)
         print("")
         print("✅ 基线已生成：%d 处 / %d 个键（此前 %d 处）"
               % (sum(counts.values()), len(counts), sum(old.values()) if old else 0))
+        if out:
+            print("   已写到 %s" % out)
         if old and old != counts:
             print("   ⚠️ 与旧基线不同 —— 这次生成会覆盖它，diff 请在 commit 里看清楚。")
         print("   从现在起只许收缩、不许增。")
@@ -256,9 +267,11 @@ def main(argv):
         new = shrunk_baseline(base, counts)
         data["counts"] = new
         data["config_sha256"] = config_sha256()
-        save_baseline(data)
+        save_baseline(data, out)
         print("")
         print("   基线已收缩：%d 键 → %d 键。" % (len(base), len(new)))
+        if out:
+            print("   已写到 %s" % out)
         if growth:
             print("   ⚠️ 新增没有被写进基线 —— 那必须改代码。")
             return 1

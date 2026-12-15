@@ -96,6 +96,7 @@ struct LoginView: View {
                 Image(safeSymbol: "car.side.fill", fallback: "car.side.fill")
                     .font(TokensTypo.fixed(26, weight: .light))
                     .foregroundStyle(TokensPalette.labelOnTint)
+                    .accessibilityHidden(true)
             }
 
             VStack(spacing: TokensSpacing.xs) {
@@ -151,7 +152,7 @@ struct LoginView: View {
                 .foregroundStyle(TokensPalette.tertiary)
             HStack(spacing: TokensSpacing.sm) {
                 fieldShell(icon: "phone.fill", isFocused: focused == .phone) {
-                    TextField("11 位手机号", text: $phone)
+                    TextField("11 位手机号", text: $phone).accessibilityLabel(Text("手机号"))
                         .keyboardType(.phonePad)
                         .textContentType(.telephoneNumber)
                         .font(TokensTypo.subtitle)
@@ -189,7 +190,7 @@ struct LoginView: View {
                 .foregroundStyle(TokensPalette.tertiary)
             HStack(spacing: TokensSpacing.sm) {
                 fieldShell(icon: "shield.lefthalf.filled", isFocused: focused == .pic) {
-                    TextField("输入图中字符", text: $picCode)
+                    TextField("输入图中字符", text: $picCode).accessibilityLabel(Text("图形验证码"))
                         .font(TokensTypo.subtitle)
                         .foregroundStyle(TokensPalette.primary)
                         .autocorrectionDisabled()
@@ -210,7 +211,7 @@ struct LoginView: View {
                 .foregroundStyle(TokensPalette.tertiary)
             HStack(spacing: TokensSpacing.sm) {
                 fieldShell(icon: "message.fill", isFocused: focused == .sms) {
-                    TextField("6 位数字", text: $smsCode)
+                    TextField("6 位数字", text: $smsCode).accessibilityLabel(Text("短信验证码"))
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
                         .font(TokensTypo.subtitle)
@@ -243,6 +244,7 @@ struct LoginView: View {
                 .font(TokensTypo.fixed(15, weight: .semibold))
                 .foregroundStyle(isFocused ? TokensPalette.accent : TokensPalette.tertiary)
                 .frame(width: 22, alignment: .center)
+                .accessibilityHidden(true)
             content()
         }
         .padding(.horizontal, TokensSpacing.md)
