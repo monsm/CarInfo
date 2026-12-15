@@ -2,7 +2,7 @@ import SwiftUI
 
 
 struct DestinationCalculatorSection: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var distance = ""
     @State private var canReach: Bool?
     // Round 27: .decimalPad 没有回车键，输完距离后用户只能点别处才能收起键盘；

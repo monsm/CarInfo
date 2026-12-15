@@ -32,7 +32,7 @@ import SwiftUI
 //    identical to "genuinely no data". Added a `loading`/`errText` state
 //    machine matching ChargeView/HealthDataView's existing convention.
 struct VehicleTelemetryView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
     @State private var loading = false
     @State private var errText: String? = nil

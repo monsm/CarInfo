@@ -2,7 +2,7 @@ import SwiftUI
 
 
 struct ControlView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
 
     // funCode 是车端能力位图。语义未确认的键不做门控（未知 = 显示），

@@ -3,7 +3,7 @@ import Charts
 
 
 struct ChargeView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
     @State private var loading = true
     @State private var errText = ""

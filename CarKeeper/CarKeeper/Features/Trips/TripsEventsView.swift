@@ -7,7 +7,7 @@ private let tripCardStep: Int = 5
 private let tripCardCap: Int = 30
 
 struct TripsEventsView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @ObservedObject private var routes = RouteService.shared
     @EnvironmentObject private var nav: NavState
     @State private var tab: HomeSub = .journeys

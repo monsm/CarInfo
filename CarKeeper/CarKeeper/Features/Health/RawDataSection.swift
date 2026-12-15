@@ -2,7 +2,7 @@ import SwiftUI
 
 
 struct RawDataSection: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
     enum Kind: String, CaseIterable, Identifiable {
         case status, charge, location, env, user, car, check, analysis

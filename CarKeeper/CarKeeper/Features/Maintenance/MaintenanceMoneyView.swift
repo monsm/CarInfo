@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct MaintenanceMoneyView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
     @State private var showAddService = false
 
@@ -347,8 +347,15 @@ struct AddServiceView: View {
 
 struct MaintenanceMoneyView_Previews: PreviewProvider {
     static var previews: some View {
+        MaintenanceMoneyViewPreview()
+    }
+}
+
+private struct MaintenanceMoneyViewPreview: View {
+    var body: some View {
         NavigationStack {
             MaintenanceMoneyView()
         }
+        .environment(AppStore.shared)
     }
 }

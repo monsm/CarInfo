@@ -145,8 +145,7 @@ struct MapSpineData {
 
 
     @MainActor
-    static func build() -> MapSpineData {
-        let store = AppStore.shared
+    static func build(store: AppStore) -> MapSpineData {
         let cache = store.caches
         let e = VM.energy(cache, store.vehicle.car)
         let loc = VM.locStatus(cache)

@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 
 struct MineView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var logoutConfirm = false
     @State private var showPinSetup = false
     @EnvironmentObject var nav: NavState

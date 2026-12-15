@@ -44,7 +44,7 @@ private enum ControlStage: Equatable {
 struct ControlCommandFlow: ViewModifier {
     @Binding var request: ControlRequest?
 
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @ObservedObject private var commands = CommandCenter.shared
 
     @State private var temp = 25

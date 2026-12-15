@@ -4,7 +4,7 @@ import Foundation
 
 
 struct MessagesSection: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var items: [MessageItem] = []
     @State private var loading = true
     @State private var expanded: Set<String> = []

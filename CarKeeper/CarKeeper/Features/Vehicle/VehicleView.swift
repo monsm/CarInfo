@@ -4,7 +4,7 @@ import Photos
 
 
 struct VehicleView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @EnvironmentObject private var nav: NavState
 
     @State private var maintenancePhotos: [String] = []

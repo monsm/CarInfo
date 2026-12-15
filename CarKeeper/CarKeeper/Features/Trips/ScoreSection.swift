@@ -4,7 +4,7 @@ import Charts
 import Foundation
 
 struct ScoreSection: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
     private var percents: [Double] {
         store.trip.tripHistory.compactMap { $0.kmPerPercent }

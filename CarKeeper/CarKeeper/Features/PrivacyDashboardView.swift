@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct PrivacySection: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var showClearConfirm = false
     @State private var showClearHistoryConfirm = false
     // Round 30：App 启动/前台恢复锁的开关，和下面「生物识别验证控车指令」

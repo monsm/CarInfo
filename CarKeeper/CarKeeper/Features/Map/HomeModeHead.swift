@@ -3,7 +3,7 @@ import SwiftUI
 struct HomeModeHead: View {
     let mode: HomeMode
 
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
     // Round 37: naming these two sizes so the 54/44 split reads as a
     // deliberate two-tier scale (real value vs. data-missing fallback)

@@ -18,9 +18,9 @@ struct ControlRun: Identifiable {
 
 @MainActor
 final class CommandCenter: ObservableObject {
-    static let shared = CommandCenter()
+    static let shared = CommandCenter(store: .shared)
 
-    private let store = AppStore.shared
+    private let store: AppStore
 
     @Published private(set) var busy = false
     @Published private(set) var running: ControlRun?
@@ -53,7 +53,9 @@ final class CommandCenter: ObservableObject {
         return { lock.lock(); n += 1; lock.unlock(); return n }
     }()
 
-    private init() {}
+    init(store: AppStore) {
+        self.store = store
+    }
 
     private func savePending(_ p: PendingCommand) {
         ControlPendingStore.save(p)

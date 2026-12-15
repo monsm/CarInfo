@@ -19,7 +19,7 @@ struct MapQuickCommandMenu: View {
     let barDragging: Bool
     let armSize: CGFloat
 
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
     struct QuickCommand {
         let key: String

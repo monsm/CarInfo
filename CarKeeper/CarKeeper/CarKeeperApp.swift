@@ -287,7 +287,7 @@ final class NavState: ObservableObject, @unchecked Sendable {
 
 struct MapShellView: View {
     @StateObject private var nav = NavState.shared
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var lowBatteryArmed = true
 
 

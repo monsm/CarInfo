@@ -3,7 +3,7 @@ import UIKit
 
 
 struct DevView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var showClearConfirm = false
     @State private var logTick = 0
     @ObservedObject private var memory = MemoryMonitor.shared

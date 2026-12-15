@@ -28,7 +28,7 @@ enum EmergencyQuickAction: Identifiable {
 }
 
 struct EmergencyPanel: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @State private var showConfirm = false
     @State private var pendingAction: EmergencyQuickAction?
     @State private var emergencyContact: String = UserDefaults.standard.string(forKey: "emergency_contact") ?? "110"
@@ -306,8 +306,15 @@ struct EmergencyPanel: View {
 
 struct EmergencyPanel_Previews: PreviewProvider {
     static var previews: some View {
+        EmergencyPanelPreview()
+    }
+}
+
+private struct EmergencyPanelPreview: View {
+    var body: some View {
         NavigationStack {
             EmergencyPanel()
         }
+        .environment(AppStore.shared)
     }
 }

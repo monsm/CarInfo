@@ -12,7 +12,7 @@ import SwiftUI
 // shape that should be its own view type instead of a dozen private
 // methods on a 500-line `View`.
 struct ControlVehicleHeaderCard: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     let bodyDetail: BodyState?
     let carOptions: [(id: String, name: String)]
     let carIndex: Int

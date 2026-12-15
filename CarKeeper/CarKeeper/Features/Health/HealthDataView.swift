@@ -3,7 +3,7 @@ import UIKit
 
 
 struct HealthDataView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     private var model: HealthModel? { store.health.healthModel }
     @State private var loading = true
     @State private var errText: String?

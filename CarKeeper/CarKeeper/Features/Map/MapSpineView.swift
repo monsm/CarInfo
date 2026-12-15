@@ -4,7 +4,7 @@ import CoreLocation
 import UIKit
 
 struct MapSpineView: View {
-    let store = AppStore.shared
+    @Environment(AppStore.self) private var store
     @EnvironmentObject var nav: NavState
     // Round 7 arbitration: the bottom bar and toast cross-fade were two of
     // the handful of `.animation` call sites never covered by Reduce
@@ -68,7 +68,7 @@ struct MapSpineView: View {
         min(1, abs(Double(i) - deckPos))
     }
 
-    @MainActor private var data: MapSpineData { MapSpineData.build() }
+    @MainActor private var data: MapSpineData { MapSpineData.build(store: store) }
 
     static let drawerKey = "carkeeper_map_drawer"
 
@@ -127,7 +127,7 @@ struct MapSpineView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showSky) {
-            MapSkySheet(data: MapSpineData.build(),
+            MapSkySheet(data: MapSpineData.build(store: store),
                         skyHour: $skyHour,
                         skyLive: $skyLive,
                         isOpen: $showSky,

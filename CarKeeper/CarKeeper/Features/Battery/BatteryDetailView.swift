@@ -31,7 +31,7 @@ import Charts
 // grade + trend, and the aggregated battery-alarm list. Both already
 // read as plain "is my battery OK" answers, unlike everything below.
 struct BatteryDetailView: View {
-    private let store = AppStore.shared
+    @Environment(AppStore.self) private var store
 
     private var battery: BatteryModel { batteryModel(store.caches) }
     private var energy: EnergyModel { VM.energy(store.caches, store.vehicle.car) }
