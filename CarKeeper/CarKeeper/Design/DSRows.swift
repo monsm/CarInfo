@@ -222,13 +222,7 @@ struct DSRow: View {
 
     private var rowContent: some View {
         HStack(spacing: TokensSpacing.md) {
-            if let icon {
-                Image(safeSymbol: icon, fallback: "circle")
-                    .font(.system(size: TokensSize.icon))
-                    .foregroundStyle(TokensPalette.ambient)
-                    .frame(width: TokensSize.iconColumn, alignment: .center)
-                    .accessibilityHidden(true)
-            }
+            rowIcon
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(TokensTypo.body)
@@ -257,6 +251,17 @@ struct DSRow: View {
         .frame(minHeight: TokensSpacing.row)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var rowIcon: some View {
+        if let icon {
+            Image(safeSymbol: icon, fallback: "circle")
+                .font(.system(size: TokensSize.icon))
+                .foregroundStyle(TokensPalette.ambient)
+                .frame(width: TokensSize.iconColumn, alignment: .center)
+                .accessibilityHidden(true)
+        }
     }
 }
 

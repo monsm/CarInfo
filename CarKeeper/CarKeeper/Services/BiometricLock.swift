@@ -16,11 +16,7 @@ struct BiometricLockOverlay: View {
 
             DSCard(padding: TokensSpacing.lg, radius: TokensRadius.large) {
                 VStack(spacing: TokensSpacing.lg) {
-                    Image(systemName: "faceid")
-                        .font(TokensTypo.fixed(60))
-                        .foregroundStyle(TokensPalette.ambient)
-                        .symbolEffect(.bounce)
-                        .accessibilityHidden(true)
+                    lockIcon
 
                     Text("需要身份验证")
                         .font(TokensTypo.title2)
@@ -49,6 +45,14 @@ struct BiometricLockOverlay: View {
             .frame(maxWidth: 320)
         }
         .ignoresSafeArea()
+    }
+
+    private var lockIcon: some View {
+        Image(systemName: "faceid")
+            .font(TokensTypo.fixed(60))
+            .foregroundStyle(TokensPalette.ambient)
+            .symbolEffect(.bounce)
+            .accessibilityHidden(true)
     }
 
     private func authenticate() {
