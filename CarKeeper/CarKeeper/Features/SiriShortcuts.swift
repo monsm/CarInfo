@@ -43,9 +43,7 @@ struct SiriActionFeedback {
 }
 
 @MainActor
-struct SiriCarController {
-    static let shared = SiriCarController()
-
+enum SiriCarController {
     enum Outcome: Sendable {
         case notLoggedIn
         case noPin
@@ -57,7 +55,7 @@ struct SiriCarController {
     /// Siri 可以在 App 后台静默触发控车指令。设备不在手上时，仅凭“知道
     /// Siri 口令”就能开车门是不可接受的，所以发送前必须过一次本机设备
     /// 所有者验证（Face ID / Touch ID / 设备密码，系统自动选可用的那个）。
-    private func authenticate() async -> Bool {
+    private static func authenticate() async -> Bool {
         let ctx = LAContext()
         var error: NSError?
         guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
@@ -71,24 +69,24 @@ struct SiriCarController {
         }
     }
 
-    func lock(locked: Bool) async -> Outcome {
+    static func lock(locked: Bool) async -> Outcome {
         // 真实的车控指令集只有 8 个（见 API-FIELD-MAP.md）：UpCarCondition / LockDoor /
         // UnLockDoor / CloseAir / OpenAir / FlashLight / Whistle / RemoteSearchCar。
         // 这里原来发的是 "CentralLock"/"CentralUnlock"，车端根本不认，Siri "锁车"/"解锁"
         // 指令此前一直静默失败。改成与 ControlView/MapQuickCommandMenu 一致的真实指令名。
-        await send(cmd: locked ? "LockDoor" : "UnLockDoor",
-                   name: locked ? "锁车" : "解锁")
+        await Self.send(cmd: locked ? "LockDoor" : "UnLockDoor",
+                        name: locked ? "锁车" : "解锁")
     }
 
-    func air(on: Bool, temperature: Int = 22) async -> Outcome {
+    static func air(on: Bool, temperature: Int = 22) async -> Outcome {
         if on {
-            return await send(cmd: "OpenAir", name: "开空调", temperature: temperature)
+            return await Self.send(cmd: "OpenAir", name: "开空调", temperature: temperature)
         } else {
-            return await send(cmd: "CloseAir", name: "关空调")
+            return await Self.send(cmd: "CloseAir", name: "关空调")
         }
     }
 
-    func findCar() async -> Outcome {
+    static func findCar() async -> Outcome {
         // 同上："HornLight" 不是真实指令。App 里"寻车"统一对应 RemoteSearchCar
         // （鸣笛+闪灯一起触发，ControlView.swift / MapQuickCommandMenu.swift 都这么叫），
         // 不是只鸣笛的 Whistle。
@@ -96,22 +94,22 @@ struct SiriCarController {
         // 不会立刻看手机确认结果（声音/灯光本身就是反馈），所以不记录
         // SiriActionFeedback——不是漏做，是诚实评估后排除，详见
         // REFACTOR_SUMMARY.md 第三十二轮。
-        await send(cmd: "RemoteSearchCar", name: "寻车", notifyOnReturn: false)
+        await Self.send(cmd: "RemoteSearchCar", name: "寻车", notifyOnReturn: false)
     }
 
     // `notifyOnReturn`：是否在成功/失败后落一份 SiriActionFeedback 标记。
     // 锁车/解锁/开空调/关空调默认 true——这四个指令用户通常想确认"真的生效
     // 了没"；findCar() 显式传 false。不影响上面已有的指令发送/
     // addCommandHistory 逻辑，只是在它们之后再追加一步记录。
-    private func send(cmd: String, name: String, temperature: Int = 17,
-                       notifyOnReturn: Bool = true) async -> Outcome {
+    private static func send(cmd: String, name: String, temperature: Int = 17,
+                              notifyOnReturn: Bool = true) async -> Outcome {
         let store = AppStore.shared
         guard store.isLoggedIn, !store.vehicle.carId.isEmpty else { return .notLoggedIn }
         guard CommandCapability.isSupported(cmd, features: store.vehicle.carFeatures,
                                             isNEV: store.vehicle.isNEV) else {
             return .failed("该车不支持此操作")
         }
-        guard await authenticate() else { return .authFailed }
+        guard await Self.authenticate() else { return .authFailed }
         guard let pin = store.control.readPin(), !pin.isEmpty else { return .noPin }
 
         let start = Date()
@@ -156,7 +154,7 @@ struct LockCarIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        siriResult(await SiriCarController.shared.lock(locked: true), action: "锁车")
+        siriResult(await SiriCarController.lock(locked: true), action: "锁车")
     }
 }
 
@@ -166,7 +164,7 @@ struct UnlockCarIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        siriResult(await SiriCarController.shared.lock(locked: false), action: "解锁")
+        siriResult(await SiriCarController.lock(locked: false), action: "解锁")
     }
 }
 
@@ -176,7 +174,7 @@ struct OpenAirIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        siriResult(await SiriCarController.shared.air(on: true), action: "开空调")
+        siriResult(await SiriCarController.air(on: true), action: "开空调")
     }
 }
 
@@ -186,7 +184,7 @@ struct CloseAirIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        siriResult(await SiriCarController.shared.air(on: false), action: "关空调")
+        siriResult(await SiriCarController.air(on: false), action: "关空调")
     }
 }
 
@@ -196,7 +194,7 @@ struct FindCarIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        siriResult(await SiriCarController.shared.findCar(), action: "寻车")
+        siriResult(await SiriCarController.findCar(), action: "寻车")
     }
 }
 
