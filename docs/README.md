@@ -7,13 +7,22 @@
 
 | 文件 | 是什么 | 什么时候读 |
 |---|---|---|
-| [REFACTOR_AUDIT_2026-12-04.md](REFACTOR_AUDIT_2026-12-04.md) | **当前基线**：第二轮全维度审计（八维度记分卡 + 五个结构性问题 + 分批计划 + 待拍板决策） | 想了解「现在欠了什么」时，先读这份 |
-| [REFACTOR_PLAN_2026-12-02.md](archive/REFACTOR_PLAN_2026-12-02.md) | 第一轮的分批计划（Batch 0–6）与其中的项目约定（§1.6 不写代码注释）——**已归档** | 想了解「当初打算怎么改」时 |
+| [REFACTOR_AUDIT_2026-12-04.md](REFACTOR_AUDIT_2026-12-04.md) | 最近一轮**完整**的全维度审计（八维度记分卡 + 五个结构性问题 + 分批计划 + 待拍板决策）—— **快照于 2026-12-04**，正文不改 | 想了解「那一轮欠了什么」时 |
+| `python scan/scorecard.py --report` | **当前实况**：八维度记分卡与棘轮基线 | 想知道「现在到底多少分、哪一维最差」时，**先跑这个** |
+| [ADR/](ADR/) | 决策记录：每一条「为什么这么定」 | 想知道「为什么是这样」时 |
+
+> 审计文档是**快照**，不是现状。它记的是 2026-12-04 那天的事。
+> 之后每一条决定都写进 [ADR/](ADR/)，每一次分数变化都由
+> `scan/scorecard.py` 与 `scan/ratchet.json` 记着 —— 这两样才是现状。
 
 ### 历史（已归档）
 
-`archive/REFACTOR_AUDIT_2026-12-02.md` 是第一轮审计，已被 12-04 那份取代；
-`archive/REFACTOR_PLAN_2026-12-02.md` 是第一轮的分批计划（保留作时间线记录）。
+| 文件 | 是什么 |
+|---|---|
+| [archive/REFACTOR_AUDIT_2026-12-02.md](archive/REFACTOR_AUDIT_2026-12-02.md) | 第一轮审计（已被 12-04 那份取代） |
+| [archive/REFACTOR_PLAN_2026-12-02.md](archive/REFACTOR_PLAN_2026-12-02.md) | 第一轮的分批计划（Batch 0–6）与其中的项目约定（§1.6 不写代码注释） |
+| [archive/REDESIGN-STATUS.md](archive/REDESIGN-STATUS.md) | 2026-09 的逐轮改造日志（约 355 KB）—— 想知道「为什么是这样」时 |
+| [archive/REFACTOR_SUMMARY.md](archive/REFACTOR_SUMMARY.md) | 某一轮重构的交付说明（约 540 KB） |
 
 ## 决策记录（ADR）
 
@@ -32,6 +41,9 @@
 | [ADR-0008-localization.md](ADR/ADR-0008-localization.md) | 本地化：承认不做，删掉死配置 | 已决（待确认） |
 | [ADR-0009-a11y-scaled-size.md](ADR/ADR-0009-a11y-scaled-size.md) | 动态字号封顶（`scaledSize` 1.3× / 1.2×）是取舍：哪些允许封顶、哪些必须重排；XXXL 走查清单 | 已决 |
 | [ADR-0010-scorecard-metric-calibration.md](ADR/ADR-0010-scorecard-metric-calibration.md) | 记分卡与 a11y 判据的口径校准（四项取数修正 + zeroa11y 只计 View 文件） | 已决 |
+| [ADR-0011-scorecard-metric-honesty.md](ADR/ADR-0011-scorecard-metric-honesty.md) | 记分卡口径诚实化（inline_cn / font_literals / color_literals / a11y_uses / store_network_tests 五项重定义）+ 规格指纹进基线：改口径必须留 ADR | 已决 |
+| [ADR-0012-gate-scope-coverage.md](ADR/ADR-0012-gate-scope-coverage.md) | 门禁范围要盖住它声称要盖的代码：notypedict 纳入 `AppStore.swift`（与记分卡对齐到同一份债）、nocomments 纳入 `Packages/` | 已决 |
+| [ADR-0013-decision-status-review.md](ADR/ADR-0013-decision-status-review.md) | 决策状态要能对账：已决 ≠ 已落地 ≠ 已验证；12 份 ADR 的状态矩阵 + 文档入口/归档清理 | 已决 |
 
 `scan/adrgate.py` 守着这份清单：每份 ADR 的结构、编号连续性、索引完整性，
 以及**审计 §7 里每一条待拍板决策都必须有对应的 ADR** ——

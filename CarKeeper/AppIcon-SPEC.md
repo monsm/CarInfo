@@ -167,7 +167,7 @@ SHADOW   = 位移 (6,22)   模糊 18   浓度 0.30
 
 `ad02a88` 那一步是判决点：那一轮把**三个 `1x` 槽位全部删掉**，若成因是 1x，N 应归 0；
 它却只是 3 → 2，正好剩两条 `ipad` —— 所以成因是 `idiom`，不是 1x。`63decaa` 时两种
-解释都恰好等于 3，这正是当初误判成「1x 槽位」的原因（见 `REDESIGN-STATUS.md` §10.6）。
+解释都恰好等于 3，这正是当初误判成「1x 槽位」的原因（见 `docs/archive/REDESIGN-STATUS.md` §10.6）。
 
 三套外观的写法（2026-09-25 起）：同一槽位追加三个条目，深色 / 着色那两条多一个
 `"appearances":[{"appearance":"luminosity","value":"dark"|"tinted"}]`，`filename` 指向带后缀的 PNG。

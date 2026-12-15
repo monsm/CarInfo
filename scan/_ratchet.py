@@ -119,6 +119,7 @@ def scope_files(srcs, scopes):
 SCAN_ROOTS = [
     os.path.join("CarKeeper", "CarKeeper"),
     os.path.join("CarKeeper", "Tests"),
+    os.path.join("Packages"),
 ]
 
 LOG_CALL = re.compile(
@@ -280,6 +281,7 @@ RULES = {
             "CarKeeper/CarKeeper/Stores/",
             "CarKeeper/CarKeeper/Models/",
             "CarKeeper/CarKeeper/Services/",
+            "CarKeeper/CarKeeper/AppStore.swift",
         ],
         "patterns": [
             (r"\[\s*String\s*:\s*Any\s*\??\s*\]", "[String: Any]"),
@@ -288,7 +290,11 @@ RULES = {
             "`[String: Any]` 是把编译期能查出来的问题推到运行期：键写错、类型变了、"
             "字段改名，都不报错，只在某个用户走到那一条分支时才崩。"
             "字典只允许出现在两个地方 —— Data 层的解码容器，与调试页的原始转储。"
-            "这两处之外每多一处，边界就薄一分。"
+            "这两处之外每多一处，边界就薄一分。\n"
+            "2026-12-15（ADR-0012）把 `AppStore.swift` 纳入范围：它是 State 层的门面，"
+            "而记分卡的 `typedict_total` 早就把它算进去了（179 处），"
+            "门禁却只认 164 处 —— **同一份债，两套数字**，"
+            "于是「在 AppStore 里新增一个字典」这条最容易被写下的路，居然是通的。"
         ),
     },
     "nocomments": {
@@ -296,6 +302,7 @@ RULES = {
         "scopes": [
             "CarKeeper/CarKeeper/",
             "CarKeeper/Tests/",
+            "Packages/",
         ],
         "patterns": [],
         "why": (
@@ -307,7 +314,11 @@ RULES = {
             "仓库里现存的注释是**历史债**，不是范式：它们记录的是一次次重构当时的想法，"
             "而那些想法有的已经改掉了。这条门禁只做一件事：**不许再增加**。"
             "清历史债是另一批专门的活（要把内容搬进 ADR 再删），不在这里顺手做 —— "
-            "删注释不改变任何行为，却会让 diff 大到看不出真正改了什么。"
+            "删注释不改变任何行为，却会让 diff 大到看不出真正改了什么。\n"
+            "2026-12-15（ADR-0012）把 `Packages/` 纳入范围：Swift Package 是新代码，"
+            "而新代码不该从第一天起就欠着注释债 —— "
+            "实测 `Packages/CarKeeperCore/Tests/CorePureTests.swift` 当前 0 条注释，"
+            "纳入即绿，不迁移基线。"
         ),
     },
     "zeroa11y": {

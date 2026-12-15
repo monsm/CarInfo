@@ -47,12 +47,16 @@ scorecard.py —— 八维度记分卡：把「全维度更好」变成 CI 会�
     python scan/scorecard.py --update     # 只在变好时把新分数写进基线
 """
 
+import ast
+import hashlib
+import inspect
 import io
 import json
 import os
 import re
 import subprocess
 import sys
+import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "scan", "ratchet.json")
@@ -305,44 +309,104 @@ def m_envelope_fail_closed(c):
 
 
 def m_font_literals(c):
-    """写死的字号字面量（`.system(size:`）—— 设计令牌被绕开的次数。"""
-    return c.scope_hits(FEATURES + DESIGN, r"\.system\(\s*size\s*:")
+    """写死的字号字面量（`.system(size: <数字>`）—— 设计令牌被绕开的次数。
+
+    2026-12-15 口径修正（ADR-0011）：旧口径的 scope 是 `FEATURES + DESIGN`，
+    两个字符串拼出来是 `CarKeeper/CarKeeper/Features/CarKeeper/CarKeeper/Design/`
+    —— 一个不存在的路径，于是这个指标恒为 0、恒拿满分（3.0 分权重挂在空指针上）。
+    新口径拆成 Features 与 Design 两段分别统计，并且**要求数字字面量**：
+    `.system(size: TokensSize.icon)` 是令牌引用，不是字面量。
+    令牌定义处 `Design/Tokens.swift` 按 `scan/design.py` 的既有口径豁免。
+    """
+    r = re.compile(r"\.system\(size:\s*\d")
+    n = c.scope_hits(FEATURES, r.pattern) + c.scope_hits(DESIGN, r.pattern)
+    tok = c.code.get("CarKeeper/CarKeeper/Design/Tokens.swift", "")
+    n -= len(r.findall(tok))
+    return n
 
 
 def m_color_literals(c):
-    """写死的颜色字面量（`Color(red:` / `Color(hex` / `#RRGGBB`）。"""
+    """写死的颜色字面量（`Color(red:` / `Color(hex` / `#RRGGBB`）。
+
+    2026-12-15 口径修正（ADR-0011）：同 `m_font_literals` —— 旧 scope 是
+    不存在的拼接路径，指标恒为满分。令牌定义处 `Design/Tokens.swift` 豁免。
+    """
     r = re.compile(r"Color\(\s*(red|white)\s*:|Color\(\s*hex|#[0-9A-Fa-f]{6}\b")
-    return c.scope_hits(FEATURES + DESIGN, r.pattern)
+    n = c.scope_hits(FEATURES, r.pattern) + c.scope_hits(DESIGN, r.pattern)
+    tok = c.code.get("CarKeeper/CarKeeper/Design/Tokens.swift", "")
+    n -= len(r.findall(tok))
+    return n
 
 
-def m_inline_cn(c):
-    """界面文案里内联的中文字符串数量（Features 层）。
+def _inline_cn_per_file(c):
+    """Features 层每个文件里的中文字面量（已剔除注释行与 a11y 调用上的字符串）。
 
-    不是「中文不好」，而是中文文案散在代码里就没法本地化、没法校对、没法复用；
-    审计把它列为「UI 与设计一致性」的主要欠账。
-
-    口径（2026-12-14）：`.accessibilityLabel/.accessibilityValue/.accessibilityHint`
-    调用行上的字符串**不计数**。理由：VoiceOver 标签是无障碍系统文案，
-    不是视觉 UI 文案——把它们算进「内联中文炎症」会让补 a11y 标签这件好事
-    在本指标上记成退步，于是门禁会反过来阻止可访问性修复（本轮地图 pin 的
-    3 条标签就是这么被拦下、进而改口径的）。实现是逐行抹除：调用所在行
-    的字符串字面量替换为空串再计数；多行调用（标签参数在下一行）不在本仓
-    现状内（已核对 grep），将来出现时这里会重新少报而不是误报视觉文案。
+    2026-12-15（ADR-0011）：a11y 调用上的字符串**整个调用**都不计数，
+    不只是调用所在的那一行 —— `.accessibilityLabel(` 跨行写时（TyreCard.swift:92、
+    MapSpineReadouts.swift:106），续行里的文案以前会被当成「内联用户可见文案」
+    记进来。现在按括号深度跟踪到调用结束为止。
     """
     r = re.compile(r'"[^"]*[一-鿿][^"]*"')
     a11y_markers = (".accessibilityLabel(", ".accessibilityValue(", ".accessibilityHint(")
-    n = 0
+    out = {}
     for k, v in c.raw.items():
         if not k.startswith(FEATURES):
             continue
-        lines = []
+        kept = []
+        depth = 0
+        skipping = False
         for line in v.split("\n"):
             if line.strip().startswith("//"):
                 continue
-            if any(m in line for m in a11y_markers):
-                line = re.sub(r'"[^"]*"', '""', line)
-            lines.append(line)
-        n += len(r.findall("\n".join(lines)))
+            stripped = re.sub(r'"[^"]*"', '""', line)
+            if skipping:
+                depth += stripped.count("(") - stripped.count(")")
+                if depth <= 0:
+                    skipping = False
+                kept.append(stripped)
+                continue
+            if any(m in stripped for m in a11y_markers):
+                depth += stripped.count("(") - stripped.count(")")
+                skipping = depth > 0
+                kept.append(stripped)
+                continue
+            kept.append(line)
+        out[k] = r.findall("\n".join(kept))
+    return out
+
+
+def m_inline_cn(c):
+    """Features 层里**跨文件重复**的中文字符串超额份数。
+
+    2026-12-15 口径修正（ADR-0011）：旧口径数的是「中文字面量总数」，
+    而 ADR-0008 已经决定「本地化：承认不做」—— 于是**只出现一次的文案不是债**
+    （它既不会被复用，也不会被翻译）。真正有维护成本的是「同一句话散落在
+    多个文件里，改一处漏一处」。
+
+    新口径：对每个出现在 2 个以上文件里的字符串，
+    超额 = 出现次数 − 出现文件数。单文件内的重复不计（那是局部代码问题）。
+    实测：1130 条中文字面量里 868 条互不相同，87 条跨文件，
+    超额合计 57。
+
+    保留 ADR-0010 已确立的「a11y 调用行上的字符串不计数」。
+
+    阈值随之重定：T 从 1500 改为 76。中性对照 = 旧口径下的 sub 分
+    （1130/1500 → 2.4667）在新口径下对应的 T = 57 × 1500 / 1130 ≈ 75.7，
+    取 76。于是「口径变了但分数不变」这件事是**算得出来的**，
+    而不是靠感觉 —— 详见 ADR-0011 §决策第 8 条。
+    """
+    per_file = _inline_cn_per_file(c)
+    occ = {}
+    files_of = {}
+    for path, literals in per_file.items():
+        for s in literals:
+            occ[s] = occ.get(s, 0) + 1
+            files_of.setdefault(s, set()).add(path)
+    n = 0
+    for s, count in occ.items():
+        fs = len(files_of[s])
+        if fs > 1:
+            n += count - fs
     return n
 
 
@@ -417,7 +481,18 @@ def m_zero_a11y_files(c):
 
 
 def m_a11y_uses(c):
-    r = re.compile(r"\.accessibility\w*|accessibilityLabel|accessibilityValue|accessibilityHint")
+    """可访问性修饰符的**有用**用法数（替 VoiceOver 用户说话的那些）。
+
+    2026-12-15 口径修正（ADR-0011）：旧口径匹配 `\\.accessibility\\w*`，
+    于是 `.accessibilityHidden(true)`（**让 VoiceOver 读不到这个元素**）
+    与 `.accessibilityLabel` 同等计分 —— 藏元素涨分、补标签也涨分。
+    新口径排除 `accessibilityHidden`。
+    `.accessibilityElement` **保留**：它的 `children: .combine` / `.contain` /
+    `.ignore` 都给 VoiceOver 真实的结构信息（实测：combine 27、contain 16、
+    ignore 9、裸调用 5）。
+    实测：207 → 190。
+    """
+    r = re.compile(r"\.accessibility(?!Hidden)\w*")
     return len(r.findall("\n".join(c.code.values())))
 
 
@@ -471,10 +546,64 @@ def m_test_count(c):
     return len(names)
 
 
+def _test_func_bodies():
+    """两棵测试树里的所有 test 函数：[(相对路径, 函数名, 函数源码)]。
+
+    范围：`CarKeeper/Tests/` 与 `Packages/**/Tests/**`（与 `m_test_count` 同源）。
+    """
+    out = []
+    for base in (os.path.join(ROOT, "CarKeeper", "Tests"), os.path.join(ROOT, "Packages")):
+        if not os.path.isdir(base):
+            continue
+        for dirpath, _dn, filenames in os.walk(base):
+            if base.endswith("Packages"):
+                parts = dirpath.replace("\\", "/").split("/")
+                if "Tests" not in parts:
+                    continue
+            for fn in sorted(filenames):
+                if not fn.endswith(".swift"):
+                    continue
+                p = os.path.join(dirpath, fn)
+                rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+                src = io.open(p, encoding="utf-8", errors="replace").read()
+                marks = [(m.start(), m.group(1)) for m in re.finditer(
+                    r"(?m)^\s*func\s+(test\w*)\s*\(\s*\)", src)]
+                for i, (pos, name) in enumerate(marks):
+                    end = marks[i + 1][0] if i + 1 < len(marks) else len(src)
+                    out.append((rel, name, src[pos:end]))
+    return out
+
+
+STORE_NETWORK_TYPES = (
+    "AppStore", "VehicleStore", "ChargeStore", "ControlStore", "LocationStore",
+    "TripStore", "HealthStore", "APIClient", "APIError", "APIConfig",
+    "APIStatistic", "CommandService", "CommandOutcome", "CommandCenter",
+    "CommandHistoryTracker", "ControlPendingStore", "CommandRecord",
+    "TokenStore", "PinStore", "TokenConfig", "CAControlStatus", "CACar",
+    "CAChargeInfo", "CAUserInfo", "CACheckResult",
+)
+
+
 def m_store_network_tests(c):
-    """Store / 网络 / 命令状态机上的特征测试数 —— 审计 §4.1 的核心缺口。"""
-    t = c.raw.get("CarKeeper/Tests/PureLogicTests.swift", "")
-    return len(re.findall(r"func test\w*(Store|Token|Command|Cache|Logout|Switch|Timeout|Refresh)\w*", t))
+    """Store / 网络 / 命令状态机上的特征测试数 —— 审计 §4.1 的核心缺口。
+
+    2026-12-15 口径修正（ADR-0011）：旧口径只读
+    `CarKeeper/Tests/PureLogicTests.swift` 一个文件，而且按**函数名**匹配
+    `Store|Token|Command|Cache|Logout|Switch|Timeout|Refresh` ——
+    那是在数**名字**，不是在数**被测对象**：
+    `testCommandCapabilityMapsToFunCodeKeys`（名字里有 Command）并不碰命令状态机，
+    而 `testSuccessEnvelopeWins`（真在测响应信封）却因为名字里没关键词而不被计数。
+
+    新口径：读**两棵**测试树，按测试函数源码里**引用了哪些类型**来判断 ——
+    引用了 Store / APIClient / 命令 / 令牌 / DTO 之一的，算一个特征测试。
+    实测：6 → 17（`PureLogicTests.swift` 15 + `CorePureTests.swift` 2）。
+    """
+    rx = re.compile(r"\b(%s)\b" % "|".join(STORE_NETWORK_TYPES))
+    n = 0
+    for _rel, _name, body in _test_func_bodies():
+        if rx.search(body):
+            n += 1
+    return n
 
 
 def m_tests_on_push(c):
@@ -567,7 +696,7 @@ METRICS = [
 
     ("font_literals", "UI 与设计一致性", "写死的字号字面量", "down", 30, 1.5, m_font_literals),
     ("color_literals", "UI 与设计一致性", "写死的颜色字面量", "down", 30, 1.5, m_color_literals),
-    ("inline_cn", "UI 与设计一致性", "Features 内联中文字符串", "down", 1500, 1.0, m_inline_cn),
+    ("inline_cn", "UI 与设计一致性", "Features 内联中文字符串", "down", 76, 1.0, m_inline_cn),
     ("ds_files", "UI 与设计一致性", "设计系统组件文件数", "up", 15, 0.5, m_ds_files),
 
     ("max_sleep_ms", "性能", "启动路径最长硬 sleep（毫秒）", "down", 2000, 2.0, m_max_sleep_ms),
@@ -592,6 +721,130 @@ METRICS = [
     ("privacy_manifest", "工程化配置", "隐私清单在位", "up", 1, 1.0, m_privacy_manifest),
     ("adr_count", "工程化配置", "ADR 条数", "up", 8, 1.0, m_adr_count),
 ]
+
+
+# --------------------------------------------------------------------------
+# 规格指纹（ADR-0011）：指标的定义必须进基线，改定义必须留下 ADR
+# --------------------------------------------------------------------------
+
+SPEC_VERSION = 1
+ADR_DIR = os.path.join(ROOT, "docs", "ADR")
+
+
+def metric_body_hash(fn):
+    """取数函数**函数体**的 SHA-256（取 docstring 之外的部分）。
+
+    为什么只哈希函数体：文件里别处的改动（加一个指标、改注释、调顺序）
+    不该触发「定义变了」。而函数体变了就是定义变了 —— 那必须留下 ADR。
+    """
+    src = textwrap.dedent(inspect.getsource(fn))
+    tree = ast.parse(src)
+    node = tree.body[0]
+    body = list(node.body)
+    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) \
+            and isinstance(body[0].value.value, str):
+        body = body[1:]
+    clone = ast.Module(body=body, type_ignores=[])
+    ast.fix_missing_locations(clone)
+    code = ast.unparse(clone)
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()[:16]
+
+
+def current_spec():
+    """当前每个指标的规格：{id: {direction, t, weight, fn}}"""
+    out = {}
+    for mid, _dim, _label, direction, t, w, fn in METRICS:
+        out[mid] = {
+            "direction": direction,
+            "t": t,
+            "weight": w,
+            "fn": metric_body_hash(fn),
+        }
+    return out
+
+
+def load_spec():
+    """基线里存的规格段。"""
+    if not os.path.isfile(BASELINE):
+        return {}
+    with io.open(BASELINE, encoding="utf-8") as f:
+        data = json.load(f)
+    return data.get("spec") or {}
+
+
+def save_spec(spec, changes):
+    with io.open(BASELINE, encoding="utf-8") as f:
+        data = json.load(f)
+    data["spec"] = spec
+    data["spec_changes"] = changes
+    with io.open(BASELINE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def load_spec_changes():
+    if not os.path.isfile(BASELINE):
+        return []
+    with io.open(BASELINE, encoding="utf-8") as f:
+        data = json.load(f)
+    return data.get("spec_changes") or []
+
+
+def adr_exists(name):
+    return bool(name) and os.path.isfile(os.path.join(ADR_DIR, name))
+
+
+def spec_problems(cur=None, base=None, changes=None):
+    """规格与基线不一致时，返回问题清单（不打印）。
+
+    判据：
+      ① 某个指标的指纹 / 方向 / T / 权重变了，
+         而 `spec_changes` 里没有一条覆盖这个指标的迁移记录 → 问题；
+      ② 迁移记录里的 ADR 文件不存在 → 问题；
+      ③ 基线里有、现在没有的指标（指标被删了） → 问题；
+      ④ 现在有、基线里没有的指标（指标被新增了） → 问题。
+    """
+    cur = cur if cur is not None else current_spec()
+    base = base if base is not None else load_spec()
+    changes = changes if changes is not None else load_spec_changes()
+    problems = []
+    if not base:
+        return ["基线里没有 spec 段 —— 指标规格不在被比较的范围内（ADR-0011）"]
+
+    covered = {}
+    for ch in changes:
+        mid = ch.get("metric")
+        if not mid:
+            continue
+        covered.setdefault(mid, []).append(ch)
+
+    for mid in sorted(base):
+        if mid not in cur:
+            problems.append("指标 %s 从记分卡里消失了（基线里有，现在没有）" % mid)
+            continue
+        b = base[mid]
+        c = cur[mid]
+        diffs = []
+        for key in ("direction", "t", "weight", "fn"):
+            if b.get(key) != c.get(key):
+                diffs.append("%s %s→%s" % (key, b.get(key), c.get(key)))
+        if not diffs:
+            continue
+        recs = covered.get(mid) or []
+        valid = [r for r in recs if adr_exists(r.get("adr"))]
+        if not valid:
+            problems.append(
+                "指标 %s 的规格变了（%s），但没有一条引用了真实 ADR 的迁移记录"
+                % (mid, "，".join(diffs)))
+    for mid in sorted(cur):
+        if mid not in base:
+            problems.append("指标 %s 是新增的（基线里没有）—— 新增指标必须由 ADR 记下" % mid)
+    for r in changes:
+        name = r.get("adr")
+        if not adr_exists(name):
+            problems.append("迁移记录引用的 ADR %s 不存在（docs/ADR/ 下找不到）"
+                            % (name or "(空)"))
+    return problems
 
 
 def sub_score(value, direction, t):
@@ -646,6 +899,57 @@ def regressed(mid, old, new):
     return new < old
 
 
+def _probe_metrics():
+    """写探针文件，返回 [(探针绝对路径, 探针相对路径, 探针源码)]。
+
+    探针要同时触发本轮修正过的五个指标：
+
+    · `typedict_total`：一个 `static let payload: [String: Any] = [:]`（+1）；
+    · `inline_cn`：**同一句中文在两个文件里出现，其中一个文件里出现两次**
+      —— 新口径的超额 = 出现次数 − 出现文件数，所以「每个文件各一次」不涨，
+      必须有一个文件里多一次才算超额；
+    · `font_literals` / `color_literals`：写死字号与颜色；
+    · `a11y_uses`：加一个 accessibilityLabel；
+    · `store_network_tests`：一个引用了 `AppStore` 的测试函数。
+    """
+    probes = []
+    probes.append((
+        "CarKeeper/CarKeeper/Features/__ScorecardProbe.swift",
+        "import SwiftUI\n\n"
+        "enum __ScorecardProbe {\n"
+        "    static let payload: [String: Any] = [:]\n"
+        "}\n\n"
+        "struct __ScorecardProbeView: View {\n"
+        "    var body: some View {\n"
+        "        Text(\"探针文案\")\n"
+        "            .font(.system(size: 13))\n"
+        "            .foregroundColor(Color(red: 0.1, green: 0.2, blue: 0.3))\n"
+        "            .accessibilityLabel(Text(\"探针\"))\n"
+        "        Text(\"探针文案\")\n"
+        "    }\n"
+        "}\n",
+    ))
+    probes.append((
+        "CarKeeper/CarKeeper/Features/__ScorecardProbe2.swift",
+        "import SwiftUI\n\n"
+        "struct __ScorecardProbe2: View {\n"
+        "    var body: some View {\n"
+        "        Text(\"探针文案\")\n"
+        "    }\n"
+        "}\n",
+    ))
+    probes.append((
+        "CarKeeper/Tests/__ScorecardProbeTests.swift",
+        "import XCTest\n\n"
+        "final class __ScorecardProbeTests: XCTestCase {\n"
+        "    func test__scorecard_probe_store_network() {\n"
+        "        _ = AppStore.self\n"
+        "    }\n"
+        "}\n",
+    ))
+    return [(os.path.join(ROOT, rel), rel, src) for rel, src in probes]
+
+
 def selftest():
     """反向自测：注入一处会让指标变差的写法，必须被记分卡判成「退步」。
 
@@ -654,9 +958,16 @@ def selftest():
     也就是说，如果「变差」这条判定逻辑本身写坏了（比如方向反了、
     指标取空了），它会一直绿，而绿得毫无意义。
     所以这里真的把树弄脏一次，看它会不会红。
+
+    2026-12-15（ADR-0011）扩到三件事：
+      ① 原有：注入探针后 `typedict_total` 必须变化；
+      ② 本轮修正过的五个指标（`inline_cn` / `font_literals` /
+         `color_literals` / `a11y_uses` / `store_network_tests`）
+         每个都必须**证明它能变** —— 否则「换了个数字」与「换了口径」
+         在输出上长得一样；
+      ③ 规格指纹：篡改一个指标的指纹而不写迁移记录，必须报红。
     """
-    probe_rel = "CarKeeper/CarKeeper/Features/__ScorecardProbe.swift"
-    probe_abs = os.path.join(ROOT, probe_rel)
+    probes = _probe_metrics()
     c = Ctx()
     base = load_baseline()
     base_metrics = base.get("metrics", {})
@@ -665,16 +976,17 @@ def selftest():
     dirty = dict(values)
     dirty["typedict_total"] = values["typedict_total"] + 1
 
+    written = []
     try:
-        with io.open(probe_abs, "w", encoding="utf-8") as f:
-            f.write("enum __ScorecardProbe {\n    static let payload: [String: Any] = [:]\n}\n")
-        try:
-            probe_values, _s, _d = measure(Ctx())
-        finally:
-            os.remove(probe_abs)
+        for path, _rel, src in probes:
+            with io.open(path, "w", encoding="utf-8") as f:
+                f.write(src)
+            written.append(path)
+        probe_values, _s, _d = measure(Ctx())
     finally:
-        if os.path.exists(probe_abs):
-            os.remove(probe_abs)
+        for path in written:
+            if os.path.exists(path):
+                os.remove(path)
 
     if probe_values["typedict_total"] != values["typedict_total"] + 1:
         print("❌ 反向自测失败：注入探针后指标没有变化 —— 这条指标根本没在量它该量的东西")
@@ -687,6 +999,20 @@ def selftest():
     else:
         print("❌ 退步判定方向反了 —— 记分卡会永远绿")
         return 1
+
+    expected = {
+        "inline_cn": (values["inline_cn"], probe_values["inline_cn"]),
+        "font_literals": (values["font_literals"], probe_values["font_literals"]),
+        "color_literals": (values["color_literals"], probe_values["color_literals"]),
+        "a11y_uses": (values["a11y_uses"], probe_values["a11y_uses"]),
+        "store_network_tests": (values["store_network_tests"], probe_values["store_network_tests"]),
+    }
+    for mid, (before, after) in sorted(expected.items()):
+        if before == after:
+            print("❌ 反向自测失败：%s 注入探针后没有变化 —— 这一条改过的指标量不到它该量的东西"
+                  % mid)
+            return 1
+        print("✅ 反向：%s %s → %s（探针生效）" % (mid, before, after))
 
     if base_metrics:
         dirty_now = []
@@ -701,6 +1027,21 @@ def selftest():
             print("❌ 注入的退步没被基线比较抓到")
             return 1
         print("✅ 基线比较抓到了这处退步（当前树是干净的，探针已删除）。")
+
+    cur = current_spec()
+    tampered = {}
+    for mid in cur:
+        tampered[mid] = dict(cur[mid])
+    first = sorted(tampered)[0]
+    tampered[first]["fn"] = "0000000000000000"
+    if not spec_problems(cur=tampered, base=load_spec(), changes=[]):
+        print("❌ 反向自测失败：篡改了指标 %s 的指纹却没被报出来 —— 规格指纹是死的" % first)
+        return 1
+    print("✅ 反向：篡改 %s 的指纹已被报出（规格指纹生效）。" % first)
+    if spec_problems(cur=cur, base=load_spec(), changes=load_spec_changes()):
+        print("❌ 反向自测失败：当前规格被自己的基线判成有问题")
+        return 1
+    print("✅ 当前规格与基线一致（无未登记的规格变更）。")
     return 0
 
 
@@ -713,6 +1054,7 @@ def main(argv):
     c = Ctx()
     values, subs, dims = measure(c)
     base = load_baseline()
+    spec_issues = spec_problems()
 
     print("=" * 72)
     print("八维度记分卡")
@@ -752,6 +1094,21 @@ def main(argv):
             "total": total,
         }
         save_baseline(entry)
+        cur = current_spec()
+        old_spec = load_spec()
+        changed = [mid for mid in sorted(cur)
+                   if mid not in old_spec or old_spec[mid] != cur[mid]]
+        covered = {ch.get("metric") for ch in load_spec_changes()}
+        uncovered = [m for m in changed if m not in covered]
+        if uncovered and old_spec:
+            print("")
+            print("❌ `--seed` 拒绝写入规格段：这些指标的规格变了却没有 ADR 迁移记录：")
+            for m in uncovered:
+                print("   %s" % m)
+            print("   写 ADR（或在 scan/ratchet.json 的 spec_changes 里补记录），再跑一次。")
+            return 1
+        if changed:
+            save_spec(cur, load_spec_changes())
         print("")
         print("✅ 基线已写入（一次性初始化；此后只许变好）。")
         return 0
@@ -759,6 +1116,16 @@ def main(argv):
     if not base:
         print("")
         print("❌ 还没有基线。先跑 `python scan/scorecard.py --seed` 把当前实况记下来。")
+        return 1
+
+    if spec_issues:
+        print("")
+        print("❌ 记分卡的规格变了，但没留下 ADR 迁移记录（ADR-0011）：")
+        for p in spec_issues:
+            print("   %s" % p)
+        print("")
+        print("   改指标定义（口径、阈值、权重、取数函数）必须先写 ADR，")
+        print("   并在 scan/ratchet.json 的 spec_changes 里记一笔。")
         return 1
 
     bad_dims = []
@@ -791,6 +1158,9 @@ def main(argv):
             "total": total,
         }
         save_baseline(entry)
+        cur = current_spec()
+        if cur != load_spec():
+            save_spec(cur, load_spec_changes())
         print("")
         print("✅ 基线已更新（只涨不跌）。")
         return 0

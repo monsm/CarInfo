@@ -151,6 +151,7 @@
       "CarKeeper/CarKeeper/Features/Vehicle/MileageJournalSection.swift|static let shared": 1
     },
     "notypedict": {
+      "CarKeeper/CarKeeper/AppStore.swift|[String: Any]": 15,
       "CarKeeper/CarKeeper/Features/Control/ControlBody.swift|[String: Any]": 1,
       "CarKeeper/CarKeeper/Features/Health/RawDataSection.swift|[String: Any]": 8,
       "CarKeeper/CarKeeper/Features/Map/MapSpineData.swift|[String: Any]": 1,
@@ -188,18 +189,18 @@
   "scorecard": {
     "dimensions": {
       "UI 与设计一致性": 8.33,
-      "可访问性": 8.93,
+      "可访问性": 8.83,
       "工程化配置": 8.18,
       "性能": 8.22,
       "数据层与网络": 6.64,
       "架构分层": 6.09,
-      "测试与 CI": 6.27,
+      "测试与 CI": 7.54,
       "状态管理": 6.31
     },
     "metrics": {
       "a11y_adr": 2,
-      "a11y_uses": 207,
-      "adr_count": 10,
+      "a11y_uses": 190,
+      "adr_count": 11,
       "caches_uses": 24,
       "ci_timeout": 30,
       "color_literals": 0,
@@ -216,7 +217,7 @@
       "fixed_heights": 16,
       "font_literals": 0,
       "gate_count": 48,
-      "inline_cn": 1130,
+      "inline_cn": 57,
       "max_sleep_ms": 600,
       "models_coordinator": 0,
       "nslog": 0,
@@ -230,14 +231,289 @@
       "singletons_feats_stores": 4,
       "source_roots": 1,
       "store_files": 6,
-      "store_network_tests": 6,
+      "store_network_tests": 17,
       "swiftlint_in_ci": 0,
       "test_count": 96,
       "tests_on_push": 1,
       "typedict_total": 179,
       "zero_a11y_files": 0
     },
-    "total": 58.97
+    "total": 60.14
   },
+  "spec": {
+    "a11y_adr": {
+      "direction": "up",
+      "fn": "9c2f43465451d82e",
+      "t": 1,
+      "weight": 0.5
+    },
+    "a11y_uses": {
+      "direction": "up",
+      "fn": "a6763de45b71d45f",
+      "t": 400,
+      "weight": 1.0
+    },
+    "adr_count": {
+      "direction": "up",
+      "fn": "bd1482bfd55c55a5",
+      "t": 8,
+      "weight": 1.0
+    },
+    "caches_uses": {
+      "direction": "down",
+      "fn": "fdcb8416849dd008",
+      "t": 60,
+      "weight": 1.0
+    },
+    "ci_timeout": {
+      "direction": "down",
+      "fn": "edeb5af46052172c",
+      "t": 45,
+      "weight": 0.5
+    },
+    "color_literals": {
+      "direction": "down",
+      "fn": "13b1da0e8f3a96c4",
+      "t": 30,
+      "weight": 1.5
+    },
+    "command_callsites": {
+      "direction": "down",
+      "fn": "d3532de85c683d22",
+      "t": 8,
+      "weight": 0.5
+    },
+    "command_paths": {
+      "direction": "down",
+      "fn": "f4be8b54bc016316",
+      "t": 6,
+      "weight": 1.5
+    },
+    "contrast_helper": {
+      "direction": "up",
+      "fn": "c6f675ebde19456b",
+      "t": 1,
+      "weight": 1.0
+    },
+    "credentials_in_url": {
+      "direction": "down",
+      "fn": "b0bb1183d7b606e1",
+      "t": 4,
+      "weight": 1.5
+    },
+    "docs_tracked": {
+      "direction": "up",
+      "fn": "5f2c612c73b83fde",
+      "t": 1,
+      "weight": 1.5
+    },
+    "ds_files": {
+      "direction": "up",
+      "fn": "70f751c0a6800e32",
+      "t": 15,
+      "weight": 0.5
+    },
+    "envelope_fail_closed": {
+      "direction": "up",
+      "fn": "ec4f0d968703727d",
+      "t": 1,
+      "weight": 1.0
+    },
+    "features_apiclient": {
+      "direction": "down",
+      "fn": "8ff5cea7ec30c04f",
+      "t": 40,
+      "weight": 1.0
+    },
+    "features_appstore": {
+      "direction": "down",
+      "fn": "7f120c35003bff5d",
+      "t": 60,
+      "weight": 1.5
+    },
+    "features_userdefaults": {
+      "direction": "down",
+      "fn": "359bad2630db3129",
+      "t": 25,
+      "weight": 1.0
+    },
+    "fixed_heights": {
+      "direction": "down",
+      "fn": "cbe990da6ae74fdc",
+      "t": 80,
+      "weight": 1.0
+    },
+    "font_literals": {
+      "direction": "down",
+      "fn": "e0fdfd011bafe7a1",
+      "t": 30,
+      "weight": 1.5
+    },
+    "gate_count": {
+      "direction": "up",
+      "fn": "456cdd8ca5fd3cf7",
+      "t": 45,
+      "weight": 1.0
+    },
+    "inline_cn": {
+      "direction": "down",
+      "fn": "c20f6e3b2493bd2b",
+      "t": 76,
+      "weight": 1.0
+    },
+    "max_sleep_ms": {
+      "direction": "down",
+      "fn": "11e9efd9b8b3bb42",
+      "t": 2000,
+      "weight": 2.0
+    },
+    "models_coordinator": {
+      "direction": "down",
+      "fn": "f6af7a7dbfd55244",
+      "t": 25,
+      "weight": 1.0
+    },
+    "nslog": {
+      "direction": "down",
+      "fn": "0d2a1f0ed9ff6d5e",
+      "t": 15,
+      "weight": 1.0
+    },
+    "observableobject": {
+      "direction": "down",
+      "fn": "ca1d393b8d2a2469",
+      "t": 15,
+      "weight": 1.0
+    },
+    "observedobject": {
+      "direction": "down",
+      "fn": "62936356ae77b6b5",
+      "t": 30,
+      "weight": 1.0
+    },
+    "os_logger": {
+      "direction": "up",
+      "fn": "71e4a084f351a953",
+      "t": 1,
+      "weight": 1.0
+    },
+    "perf_markers": {
+      "direction": "up",
+      "fn": "0e7dbdef53797026",
+      "t": 6,
+      "weight": 1.0
+    },
+    "plist_drift": {
+      "direction": "up",
+      "fn": "039a34c1a9f65be1",
+      "t": 1,
+      "weight": 1.0
+    },
+    "privacy_manifest": {
+      "direction": "up",
+      "fn": "ba26c4d069bbada3",
+      "t": 1,
+      "weight": 1.0
+    },
+    "refresh_files": {
+      "direction": "up",
+      "fn": "b436e152c06bc835",
+      "t": 1,
+      "weight": 0.5
+    },
+    "singletons_feats_stores": {
+      "direction": "down",
+      "fn": "c4c7d1b54b07dc75",
+      "t": 10,
+      "weight": 2.0
+    },
+    "source_roots": {
+      "direction": "down",
+      "fn": "2e94313572362e4b",
+      "t": 5,
+      "weight": 1.5
+    },
+    "store_files": {
+      "direction": "up",
+      "fn": "480e0d8abfbf3d1a",
+      "t": 6,
+      "weight": 0.5
+    },
+    "store_network_tests": {
+      "direction": "up",
+      "fn": "7b46990ca8b81c9e",
+      "t": 20,
+      "weight": 1.5
+    },
+    "swiftlint_in_ci": {
+      "direction": "up",
+      "fn": "fbec9e67d4c5a212",
+      "t": 1,
+      "weight": 1.0
+    },
+    "test_count": {
+      "direction": "up",
+      "fn": "51b156ea159fb96d",
+      "t": 200,
+      "weight": 2.0
+    },
+    "tests_on_push": {
+      "direction": "up",
+      "fn": "615e7fe0079d8e4f",
+      "t": 1,
+      "weight": 1.5
+    },
+    "typedict_total": {
+      "direction": "down",
+      "fn": "664e77d72989a89a",
+      "t": 250,
+      "weight": 2.0
+    },
+    "zero_a11y_files": {
+      "direction": "down",
+      "fn": "51e0e44d56148664",
+      "t": 50,
+      "weight": 2.0
+    }
+  },
+  "spec_changes": [
+    {
+      "adr": "ADR-0011-scorecard-metric-honesty.md",
+      "from": 1130,
+      "metric": "inline_cn",
+      "note": "只计跨文件重复的超额份数（出现次数 − 出现文件数）；阈值按中性对照重定 T=57×1500/1130≈75.7 取 76，口径变更本身分数中性",
+      "t_from": 1500,
+      "t_to": 76,
+      "to": 57
+    },
+    {
+      "adr": "ADR-0011-scorecard-metric-honesty.md",
+      "from": 0,
+      "metric": "font_literals",
+      "note": "scope 拆成 Features/Design 两段；正则要求数字字面量",
+      "to": 0
+    },
+    {
+      "adr": "ADR-0011-scorecard-metric-honesty.md",
+      "from": 0,
+      "metric": "color_literals",
+      "note": "scope 拆成 Features/Design 两段",
+      "to": 0
+    },
+    {
+      "adr": "ADR-0011-scorecard-metric-honesty.md",
+      "from": 207,
+      "metric": "a11y_uses",
+      "note": "排除 .accessibilityHidden（藏元素不是替 VoiceOver 用户说话）",
+      "to": 190
+    },
+    {
+      "adr": "ADR-0011-scorecard-metric-honesty.md",
+      "from": 6,
+      "metric": "store_network_tests",
+      "note": "读两棵测试树；按被测对象（类型引用）计数，不再按函数名匹配",
+      "to": 17
+    }
+  ],
   "version": 1
 }

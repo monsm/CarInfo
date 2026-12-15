@@ -10,6 +10,9 @@ on:
     # static-gate 的一环；忽略全部 .md 会让「只改 HANDOFF §6」的提交整体绕过门禁。
     # 下面改为逐文件列出**不参与任何门禁**的文档；HANDOFF.md 故意不在名单里。
     # 新增文档默认不忽略（安全方向：宁可多跑一轮，不要漏跑门禁）。
+    #
+    # 2026-12-15（ADR-0013）：`REDESIGN-STATUS.md` 与 `REFACTOR_SUMMARY.md`
+    # 已移进 `docs/archive/`，所以这两行换成 archive 下的新路径。
     paths-ignore:
       - 'CarKeeper/API-FIELD-MAP.md'
       - 'CarKeeper/AppIcon-SPEC.md'
@@ -17,9 +20,9 @@ on:
       - 'CarKeeper/DESIGN-UNIFY.md'
       - 'CarKeeper/MAPKIT-FEASIBILITY.md'
       - 'CarKeeper/PROTOTYPE-TO-SWIFTUI.md'
-      - 'CarKeeper/REDESIGN-STATUS.md'
-      - 'CarKeeper/REFACTOR_SUMMARY.md'
       - 'CarKeeper/README.md'
+      - 'docs/archive/REDESIGN-STATUS.md'
+      - 'docs/archive/REFACTOR_SUMMARY.md'
       - 'README.md'
   # 每周一次跑真正的单元测试（per-push 只编译不运行，控 macOS 额度）。
   schedule:

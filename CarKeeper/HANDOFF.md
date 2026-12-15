@@ -591,7 +591,7 @@ VM.energy / VM.bodyStatus / VM.tyreStatus / VM.locStatus / AN.summarize …（�
 - **行程时间轴**：`store.tripHistory`，每段带 `MiniTripMap`（起终点小图）+ 里程/时长/能耗。
   ⚠️ **一次只建最近 5 段**（`TripsEventsView.shownTrips`）—— 那张小图是一张真的 `Map`，
   而 `ArcStack` 把这一页的卡一次全建出来：几十段行程 = 几十个 MapKit 视图同时初始化，
-  真机上会在几秒内冲到 1.7 GB 并被系统收走（见 §6.1 与 `REDESIGN-STATUS` 第五轮）。
+  真机上会在几秒内冲到 1.7 GB 并被系统收走（见 §6.1 与 `docs/archive/REDESIGN-STATUS` 第五轮）。
   更多的由 `再放 5 段出来` 那个动作放出来。同理：消息一节一次只画最近 3 天。
   （能效用**每 1% SOC 多少 km**，因为 `capacity` 是 null，kWh/100km 算不出来）。
 - **驾驶评分 `ScoreSection`**：三个维度（续航达成 / 读数一致 / 稳定），**算不出来就是 nil**，
@@ -1020,7 +1020,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 - ~~`MapSpineView.swift` 头部与 `bottomPanel` 注释写「9 档」、`CarKeeperApp.swift` 写「10 档」~~
   **已改**：`bottomPanel` 这个类型本身已随结构对齐删掉，两处计数注释都改成 6 档。
   留着这条是因为它的成因还没被机制拦住 —— 「注释里的数字」没有任何门禁在盯。
-- **`REDESIGN-STATUS.md` 批 3 那份「仍未做」清单已经过期了一半**（2026-09-25 逐条核过代码）：
+- **`docs/archive/REDESIGN-STATUS.md` 批 3 那份「仍未做」清单已经过期了一半**（2026-09-25 逐条核过代码）：
   月报不再写死（`Theme.swift` 自己写着「曾经是 1250 km …」）、`tripHistory` 已有写入点
   （`AppStore.swift` 的 `insert(record, at: 0)`）、`"Mileage"` 那个键名在仓里已经不存在、
   `daysUntil` 走的 `parseDate` 解析不了就返回 nil。
@@ -1138,7 +1138,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 | `DESIGN-SPEC.md` | Kansei 设计规范（配色 / 动效 / 玻璃 / 排版 / 触觉 / 布局） | 调视觉时 |
 | `MAPKIT-FEASIBILITY.md` | 三个艺术方向 × 真实 MapKit 的可行性矩阵与法律边界 | 改地图样式前 |
 | `AppIcon-SPEC.md` | 图标规范与两种生成方法 | 换图标时 |
-| `REDESIGN-STATUS.md`（约 90KB） | **逐轮改造日志**：每轮做了什么、为什么、验证了什么、哪些没被证明 | 想知道「为什么是这样」时 |
+| `docs/archive/REDESIGN-STATUS.md`（约 90KB） | **逐轮改造日志**：每轮做了什么、为什么、验证了什么、哪些没被证明 | 想知道「为什么是这样」时 |
 | `../README.md`（仓库根） | 只有一行，是仓库占位 | — |
 | `../design-preview/*.html` | 8 个自包含设计预览（三种艺术方向 / 六屏地图 / 十种融合 / 20 套样品） | 挑版式时（浏览器直接打开） |
 | `../ChangAnMiniProgram/` | 微信小程序参考实现（功能与接口的原始来源） | 想确认「原版怎么做」时 |
@@ -1208,7 +1208,7 @@ var body: some View { StackPageView(accent: mode.accent, label: "…", cards: ca
   上一张 / 下一张，它比连续滚动更好定位；三指滚动本来就是系统的）。
   已知限制：它只跟「被点了几次」走，手滚过好几张之后下一次翻页仍从上次的序号继续。
   （更早这里写过 `.accessibilityAction(.scrollUp/.scrollDown)` —— 那两个成员不存在，
-  见 `REDESIGN-STATUS` 的「CI 报回来的三处」一节。）
+  见 `docs/archive/REDESIGN-STATUS` 的「CI 报回来的三处」一节。）
 
 ### ④ 怎么看那一叠卡
 
@@ -1334,7 +1334,7 @@ externalID 写在登记项里）。顺带删掉 `TokensMotion.reveal` —— 它
 **验证状态**：本地 `python3 scan/all.py` **32/32 全绿**（31 条门禁 + `check_style.js`）。
 本机没有 Swift 工具链，**编译与真实观感只有 CI / 真机能回答**；这里能给的证据是可量的事实
 （尺寸、三套外观齐全、满幅色差 ≤ 7、亮度分位、58px 下 ASCII 渲染能读出车形）。
-文档：`AppIcon-SPEC.md` 重写为 v2.x（含每条旧问题的实测数字）；本节；`REDESIGN-STATUS.md` 同名日期一节。
+文档：`AppIcon-SPEC.md` 重写为 v2.x（含每条旧问题的实测数字）；本节；`docs/archive/REDESIGN-STATUS.md` 同名日期一节。
 
 ### 15.1 之后又换了一次：v2.1 → v3.0（用户挑了探索稿 040）
 
@@ -1470,7 +1470,7 @@ v2.1 那道车底弧**删掉**（040 里没有它）。折进来时与探索稿*
 没登记的 SDK 名字（`MapReader` / `MapProxy` / `convert`，登记后才绿）、
 `lintcfg.py` 拦下 `MapSpineView.swift` 到 **1201 行**（改法是把「现在」那一张卡
 搬进 `MapNowCard.swift`，现在 1157 行 —— 不是加进排除清单、也不是抬阈值）。
-文档：本节；`REDESIGN-STATUS.md` 同名日期一节；`DESIGN-UNIFY.md` 里两处引用
+文档：本节；`docs/archive/REDESIGN-STATUS.md` 同名日期一节；`DESIGN-UNIFY.md` 里两处引用
 `pageBackground()` 的表格改成现状。
 
 **边界**：本机没有 Swift 工具链，**编译与真实观感只有 CI / 真机能回答**。
@@ -1522,7 +1522,7 @@ v2.1 那道车底弧**删掉**（040 里没有它）。折进来时与探索稿*
 本机没有 Swift 工具链，**编译与真实观感只有 CI / 真机能回答**：这里能给的证据只有可量的事实
 （图标三外观齐全、满幅色差、亮度分位；令牌搬移是逐值相等）。
 
-这轮新引入的可编译性风险集中在三处，都已写进 `REDESIGN-STATUS.md` 同名一节：
+这轮新引入的可编译性风险集中在三处，都已写进 `docs/archive/REDESIGN-STATUS.md` 同名一节：
 `MapReader` / `MapProxy.convert` 的用法、抽屉的 `DragGesture` + `accessibilityElement` 组合、
 `TokensPalette.panel`（带透明度的 `Color` 进 `fill`）。
 ## 18. 2026-09-25 第七轮：性能与流畅性（先量，后改）
@@ -3472,7 +3472,7 @@ Combine 发布者可以订阅**（这一点在 `AppStore` 自己的头注里就�
 用户：「再全项目 各维度 地毯式 对抗式 审核 找出违和 不和谐 不合理，修正」。
 这一轮不改外观、不加功能。三条判据贯穿全部改动：**同一件事两处说法 → 收回一处**、
 **只有写者没有读者 → 删**、**文档停在旧日期 → 补当天的事实**。
-（REDESIGN-STATUS 那一轮记的是同一批，两份文档互为索引。）
+（`docs/archive/REDESIGN-STATUS.md` 那一轮记的是同一批，两份文档互为索引。）
 
 ### 39.1 最大的一处：「网络」在这棵树里有四个判据
 
@@ -3506,7 +3506,7 @@ Combine 发布者可以订阅**（这一点在 `AppStore` 自己的头注里就�
 
 ### 39.2 文档里停在旧日期的数字
 
-逐条列在 `REDESIGN-STATUS.md` 那一轮的 ② 里（表格）。一句话概括它们的共同形状：
+逐条列在 `docs/archive/REDESIGN-STATUS.md` 那一轮的 ② 里（表格）。一句话概括它们的共同形状：
 **同一句话说过两遍，而只有一处会跟着代码改** —— 例如「第一次取数在 2/15/60/300 秒之后」
 出现在两个文件的注释里，而 15 这个定值早被退避曲线取代了。
 本轮顺手给 §0 那一行补上了「哪天量的」，并在文档抬头写明：**没写日期的数字一律当旧快照看**。
