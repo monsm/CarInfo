@@ -447,7 +447,7 @@
     },
     "swiftlint_in_ci": {
       "direction": "up",
-      "fn": "fbec9e67d4c5a212",
+      "fn": "24bc747d17cc3ec4",
       "t": 1,
       "weight": 1.0
     },
@@ -513,6 +513,13 @@
       "metric": "store_network_tests",
       "note": "读两棵测试树；按被测对象（类型引用）计数，不再按函数名匹配",
       "to": 17
+    },
+    {
+      "adr": "ADR-0014-swiftlint-ci-baseline.md",
+      "from": 0,
+      "metric": "swiftlint_in_ci",
+      "note": "口径收紧：判据从「工作流里出现过 swiftlint lint」改成「CI 里装了钉死版本并跑门禁，且违规基线为空（零容忍）」；本轮只落基线与硬墙骨架，1713 处违规未清零，指标仍为 0 —— 口径变更本身分数中性",
+      "to": 0
     }
   ],
   "version": 1

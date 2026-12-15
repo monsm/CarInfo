@@ -651,9 +651,31 @@ def m_docs_tracked(c):
 
 
 def m_swiftlint_in_ci(c):
-    """SwiftLint 是否真的被 CI 跑起来（现在只是一份 122 行的配置）。"""
+    """SwiftLint 在 CI 里是不是**零容忍硬墙**（ADR-0014）。
+
+    原判据是「工作流里出现过 `swiftlint lint` 这几个字」——
+    一句注释就能满足它，而那时 CI 里根本没有 swiftlint（所以它一直是 0）。
+    现在要求三件事同时成立：
+      ① 工作流里装了**钉死版本**（带 sha256 校验）的 swiftlint；
+      ② 门禁 `scan/swiftlintgate.py` 真的进了 CI 的清单；
+      ③ 违规基线是空的 —— 一条都不许有。
+    ③ 是关键：基线非空时那只是「不再新增」的记账，不是硬墙。
+    这是**收紧**不是放水：口径变严，分数更难拿，所以这一轮它仍然是 0。
+    """
     wf = strip_yaml_comments(c.wf)
-    return 1 if re.search(r"swiftlint\s+lint", wf) else 0
+    if "swiftlintgate" not in wf:
+        return 0
+    if "SWIFTLINT_VERSION" not in wf or "SWIFTLINT_SHA256" not in wf:
+        return 0
+    path = os.path.join(ROOT, "scan", "swiftlint_baseline.json")
+    if not os.path.isfile(path):
+        return 0
+    try:
+        with io.open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return 0
+    return 0 if (data.get("counts") or {}) else 1
 
 
 def m_plist_drift(c):
@@ -716,7 +738,7 @@ METRICS = [
     ("ci_timeout", "测试与 CI", "CI job 超时上限（分钟）", "down", 45, 0.5, m_ci_timeout),
 
     ("docs_tracked", "工程化配置", "docs/ 已纳入版本控制", "up", 1, 1.5, m_docs_tracked),
-    ("swiftlint_in_ci", "工程化配置", "SwiftLint 真的在 CI 里跑", "up", 1, 1.0, m_swiftlint_in_ci),
+    ("swiftlint_in_ci", "工程化配置", "SwiftLint 在 CI 里跑且违规清零（零容忍硬墙）", "up", 1, 1.0, m_swiftlint_in_ci),
     ("plist_drift", "工程化配置", "Info.plist 漂移门禁在位", "up", 1, 1.0, m_plist_drift),
     ("privacy_manifest", "工程化配置", "隐私清单在位", "up", 1, 1.0, m_privacy_manifest),
     ("adr_count", "工程化配置", "ADR 条数", "up", 8, 1.0, m_adr_count),

@@ -54,35 +54,42 @@ echo ""
 
 run_swiftlint() {
     log_info "Step 1/3: SwiftLint 检查..."
-    
+
     if [ "$SKIP_LINT" = true ]; then
-        log_warn "SwiftLint 检查已跳过"
+        log_warn "SwiftLint 检查已跳过（--no-lint）"
         return 0
     fi
-    
+
     if ! command -v swiftlint &> /dev/null; then
-        log_warn "未安装 swiftlint，跳过检查 (安装: brew install swiftlint)"
+        log_warn "本机没装 swiftlint —— 这一步**没有跑**"
+        log_warn "CI 里它是硬墙（scan/swiftlintgate.py + 钉死版本），本地跳过不影响合并"
+        log_warn "想本地也验：brew install swiftlint && swiftlint --version"
         return 0
     fi
-    
-    if [ ! -f "$PROJECT_ROOT/.swiftlint.yml" ]; then
-        log_warn "未找到 .swiftlint.yml，使用默认配置"
-    fi
-    
-    local lint_output
-    local lint_status=0
-    lint_output=$(swiftlint lint --strict $SWIFTLINT_OPTS 2>&1) || lint_status=$?
 
-    if [ -n "$lint_output" ]; then
-        echo "$lint_output" | head -50
-    fi
-
-    if [ "$lint_status" -ne 0 ]; then
-        log_error "SwiftLint 检查失败（exit $lint_status）"
+    local gate="$SCRIPT_DIR/../scan/swiftlintgate.py"
+    if [ ! -f "$gate" ]; then
+        log_error "找不到门禁脚本：$gate"
         return 1
     fi
 
-    log_success "SwiftLint 检查通过"
+    local python_bin
+    if command -v python3 &> /dev/null; then
+        python_bin=python3
+    else
+        python_bin=python
+    fi
+
+    # 与 CI 同一把尺子：基线棘轮（只许收缩）。
+    # 以前这里是 `swiftlint lint --strict`：历史欠债会把整个构建挡住，
+    # 而没装 swiftlint 时又静默跳过 —— 两头都错（ADR-0014）。
+    if ! "$python_bin" "$gate" $SWIFTLINT_OPTS; then
+        log_error "SwiftLint 基线门禁没过（详见上面的输出）"
+        log_error "新增违规要改代码；违规少了要跑：$python_bin $gate --update"
+        return 1
+    fi
+
+    log_success "SwiftLint 基线门禁通过"
 }
 
 run_typecheck() {

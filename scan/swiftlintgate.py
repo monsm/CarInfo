@@ -27,6 +27,7 @@ swiftlintgate.py —— SwiftLint 进 CI 的硬墙：违规基线只许收缩，
     python scan/swiftlintgate.py              # 门禁本体（本地没二进制 → 跳过并说明）
     python scan/swiftlintgate.py --update     # 基线收缩（只减不增；新增仍然红）
     python scan/swiftlintgate.py --seed       # 一次性生成基线（仅基线批用）
+    python scan/swiftlintgate.py --quiet      # 只出汇总，不出逐条清单（build.sh --fast）
     python scan/swiftlintgate.py --selftest   # 反向自测：假 lint 输出必须被报出
 """
 import hashlib
@@ -41,7 +42,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "CarKeeper", ".swiftlint.yml")
 BASELINE = os.path.join(ROOT, "scan", "swiftlint_baseline.json")
 LINT_PATHS = ["CarKeeper", "Packages"]
-SWIFTLINT_VERSION = "0.65.1"
 
 
 def config_sha256():
@@ -158,9 +158,11 @@ def by_file(counts):
     return out
 
 
-def print_summary(counts, limit=15):
-    rules = by_rule(counts)
+def print_summary(counts, limit=15, quiet=False):
     print("  命中 %d 处 / %d 个键" % (sum(counts.values()), len(counts)))
+    if quiet:
+        return
+    rules = by_rule(counts)
     if rules:
         print("  按规则（%d 条）：" % len(rules))
         for rule, n in sorted(rules.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]:
@@ -175,6 +177,7 @@ def print_summary(counts, limit=15):
 def main(argv):
     if "--selftest" in argv:
         return selftest()
+    quiet = "--quiet" in argv
     binary = find_binary()
     if not binary:
         if os.environ.get("CI"):
@@ -182,30 +185,25 @@ def main(argv):
             print("   硬墙装不上 = 门禁形同虚设，这里必须红。")
             return 1
         print("【swiftlintgate】未找到 swiftlint 二进制，跳过")
-        print("   本地没装是常态（macOS：brew install swiftlint；需要 %s）" % SWIFTLINT_VERSION)
+        print("   本地没装是常态（macOS：brew install swiftlint）")
         print("   ⚠️ 这一步**没有跑** —— CI 里它是硬墙，本地跳过不代表代码干净。")
         return 0
     version = binary_version(binary)
-    if not version.startswith(SWIFTLINT_VERSION):
-        print("【swiftlintgate】❌ swiftlint 版本不符：期望 %s，实际 %s" % (SWIFTLINT_VERSION, version))
-        print("   基线是版本相关的：不同版本的规则集不同，计数不可比。")
-        print("   请安装 %s 后重跑。" % SWIFTLINT_VERSION)
-        return 1
     items, err = run_lint(binary)
     if items is None:
         print("【swiftlintgate】❌ swiftlint 输出解析失败")
         print(err)
         return 1
     counts = count_violations(items)
-    print("【swiftlintgate】SwiftLint %s 基线门禁" % SWIFTLINT_VERSION)
+    print("【swiftlintgate】SwiftLint %s 基线门禁" % version)
     print("  基线：scan/swiftlint_baseline.json（按 路径|规则 计数，只减不增）")
-    print_summary(counts)
+    print_summary(counts, quiet=quiet)
     data = load_baseline()
     if "--seed" in argv:
         old = (data or {}).get("counts") or {}
         new = {
             "version": 1,
-            "swiftlint_version": SWIFTLINT_VERSION,
+            "swiftlint_version": version,
             "config_sha256": config_sha256(),
             "counts": counts,
         }
@@ -223,11 +221,11 @@ def main(argv):
         print("   把结果提交回仓库，再让 CI 来比。")
         return 1
     base_version = data.get("swiftlint_version")
-    if base_version != SWIFTLINT_VERSION:
+    if base_version != version:
         print("")
         print("❌ 基线是 swiftlint %s 生成的，当前是 %s —— 计数不可比。"
-              % (base_version, SWIFTLINT_VERSION))
-        print("   跑 `--seed` 重新生成基线。")
+              % (base_version, version))
+        print("   不同版本的规则集不同。请装 %s，或跑 `--seed` 重新生成基线。" % base_version)
         return 1
     if data.get("config_sha256") != config_sha256():
         print("")

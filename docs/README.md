@@ -44,6 +44,7 @@
 | [ADR-0011-scorecard-metric-honesty.md](ADR/ADR-0011-scorecard-metric-honesty.md) | 记分卡口径诚实化（inline_cn / font_literals / color_literals / a11y_uses / store_network_tests 五项重定义）+ 规格指纹进基线：改口径必须留 ADR | 已决 |
 | [ADR-0012-gate-scope-coverage.md](ADR/ADR-0012-gate-scope-coverage.md) | 门禁范围要盖住它声称要盖的代码：notypedict 纳入 `AppStore.swift`（与记分卡对齐到同一份债）、nocomments 纳入 `Packages/` | 已决 |
 | [ADR-0013-decision-status-review.md](ADR/ADR-0013-decision-status-review.md) | 决策状态要能对账：已决 ≠ 已落地 ≠ 已验证；12 份 ADR 的状态矩阵 + 文档入口/归档清理 | 已决 |
+| [ADR-0014-swiftlint-ci-baseline.md](ADR/ADR-0014-swiftlint-ci-baseline.md) | SwiftLint 进 CI：钉死版本 + sha256 校验、违规基线只许收缩（1713 处如实记账）、build.sh 与 CI 同一把尺子；记分卡 `swiftlint_in_ci` 口径同时收紧 | 已决 |
 
 `scan/adrgate.py` 守着这份清单：每份 ADR 的结构、编号连续性、索引完整性，
 以及**审计 §7 里每一条待拍板决策都必须有对应的 ADR** ——

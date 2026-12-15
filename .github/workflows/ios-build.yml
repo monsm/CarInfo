@@ -2,7 +2,7 @@ name: iOS Build (Unsigned)
 
 on:
   push:
-    branches: [ main, 'seed/swiftlint' ]
+    branches: [ main ]
     # 只改文档的提交不跑 CI（2026-09-24 加，为转私有后的额度）。
     #
     # ⚠️ 2026-12 审计修正：这里**不能**再写 `**.md`。`scan/localstore.py` 把
@@ -102,23 +102,6 @@ jobs:
           sudo install -m 0755 /tmp/swiftlint/swiftlint-static /usr/local/bin/swiftlint
           swiftlint --version
 
-      # 【一次性 · 只在 seed 分支上】把当前违规如实写成基线。
-      # 基线必须由**跑 lint 的那台机器**生成 —— 规则集随平台与版本变，
-      # 所以这一步只在 Linux 上跑，产物作为 artifact 带回来提交。
-      # 合并到 main 之前本步骤会被删掉（main 上永远不自动生成基线）。
-      - name: 生成 SwiftLint 基线（一次性）
-        if: github.ref == 'refs/heads/seed/swiftlint'
-        run: |
-          python3 scan/swiftlintgate.py --seed
-          mkdir -p /tmp/seed
-          cp scan/swiftlint_baseline.json /tmp/seed/swiftlint_baseline.json
-      - name: 上传 SwiftLint 基线
-        if: github.ref == 'refs/heads/seed/swiftlint'
-        uses: actions/upload-artifact@v4
-        with:
-          name: swiftlint-baseline
-          path: /tmp/seed/swiftlint_baseline.json
-
       - name: 静态检查器
         run: |
           echo "::group::check_style.js"
@@ -174,7 +157,13 @@ jobs:
           # v1.0 还犯了三个可量的错（自己画圆角 + 内缩 4%、透明边被压成黑角、
           # 没有深色 / 着色外观）。它自己读 PNG（不依赖 Pillow：scan/copy.py 会遮蔽
           # 标准库 copy，任何在 scan/ 里 import Pillow 的门禁都跑不起来）。
-          for s in delguard paths plistdrift design keys access lexguard scan logic shadowguard scenes targets unreachable futureproof orphans deep eol oneentry traps scopeguard paidcap copy lintcfg ternary enumguard spacing expand printguard glass extguard initguard iconcheck perf localstore nosingleton nodirectdata notypedict nocomments zeroa11y nocredinlog nonslog featsize adrgate citestgate pkgdrift selftestcover scorecard; do
+          # swiftlintgate.py：唯一一条**需要工具链**的门禁（ADR-0014）。
+          # 它跑真正的 SwiftLint：上面那一步已经装了钉死的 0.65.1（sha256 校验过），
+          # 这里把违规按「仓库相对路径|规则名」与基线比：新增红、减少提示收缩。
+          # 基线里现在是 1713 处 —— 不是新欠的债，是「一直存在但从没人量过」的债。
+          # 门禁在 CI 里找不到二进制时**红**（硬墙装不上 = 门禁形同虚设），
+          # 本地没有则跳过并打印「这一步没有跑」——「没跑」与「跑了没问题」长得一模一样。
+          for s in delguard paths plistdrift design keys access lexguard scan logic shadowguard scenes targets unreachable futureproof orphans deep eol oneentry traps scopeguard paidcap copy lintcfg ternary enumguard spacing expand printguard glass extguard initguard iconcheck perf localstore nosingleton nodirectdata notypedict nocomments zeroa11y nocredinlog nonslog featsize adrgate citestgate pkgdrift selftestcover scorecard swiftlintgate; do
             echo "::group::$s.py"
             python3 scan/$s.py
             echo "::endgroup::"
@@ -243,7 +232,7 @@ jobs:
   build-unsigned-ipa:
     name: Build unsigned IPA
     needs: static-gate
-    if: (github.event_name == 'push' && github.ref != 'refs/heads/seed/swiftlint') || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     permissions:
       contents: write
