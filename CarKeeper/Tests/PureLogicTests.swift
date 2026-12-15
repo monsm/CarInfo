@@ -841,3 +841,117 @@ final class PaletteContrastTests: XCTestCase {
         }
     }
 }
+
+
+final class StoreFeatureTests: XCTestCase {
+
+    func testHistoryStoreSharedRecordsFirstSocAndPowerThenThrottles() {
+        let store = HistoryStore.shared
+        store.clear()
+        store.record(socPct: 66, charging: true, powerKW: 7.2)
+        XCTAssertEqual(store.soc.count, 1)
+        XCTAssertEqual(store.socSeries(hours: 1).count, 1)
+        XCTAssertEqual(store.power.count, 1)
+        XCTAssertEqual(store.powerSeries(hours: 1).count, 1)
+        store.record(socPct: 66, charging: true, powerKW: 7.3)
+        XCTAssertEqual(store.soc.count, 1)
+        XCTAssertEqual(store.power.count, 1)
+        store.clear()
+        XCTAssertTrue(store.soc.isEmpty)
+        XCTAssertTrue(store.power.isEmpty)
+    }
+
+    func testCellHealthHistoryStoreSharedRecordsFirstPointThenThrottlesUntilClear() {
+        let store = CellHealthHistoryStore.shared
+        store.clear()
+        store.record(score: 88)
+        XCTAssertEqual(store.points.count, 1)
+        XCTAssertEqual(store.series(days: 0.01).count, 1)
+        store.record(score: 89)
+        XCTAssertEqual(store.points.count, 1)
+        store.clear()
+        XCTAssertTrue(store.points.isEmpty)
+        store.record(score: 90)
+        XCTAssertEqual(store.points.count, 1)
+        XCTAssertEqual(store.points.first?.v, 90)
+    }
+
+    func testTyreHistoryStoreSharedRecordsFirstPointThenThrottlesUntilClear() {
+        let store = TyreHistoryStore.shared
+        store.clear()
+        store.record(diffC: 3.25)
+        XCTAssertEqual(store.points.count, 1)
+        XCTAssertEqual(store.series(days: 0.01).count, 1)
+        store.record(diffC: 4.0)
+        XCTAssertEqual(store.points.count, 1)
+        store.clear()
+        XCTAssertTrue(store.points.isEmpty)
+        store.record(diffC: 2.5)
+        XCTAssertEqual(store.points.count, 1)
+        XCTAssertEqual(store.points.first?.v, 2.5)
+    }
+
+    func testControlPendingStoreRoundTripsAndClears() {
+        let pending = PendingCommand(taskId: "task-feature-1", cmd: "OpenAir",
+                                     name: "开启空调", startedAt: "2026-12-15 09:00:00",
+                                     carId: "car-feature-1")
+        ControlPendingStore.clear()
+        ControlPendingStore.save(pending)
+        let loaded = ControlPendingStore.load()
+        XCTAssertEqual(loaded?.taskId, pending.taskId)
+        XCTAssertEqual(loaded?.cmd, pending.cmd)
+        XCTAssertEqual(loaded?.name, pending.name)
+        XCTAssertEqual(loaded?.startedAt, pending.startedAt)
+        XCTAssertEqual(loaded?.carId, pending.carId)
+        ControlPendingStore.clear()
+        XCTAssertNil(ControlPendingStore.load())
+    }
+
+    func testControlPendingStoreLoadReturnsNilAfterClear() {
+        ControlPendingStore.clear()
+        XCTAssertNil(ControlPendingStore.load())
+        ControlPendingStore.save(PendingCommand(taskId: "task-feature-2", cmd: "LockDoor",
+                                                name: "锁车", startedAt: "2026-12-15 09:05:00",
+                                                carId: "car-feature-2"))
+        XCTAssertEqual(ControlPendingStore.load()?.taskId, "task-feature-2")
+        ControlPendingStore.clear()
+        XCTAssertNil(ControlPendingStore.load())
+    }
+
+    func testAppStoreNormalizeCardOrderDeduplicatesSavedDuplicateCards() {
+        let known = ["a", "b", "c", "d"]
+        XCTAssertEqual(AppStore.normalizeCardOrder(["b", "b", "a"], known: known),
+                       ["b", "a", "c", "d"])
+    }
+
+    func testAPIClientEnvelopeNumericCodeTwoWithoutTokenMessageIsFailure() {
+        let text = #"{"code":2,"data":"{}","msg":"some other error"}"#
+        let env = APIClient.decodeEnvelope(text)
+        XCTAssertFalse(env.ok)
+        XCTAssertFalse(env.expired)
+        XCTAssertEqual(env.code, 2)
+    }
+
+    func testAPIClientEnvelopeStringZeroCodeIsSuccess() {
+        let text = #"{"success":true,"code":"0","data":{"soc":66}}"#
+        let env = APIClient.decodeEnvelope(text)
+        XCTAssertTrue(env.ok)
+        XCTAssertFalse(env.expired)
+        XCTAssertEqual(env.code, 0)
+        XCTAssertEqual((env.data as? [String: Any])?["soc"] as? Int, 66)
+    }
+
+    func testCommandHistoryTrackerInsertKeepsNewestFirstAndTrimsOverflow() {
+        var list: [CommandRecord] = []
+        for i in 0..<(CommandHistoryTracker.cap + 2) {
+            let entry = CommandRecord(cmd: "LockDoor", name: "lock-\(i)",
+                                      startedAt: Date(timeIntervalSince1970: Double(i)),
+                                      finishedAt: Date(timeIntervalSince1970: Double(i + 1)),
+                                      success: true, confirmed: true, duration: 1)
+            list = CommandHistoryTracker.insert(entry, into: list)
+        }
+        XCTAssertEqual(list.count, CommandHistoryTracker.cap)
+        XCTAssertEqual(list.first?.name, "lock-\(CommandHistoryTracker.cap + 1)")
+        XCTAssertEqual(list.last?.name, "lock-2")
+    }
+}
