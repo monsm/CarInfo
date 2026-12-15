@@ -169,7 +169,7 @@
       "性能": 9.72,
       "数据层与网络": 6.75,
       "架构分层": 7.17,
-      "测试与 CI": 8.84,
+      "测试与 CI": 8.93,
       "状态管理": 7.11
     },
     "metrics": {
@@ -177,7 +177,7 @@
       "a11y_uses": 207,
       "adr_count": 18,
       "caches_uses": 24,
-      "ci_timeout": 30,
+      "ci_timeout": 25,
       "color_literals": 0,
       "command_callsites": 3,
       "command_paths": 1,
@@ -213,7 +213,7 @@
       "typedict_total": 170,
       "zero_a11y_files": 0
     },
-    "total": 65.06
+    "total": 65.15
   },
   "spec": {
     "a11y_adr": {

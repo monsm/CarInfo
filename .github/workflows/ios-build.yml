@@ -452,7 +452,10 @@ jobs:
     needs: static-gate
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
-    timeout-minutes: 30
+    # 30 → 25 分钟（2026-12-15）。实测这台机器上最慢的一轮真跑是 8.5 分钟
+    # （unit-tests），macOS 构建约 5 分钟 —— 25 分钟仍有近 3 倍余量，
+    # 而卡死的 job 每多烧一分钟就是 10 倍计费的 macOS 额度。
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4

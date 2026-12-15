@@ -17,7 +17,7 @@ SwiftUI + iOS 26.0，工程用 XcodeGen 生成 Xcode 工程。
 
 ## 门禁
 
-本地一条命令跑齐 48 条静态门禁：
+本地一条命令跑齐 49 条静态门禁：
 
 ```
 python scan/all.py

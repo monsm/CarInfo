@@ -17,12 +17,12 @@
 > | 12-04 的结论 | 12-15 的实况 |
 > |---|---|
 > | ① 三个源码根 | **已收口为一个**（ADR-0001，`source_roots` = 1） |
-> | ② 全局单例 29 | Features/Stores 里 4 个（`nosingleton` 棘轮已锁），全仓仍有 29 |
-> | ③ `[String: Any]` 173 → 177 | **179**；其中 `AppStore.swift` 的 15 处此前不在门禁范围里（ADR-0012 已纳入） |
+> | ② 全局单例 29 | Features/Stores 里 **1 个**（`nosingleton` 棘轮锁着，ADR-0016 收敛掉三个），全仓 **27** |
+> | ③ `[String: Any]` 173 → 177 | **170**；其中 `AppStore.swift` 的 15 处此前不在门禁范围里（ADR-0012 已纳入）；14 个 CA* DTO 已迁到 FlexObject（ADR-0017） |
 > | ④ token / PIN 进 URL | **仍在**（ADR-0005 待真机抓包确认） |
 > | ⑤ 控车三路径 | 已收敛为 `CommandOutcome` 三态（`confirmedSuccess` / `confirmedFailure` / `unconfirmed`），真机语义待验（ADR-0006） |
 > | 测试 74 → 88，且只跑在周任务里 | 96 个测试；**per-push 已有 `pure-tests`**（ubuntu，`swift test`，ADR-0004）；全量 App 测试仍每周 |
-> | 记分卡 4.4 → 5.2 | **60.14 / 80**（口径经 ADR-0011 诚实化后重算，旧分数与新分数不可直接比） |
+> | 记分卡 4.4 → 5.2 | **65.06 / 80**（口径经 ADR-0011 诚实化后重算，旧分数与新分数不可直接比） |
 
 ## 0. 结论先行
 
