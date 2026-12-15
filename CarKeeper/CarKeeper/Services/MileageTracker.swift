@@ -52,7 +52,7 @@ final class MileageTracker {
     private static let storageKey = "carkeeper_mileage_entries"
     var entries: [CostEntry]
 
-    private init() {
+    init() {
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let decoded = try? JSONDecoder().decode([CostEntry].self, from: data) {
             entries = decoded.sorted { $0.date > $1.date }
