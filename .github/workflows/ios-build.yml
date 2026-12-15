@@ -94,7 +94,12 @@ jobs:
             "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip"
           echo "${SWIFTLINT_SHA256}  /tmp/swiftlint.zip" | sha256sum -c -
           unzip -q /tmp/swiftlint.zip -d /tmp/swiftlint
-          sudo install -m 0755 /tmp/swiftlint/swiftlint /usr/local/bin/swiftlint
+          # 用 static 那个：ELF 的 DT_NEEDED 是空的。
+          # 官方那个 `swiftlint` 依赖 libcurl.so.4 / libxml2.so.2，
+          # 而 ubuntu runner 上没有 libxml2 —— 2026-12-15 第一次装就撞上了：
+          # 「error while loading shared libraries: libxml2.so.2」。
+          # 静态版不需要 apt、不需要联网装依赖，版本与规则集完全相同。
+          sudo install -m 0755 /tmp/swiftlint/swiftlint-static /usr/local/bin/swiftlint
           swiftlint --version
 
       # 【一次性 · 只在 seed 分支上】把当前违规如实写成基线。
