@@ -112,11 +112,9 @@ enum VM {
     }
 
     static func controlOutcomeText(_ outcome: Bool?) -> String {
-        switch outcome {
-        case true: return "执行成功"
-        case false: return "执行失败"
-        case nil: return "车端已回执"
-        }
+        if outcome == true { return "执行成功" }
+        if outcome == false { return "执行失败" }
+        return "车端已回执"
     }
 
     static func nowText() -> String {
