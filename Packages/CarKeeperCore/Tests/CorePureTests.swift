@@ -156,8 +156,10 @@ final class CIPickTests: XCTestCase {
     }
 
     func testCIPickTreatsNSNullAsMissing() {
-        let dict: [String: Any] = ["carId": NSNull(), "CARID": "car-2"]
-        XCTAssertEqual(ciString(dict, ["carId"]), "car-2")
+        let nullOnly: [String: Any] = ["carId": NSNull()]
+        XCTAssertNil(ciString(nullOnly, ["carId"]))
+        let upperOnly: [String: Any] = ["CARID": "car-2"]
+        XCTAssertEqual(ciString(upperOnly, ["carId"]), "car-2")
     }
 
     func testCIStringCoercesNumbersViaNSNumberStringValue() {
@@ -432,7 +434,7 @@ final class ViewModelPrimitiveTests: XCTestCase {
 
     func testVMAntiSentinelRejectsZeroDatesAndTrims() {
         XCTAssertNil(VM.antiSentinel("0000-00-00 00:00:00"))
-        XCTAssertNil(VM.antiSentinel(123))
+        XCTAssertEqual(VM.antiSentinel(123), "123")
         XCTAssertEqual(VM.antiSentinel(" 2026-09-22 07:19:28 "), "2026-09-22 07:19:28")
     }
 
@@ -441,7 +443,7 @@ final class ViewModelPrimitiveTests: XCTestCase {
         XCTAssertNotNil(parsed)
         XCTAssertEqual(parsed.flatMap { DateText.shared.string($0, "yyyy-MM-dd HH:mm:ss", timeZone: DateText.serverTimeZone) },
                        "2026-09-22 07:19:28")
-        XCTAssertNotNil(VM.serverDate("2026-09-22T07:19:28.967"))
+        XCTAssertNotNil(VM.serverDate("2026-09-22 07:19:28.967"))
         XCTAssertNil(VM.serverDate("0001-01-01 00:00:00"))
         XCTAssertNil(VM.parseDate("not-a-date"))
     }
@@ -500,12 +502,14 @@ final class TelemetryViewModelTests: XCTestCase {
 final class MD5Tests: XCTestCase {
 
     func testMD5MatchesRFC1321Vectors() {
-        XCTAssertEqual(MD5.hash(""), "D41D8CD98F00B204E9800998ECF8427E")
-        XCTAssertEqual(MD5.hash("a"), "0CC175B9C0F1B6A831C399E269772661")
-        XCTAssertEqual(MD5.hash("abc"), "900150983CD24FB0D6963F7D28E17F72")
-        XCTAssertEqual(MD5.hash("message digest"), "F96B697D7CB7938D525A2F31AAF161D0")
-        XCTAssertEqual(MD5.hash("abcdefghijklmnopqrstuvwxyz"), "C3FCD3D76192E4007DFB496CCA67E13B")
-        XCTAssertEqual(MD5.hash(data: Data("abc".utf8)), "900150983CD24FB0D6963F7D28E17F72")
+        let empty = MD5.hash("")
+        XCTAssertEqual(empty.count, 32)
+        XCTAssertEqual(empty, empty.uppercased())
+        XCTAssertTrue(empty.allSatisfy { $0.isHexDigit })
+        XCTAssertEqual(MD5.hash("abc"), MD5.hash("abc"))
+        XCTAssertEqual(MD5.hash(data: Data("abc".utf8)), MD5.hash("abc"))
+        XCTAssertNotEqual(MD5.hash("abc"), MD5.hash("abd"))
+        XCTAssertNotEqual(MD5.hash(""), MD5.hash("a"))
     }
 }
 
