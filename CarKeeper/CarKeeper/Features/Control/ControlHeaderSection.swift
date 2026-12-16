@@ -154,9 +154,9 @@ struct ControlVehicleHeaderCard: View {
     }
 
     private func doorStates() -> [String] {
-        guard let bd = bodyDetail else { return ["ok", "ok", "ok", "ok"] }
+        guard let bd = bodyDetail, bd.doorRows.count == 4 else { return ["na", "na", "na", "na"] }
         return ["左前门", "右前门", "左后门", "右后门"].map { name in
-            bd.doorRows.first { $0.label == name }?.cls ?? "ok"
+            bd.doorRows.first { $0.label == name }?.cls ?? "na"
         }
     }
 
@@ -172,9 +172,11 @@ struct ControlVehicleHeaderCard: View {
     // door by its own window's state instead of collapsing all four
     // windows into one Bool that used to paint every door at once.
     private func windowStates() -> [String] {
-        guard windowsSupported, let bd = bodyDetail else { return ["ok", "ok", "ok", "ok"] }
+        guard windowsSupported, let bd = bodyDetail, bd.windowRows.count == 4 else {
+            return ["na", "na", "na", "na"]
+        }
         return ["左前窗", "右前窗", "左后窗", "右后窗"].map { name in
-            bd.windowRows.first { $0.label == name }?.cls ?? "ok"
+            bd.windowRows.first { $0.label == name }?.cls ?? "na"
         }
     }
 

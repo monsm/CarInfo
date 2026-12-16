@@ -189,8 +189,14 @@ final class CarRig {
     func applyState(doorCls: [String], trunkOpen: Bool, windowCls: [String]) {
         install()
         for (i, door) in doors.enumerated() {
-            let doorBad = doorCls.indices.contains(i) && doorCls[i] == "bad"
-            let windowBad = windowCls.indices.contains(i) && windowCls[i] == "bad"
+            let doorClsI = doorCls.indices.contains(i) ? doorCls[i] : "na"
+            let windowClsI = windowCls.indices.contains(i) ? windowCls[i] : "na"
+            if doorClsI == "na" && windowClsI == "na" {
+                door.model?.materials = [paint(TokensPalette.tertiary, roughness: 0.3)]
+                continue
+            }
+            let doorBad = doorClsI == "bad"
+            let windowBad = windowClsI == "bad"
             let color = (doorBad || windowBad) ? TokensPalette.warning : TokensPalette.success
             door.model?.materials = [paint(color, roughness: 0.3)]
         }
