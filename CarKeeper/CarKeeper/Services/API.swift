@@ -491,7 +491,9 @@ final class APIClient: @unchecked Sendable {
                 // Round 12：这里是指令结果确认轮询的单次 tick，外层 CommandCenter.startPolling()
                 // 本身已经是"5秒一次、最多12次"的重试循环，内层不应再叠加 Retrier 的指数重试，
                 // 否则单次 tick 最坏情况下会卡住远超 5 秒，拖垮"60 秒无终态"的承诺。
-                try await authenticated(CAEndpoint.controlInfo, query: ["carId": carId, "id": taskId], retryable: false)
+                try await authenticated(CAEndpoint.controlInfo,
+                                        query: ["carId": carId, "id": taskId],
+                                        retryable: false)
             }
             let env = Self.decodeEnvelope(res.text)
             return (env.ok, env.data as? [String: Any], env.message, false)
@@ -506,18 +508,12 @@ final class APIClient: @unchecked Sendable {
                             query: ["carId": carId, "mapType": "GCJ02"])
     }
 
-    static let messageDays = 30
-
-    static let messageSliceDays = 7
-
-    static let messageCap = 2000
-
     func getMessages() async throws -> [[String: Any]] {
         let cars = await MainActor.run { AppStore.shared.vehicle.cars }
         return try await withRefresh {
             let api = APIClient.shared
-            let windows = Self.messageWindows(days: Self.messageDays,
-                                              sliceDays: Self.messageSliceDays)
+            let windows = MessagePolicy.windows(days: MessagePolicy.days,
+                                               sliceDays: MessagePolicy.sliceDays)
 
             var texts: [String] = []
             var firstError: APIError?
@@ -544,21 +540,6 @@ final class APIClient: @unchecked Sendable {
             let batches = texts.map { Self.parseMessages($0, cars: cars) }
             return Self.mergeMessages(batches)
         }
-    }
-
-    static func messageWindows(days: Int, sliceDays: Int = 7,
-                               now: Date = Date()) -> [(start: Date, end: Date)] {
-        let spanSeconds = Double(max(1, days)) * 24 * 3600
-        let sliceSeconds = Double(max(1, sliceDays)) * 24 * 3600
-        let floorDate = now.addingTimeInterval(-spanSeconds)
-        var out: [(start: Date, end: Date)] = []
-        var end = now
-        while end > floorDate {
-            let start = max(end.addingTimeInterval(-sliceSeconds), floorDate)
-            out.append((start, end))
-            end = start
-        }
-        return out
     }
 
     private func messagesPages(from start: Date, to end: Date) async throws -> [String] {
@@ -605,21 +586,6 @@ final class APIClient: @unchecked Sendable {
         return url
     }
 
-
-    struct MessageProbe: Identifiable {
-        var id: String { title }
-        let title: String
-        let url: String
-        let status: Int?
-        let bytes: Int
-        let keys: [String]
-        let declared: Int?
-        let pages: Int?
-        let parsed: Int
-        let newest: String?
-        let oldest: String?
-        let note: String
-    }
 
     func probeMessageWindow(_ title: String, from start: Date, to end: Date) async -> MessageProbe {
         let raw = messagesURL(from: start, to: end)
@@ -677,7 +643,7 @@ final class APIClient: @unchecked Sendable {
         }
         out.sort { (ciString($0, ["CreatedAt", "createdAt"]) ?? "") >
                    (ciString($1, ["CreatedAt", "createdAt"]) ?? "") }
-        guard out.count > messageCap else { return out }
+        guard out.count > MessagePolicy.cap else { return out }
         // 点火/熄火行是行程的分界（2026-12 审计 DATA-REV-2）：直接 prefix 截断会
         // 把窗口边缘的行程静默吃掉。先无条件保留事件行，普通消息按剩余额度保留。
         func isTripEvent(_ m: [String: Any]) -> Bool {
@@ -686,13 +652,14 @@ final class APIClient: @unchecked Sendable {
         }
         let events = out.filter(isTripEvent)
         let eventCount = events.count
-        if eventCount >= messageCap {
-            Log.notice("mergeMessages: 事件行 \(eventCount) 条超过上限 \(messageCap)，只保留最新 \(messageCap) 条", .messages)
-            return Array(events.prefix(messageCap))
+        let cap = MessagePolicy.cap
+        if eventCount >= cap {
+            Log.notice("mergeMessages: 事件行 \(eventCount) 条超过上限 \(cap)，只保留最新 \(cap) 条", .messages)
+            return Array(events.prefix(cap))
         }
-        var budget = messageCap - eventCount
+        var budget = cap - eventCount
         var kept: [[String: Any]] = []
-        kept.reserveCapacity(messageCap)
+        kept.reserveCapacity(cap)
         for m in out {
             if isTripEvent(m) { kept.append(m); continue }
             if budget > 0 { kept.append(m); budget -= 1 }

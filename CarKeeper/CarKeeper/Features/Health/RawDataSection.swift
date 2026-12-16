@@ -289,30 +289,17 @@ struct RawDataSection: View {
     }
 
     private func fetchMissing() async {
-        let api = APIClient.shared
-        let carId = store.vehicle.carId
-        let gen = store.currentGeneration
         switch kind {
         case .status:
-            if let v = try? await api.getControl(carId: carId) {
-                store.saveCache(["control": v], generation: gen)
-            }
+            try? await store.refreshControl()
         case .charge:
-            if let v = try? await api.getCharge(carId: carId) {
-                store.saveCache(["charge": v], generation: gen)
-            }
+            try? await store.refreshCharge()
         case .location:
-            if let v = try? await api.getLocation(carId: carId) {
-                store.saveCache(["location": v], generation: gen)
-            }
+            try? await store.refreshLocation()
         case .env:
-            if let v = try? await api.getCarPm25(carId: carId) {
-                store.saveCache(["pm25": v], generation: gen)
-            }
+            try? await store.refreshPm25()
         case .check:
-            if let v = try? await api.getCarCheck(carId: carId) {
-                store.saveCache(["check": v], generation: gen)
-            }
+            try? await store.refreshCheck()
         default: break
         }
     }

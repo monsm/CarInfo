@@ -536,13 +536,9 @@ struct ChargeView: View {
     private func load() async {
         guard !store.vehicle.carId.isEmpty else { loading = false; return }
         loading = true
-        let api = APIClient.shared
-        let gen = store.currentGeneration
         do {
-            let charge = try await api.getCharge(carId: store.vehicle.carId)
-            store.saveCache(["charge": charge], generation: gen)
-            let control = try await api.getControl(carId: store.vehicle.carId)
-            store.saveCache(["control": control], generation: gen)
+            try await store.refreshCharge(recordingMiss: true)
+            try await store.refreshControl(recordingMiss: true)
             errText = ""
         } catch {
             errText = error.localizedDescription

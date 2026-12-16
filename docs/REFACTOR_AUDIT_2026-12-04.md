@@ -23,6 +23,14 @@
 > | ⑤ 控车三路径 | 已收敛为 `CommandOutcome` 三态（`confirmedSuccess` / `confirmedFailure` / `unconfirmed`），真机语义待验（ADR-0006） |
 > | 测试 74 → 88，且只跑在周任务里 | 96 个测试；**per-push 已有 `pure-tests`**（ubuntu，`swift test`，ADR-0004）；全量 App 测试仍每周 |
 > | 记分卡 4.4 → 5.2 | **65.06 / 80**（口径经 ADR-0011 诚实化后重算，旧分数与新分数不可直接比） |
+>
+> **2026-12-16 复核补记**（同口径，只记变化）：
+>
+> | 12-15 的实况 | 12-16 的实况 |
+> |---|---|
+> | `[String: Any]` 170 | **168**；Features 里的裸字典收敛完毕（ADR-0019），`features_apiclient` 26 → **0**、`features_appstore` 14 → **6** |
+> | 消息领域类型住在 `Features/Trips/MessageFeed.swift` | 搬进 `Models/MessageFeed.swift`（纯领域类型，状态层才能把解码结果交给界面） |
+> | 记分卡 65.15 / 80 | **67.13 / 80**（架构分层 7.17 → 8.72） |
 
 ## 0. 结论先行
 

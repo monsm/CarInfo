@@ -25,6 +25,13 @@ final class TripStore {
     /// `AppStore.saveCache(_:)`. Was `AppStore.caches["messages"]`.
     var messagesCache: [[String: Any]]? = nil
 
+    var messages: [MessageItem] {
+        guard let cache = messagesCache else {
+            return []
+        }
+        return MessageDecoder.decode(cache, readSet: MessageReadState.load())
+    }
+
     /// Completed trips, most recent first, capped at 50.
     var tripHistory: [AppStore.TripRecord] = []
 

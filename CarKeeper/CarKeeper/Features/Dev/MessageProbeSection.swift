@@ -3,8 +3,9 @@ import UIKit
 
 
 struct MessageProbeSection: View {
+    @Environment(AppStore.self) private var store
     @State private var running = false
-    @State private var results: [APIClient.MessageProbe] = []
+    @State private var results: [MessageProbe] = []
     @State private var ranAt: String = ""
 
     var body: some View {
@@ -55,21 +56,21 @@ struct MessageProbeSection: View {
         results = []
         Task {
             let now = Date()
-            var out: [APIClient.MessageProbe] = []
+            var out: [MessageProbe] = []
 
-            out.append(await APIClient.shared.probeMessageWindow(
+            out.append(await store.dev.probe(
                 "30 天一段", from: now.addingTimeInterval(-30 * 24 * 3600), to: now))
 
-            let wins = APIClient.messageWindows(days: APIClient.messageDays,
-                                                sliceDays: APIClient.messageSliceDays, now: now)
-            var parts: [APIClient.MessageProbe] = []
+            let wins = MessagePolicy.windows(days: MessagePolicy.days,
+                                             sliceDays: MessagePolicy.sliceDays, now: now)
+            var parts: [MessageProbe] = []
             for w in wins {
-                parts.append(await APIClient.shared.probeMessageWindow(
+                parts.append(await store.dev.probe(
                     "段", from: w.start, to: w.end))
             }
             out.append(Self.combine(parts, title: "30 天分五段", slices: wins.count))
 
-            out.append(await APIClient.shared.probeMessageWindow(
+            out.append(await store.dev.probe(
                 "7 天一段", from: now.addingTimeInterval(-7 * 24 * 3600), to: now))
 
             ranAt = DateText.shared.string(Date(), "HH:mm:ss", locale: "en_US_POSIX")
@@ -94,7 +95,7 @@ struct MessageProbeSection: View {
         s == 200 ? "ok" : "bad"
     }
 
-    private static func facts(_ r: APIClient.MessageProbe) -> [String] {
+    private static func facts(_ r: MessageProbe) -> [String] {
         var out = ["响应 \(r.bytes) 字节"]
         out.append("服务端自报 \(r.declared.map(String.init) ?? "无") · 我们解析到 \(r.parsed)")
         if r.oldest != nil || r.newest != nil {
@@ -106,8 +107,8 @@ struct MessageProbeSection: View {
         return out
     }
 
-    private static func combine(_ parts: [APIClient.MessageProbe], title: String,
-                                slices: Int) -> APIClient.MessageProbe {
+    private static func combine(_ parts: [MessageProbe], title: String,
+                                slices: Int) -> MessageProbe {
         let ok = parts.filter { $0.status == 200 }
         let declared: Int? = parts.allSatisfy { $0.declared == nil }
             ? nil
@@ -117,7 +118,7 @@ struct MessageProbeSection: View {
         if ok.count != parts.count {
             note = "\(parts.count - ok.count) 段没拿到；" + note
         }
-        return APIClient.MessageProbe(
+        return MessageProbe(
             title: title,
             url: parts.first?.url ?? "",
             status: ok.count == parts.count ? 200 : nil,
@@ -131,7 +132,7 @@ struct MessageProbeSection: View {
             note: note)
     }
 
-    private static func report(_ all: [APIClient.MessageProbe]) -> String {
+    private static func report(_ all: [MessageProbe]) -> String {
         var lines = ["【CarKeeper 消息自检】"]
         for r in all {
             lines.append("\(r.title)：状态 \(statusText(r.status))")

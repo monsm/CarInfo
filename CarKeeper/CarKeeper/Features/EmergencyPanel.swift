@@ -20,7 +20,7 @@ import UIKit
 // 复用与 ControlView/MapQuickCommandMenu 完全一致的验证与结果反馈路径
 // （`ControlCommandFlow` → `CommandCenter.send`，真实成功/失败 Toast 由
 // `CommandCenter.finish` 给出）。这顺带修复了"开空调"默认温度被硬编码成
-// APIClient 默认值 17℃（空调最低档）的问题：现在和 Control 页/场景卡一样，
+// 接口层默认值 17℃（空调最低档）的问题：现在和 Control 页/场景卡一样，
 // 通过 `OpenAir` 自动进入 `ACStepperView` 温度选择步骤（默认 25℃，用户可调）。
 enum EmergencyQuickAction: Identifiable {
     case lock, honk, flash, ac

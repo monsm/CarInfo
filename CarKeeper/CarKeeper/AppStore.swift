@@ -57,6 +57,7 @@ final class AppStore: @unchecked Sendable {
     let location = LocationStore()
     let trip = TripStore()
     let health = HealthStore()
+    let dev = DevStore()
 
     // MARK: - Core identity & session state (coordinator-level: these are
     // literally "is there a session, and whose" - not any one domain's)
@@ -212,30 +213,143 @@ final class AppStore: @unchecked Sendable {
 
     // MARK: - Data fetching & cache writes
     func fetchCore() async {
-        guard !vehicle.carId.isEmpty else { return }
+        guard !vehicle.carId.isEmpty else {
+            return
+        }
         let generation = fetchGeneration
         let results = await gather(carId: vehicle.carId, includeMessages: false, includeCheck: false)
-        guard generation == fetchGeneration else { return }
+        guard generation == fetchGeneration else {
+            return
+        }
         lastForbiddenSources = results.forbidden.sorted()
         saveCache(results.patch, forbidden: results.forbidden)
     }
 
     func fetchVehicleData() async {
-        guard !vehicle.carId.isEmpty else { return }
+        guard !vehicle.carId.isEmpty else {
+            return
+        }
         let generation = fetchGeneration
         let results = await gather(carId: vehicle.carId, includeMessages: true, includeCheck: true)
-        guard generation == fetchGeneration else { return }
+        guard generation == fetchGeneration else {
+            return
+        }
         lastForbiddenSources = results.forbidden.sorted()
         saveCache(results.patch, forbidden: results.forbidden)
     }
 
     func fetchMotion() async {
-        guard !vehicle.carId.isEmpty else { return }
+        guard !vehicle.carId.isEmpty else {
+            return
+        }
         let generation = fetchGeneration
         var patch: [String: Any?] = [:]
         patch["location"] = try? await APIClient.shared.getLocation(carId: vehicle.carId)
-        guard generation == fetchGeneration else { return }
+        guard generation == fetchGeneration else {
+            return
+        }
         saveCache(patch, declaresOffline: false)
+    }
+
+    @discardableResult
+    func refreshCharge(recordingMiss: Bool = false) async throws -> Bool {
+        guard !vehicle.carId.isEmpty else {
+            return false
+        }
+        let generation = fetchGeneration
+        let value = try await APIClient.shared.getCharge(carId: vehicle.carId)
+        if value != nil || recordingMiss {
+            saveCache(["charge": value], generation: generation)
+        }
+        return value != nil
+    }
+
+    @discardableResult
+    func refreshControl(recordingMiss: Bool = false) async throws -> Bool {
+        guard !vehicle.carId.isEmpty else {
+            return false
+        }
+        let generation = fetchGeneration
+        let value = try await APIClient.shared.getControl(carId: vehicle.carId)
+        if value != nil || recordingMiss {
+            saveCache(["control": value], generation: generation)
+        }
+        return value != nil
+    }
+
+    @discardableResult
+    func refreshCheck(recordingMiss: Bool = false) async throws -> Bool {
+        guard !vehicle.carId.isEmpty else {
+            return false
+        }
+        let generation = fetchGeneration
+        let value = try await APIClient.shared.getCarCheck(carId: vehicle.carId)
+        if value != nil || recordingMiss {
+            saveCache(["check": value], generation: generation)
+        }
+        return value != nil
+    }
+
+    @discardableResult
+    func refreshLocation(recordingMiss: Bool = false) async throws -> Bool {
+        guard !vehicle.carId.isEmpty else {
+            return false
+        }
+        let generation = fetchGeneration
+        let value = try await APIClient.shared.getLocation(carId: vehicle.carId)
+        if value != nil || recordingMiss {
+            saveCache(["location": value], generation: generation)
+        }
+        return value != nil
+    }
+
+    @discardableResult
+    func refreshPm25(recordingMiss: Bool = false) async throws -> Bool {
+        guard !vehicle.carId.isEmpty else {
+            return false
+        }
+        let generation = fetchGeneration
+        let value = try await APIClient.shared.getCarPm25(carId: vehicle.carId)
+        if value != nil || recordingMiss {
+            saveCache(["pm25": value], generation: generation)
+        }
+        return value != nil
+    }
+
+    @discardableResult
+    func refreshMessages() async throws -> [MessageItem] {
+        let generation = fetchGeneration
+        let list = try await APIClient.shared.getMessages()
+        if generation == fetchGeneration, !list.isEmpty {
+            saveCache(["messages": list], generation: generation)
+        }
+        return MessageDecoder.decode(list, readSet: MessageReadState.load())
+    }
+
+    func controlInfo(carId: String, taskId: String) async -> ControlTaskStatus {
+        let result = await APIClient.shared.getControlInfo(carId: carId, taskId: taskId)
+        let data = result.data
+        return ControlTaskStatus(
+            ok: result.ok,
+            hasData: data != nil,
+            status: ciString(data, ["HandleStatus", "handleStatus", "Status", "status"]) ?? "",
+            detail: ciString(data, ["HandleStatusDesc", "handleStatusDesc", "Desc"]) ?? "",
+            handleCode: ciString(data, ["HandleCode", "handleCode"]) ?? "",
+            finishTime: ciString(data, ["CmdFinishTime", "cmdFinishTime"]) ?? "",
+            forbidden: result.forbidden,
+            message: result.msg)
+    }
+
+    func requestCaptcha(phone: String) async -> Data? {
+        await APIClient.shared.getPicCode(phone: phone)
+    }
+
+    func sendSmsCode(phone: String, picCode: String) async -> (ok: Bool, noRecord: Bool, msg: String) {
+        await APIClient.shared.smsSend(phone: phone, picCode: picCode)
+    }
+
+    func login(phone: String, smsCode: String, picCode: String) async throws -> String {
+        try await APIClient.shared.login(phone: phone, smsCode: smsCode, picCode: picCode)
     }
 
     private func gather(carId: String, includeMessages: Bool, includeCheck: Bool) async
@@ -380,7 +494,9 @@ final class AppStore: @unchecked Sendable {
     // MARK: - History recording (derived from the caches, feeds
     // HistoryStore / ChargingStatusMonitor / MaintenanceReminderScheduler)
     private func recordHistory() {
-        guard !vehicle.carId.isEmpty else { return }
+        guard !vehicle.carId.isEmpty else {
+            return
+        }
         let e = VM.energy(caches, vehicle.car)
         let controlCache = control.cache
 

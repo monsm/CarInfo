@@ -49,6 +49,7 @@
 | [ADR-0016-composition-root.md](ADR/ADR-0016-composition-root.md) | 组合根：依赖在 `AppEnvironment` 装配、root Group 注入、视图改用 `@Environment(AppStore.self)`；静态上下文 / AppIntents / Services 三处例外写明 | 已决 |
 | [ADR-0017-flexobject-boundary.md](ADR/ADR-0017-flexobject-boundary.md) | 数据边界用 FlexObject 容错容器而不是严格 Decodable：大小写混用与数字/字符串混用照旧容忍，14 个 CA* DTO 与全部调用点同批迁移 | 已决 |
 | [ADR-0018-cold-start-readiness.md](ADR/ADR-0018-cold-start-readiness.md) | 启动页退出改由真实就绪信号驱动（删掉 600ms 装饰 sleep）、三处固定高度改 minHeight、两条 hairline 改用 DSDivider | 已决 |
+| [ADR-0019-features-through-state.md](ADR/ADR-0019-features-through-state.md) | Features 不再直连传输层：六个单源刷新 + 登录三步走 AppStore、返回值类型化、消息领域类型搬进 Models、Dev 自检走状态层 | 已决 |
 
 `scan/adrgate.py` 守着这份清单：每份 ADR 的结构、编号连续性、索引完整性，
 以及**审计 §7 里每一条待拍板决策都必须有对应的 ADR** ——

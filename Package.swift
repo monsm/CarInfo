@@ -23,6 +23,8 @@ let package = Package(
                 "Models/MaintenanceConstants.swift",
                 "Models/NetworkContracts.swift",
                 "Models/FlexObject.swift",
+                "Models/MessagePolicy.swift",
+                "Models/MessageProbe.swift",
                 "Models/ViewModels.swift",
                 "Models/ViewModels+Telemetry.swift",
                 "Services/CellHealthHistoryStore.swift",

@@ -5,6 +5,7 @@ import LocalAuthentication
 
 
 struct LoginView: View {
+    @Environment(AppStore.self) private var store
     @State private var phone: String = ""
     @State private var picCode: String = ""
     @State private var smsCode: String = ""
@@ -401,7 +402,7 @@ struct LoginView: View {
         let trimmed = phone.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         Task {
-            if let data = await APIClient.shared.getPicCode(phone: trimmed) {
+            if let data = await store.requestCaptcha(phone: trimmed) {
                 captchaData = data
             }
         }
@@ -414,7 +415,7 @@ struct LoginView: View {
             return
         }
         Task {
-            let r = await APIClient.shared.smsSend(phone: trimmed, picCode: picCode)
+            let r = await store.sendSmsCode(phone: trimmed, picCode: picCode)
             if r.ok {
                 showStatus(r.msg, isErr: false)
                 startCountdown()
@@ -438,9 +439,9 @@ struct LoginView: View {
         statusText = ""
         Task { [trimmedPhone, smsCode, picCode] in
             do {
-                _ = try await APIClient.shared.login(phone: trimmedPhone,
-                                                     smsCode: smsCode,
-                                                     picCode: picCode)
+                _ = try await store.login(phone: trimmedPhone,
+                                                   smsCode: smsCode,
+                                                   picCode: picCode)
                 // Round 7 arbitration: this used to set `isLoggedIn = true`
                 // and fire-and-forget `bootstrap()` right after the SMS
                 // login call succeeded, silently dropping the outcome -
@@ -449,14 +450,14 @@ struct LoginView: View {
                 // `.networkFailure` with a status message. A flaky network
                 // right after login meant the user got dropped onto an
                 // empty map shell (no cars, no profile) with zero
-                // explanation. Also fixed: `AppStore.shared.phone` was
+                // explanation. Also fixed: `store.phone` was
                 // assigned the untrimmed `phone` instead of `trimmedPhone`,
                 // the value actually used to authenticate.
-                AppStore.shared.phone = trimmedPhone
-                let outcome = await AppStore.shared.bootstrap()
+                store.phone = trimmedPhone
+                let outcome = await store.bootstrap()
                 switch outcome {
                 case .success:
-                    AppStore.shared.isLoggedIn = true
+                    store.isLoggedIn = true
                 case .sessionExpired:
                     showStatus("登录凭证已失效，请重新登录", isErr: true)
                 case .networkFailure:
@@ -470,8 +471,8 @@ struct LoginView: View {
     }
 
     private func checkBiometric() {
-        biometricAvailable = AppStore.shared.control.canUseBiometric()
-        guard biometricAvailable, AppStore.shared.control.hasBiometricSetup, hasStoredCredential else { return }
+        biometricAvailable = store.control.canUseBiometric()
+        guard biometricAvailable, store.control.hasBiometricSetup, hasStoredCredential else { return }
         showBiometricPrompt = true
     }
 
@@ -485,15 +486,15 @@ struct LoginView: View {
             showStatus("没有可用的登录凭证，请用短信验证码登录", isErr: true)
             return
         }
-        let success = await AppStore.shared.control.authenticateWithBiometrics(reason: "验证身份以登录账号")
+        let success = await store.control.authenticateWithBiometrics(reason: "验证身份以登录账号")
         guard success else {
             showStatus("验证失败，请用短信验证码登录", isErr: true)
             return
         }
-        let outcome = await AppStore.shared.bootstrap()
+        let outcome = await store.bootstrap()
         switch outcome {
         case .success:
-            AppStore.shared.isLoggedIn = true
+            store.isLoggedIn = true
         case .sessionExpired:
             showStatus("登录凭证已失效，请用短信验证码登录", isErr: true)
         case .networkFailure:

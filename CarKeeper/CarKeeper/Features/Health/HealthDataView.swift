@@ -517,11 +517,8 @@ struct HealthDataView: View {
     private func load() async {
         guard !store.vehicle.carId.isEmpty else { loading = false; return }
         loading = true
-        let api = APIClient.shared
-        let gen = store.currentGeneration
         do {
-            let checkRaw = try await api.getCarCheck(carId: store.vehicle.carId)
-            store.saveCache(["check": checkRaw], generation: gen)
+            try await store.refreshCheck(recordingMiss: true)
             errText = nil
         } catch {
             errText = error.localizedDescription

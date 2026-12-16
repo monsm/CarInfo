@@ -118,13 +118,12 @@ final class CommandCenter: ObservableObject {
         guard let pending = loadPending() else { return }
         defer { clearPending() }
         guard !pending.carId.isEmpty else { return }
-        let r = await APIClient.shared.getControlInfo(carId: pending.carId, taskId: pending.taskId)
-        guard let d = r.data else { return }
-        let status = ciString(d, ["HandleStatus", "handleStatus", "Status", "status"]) ?? ""
-        let handleCode = ciString(d, ["HandleCode", "handleCode"]) ?? ""
-        let finishTime = ciString(d, ["CmdFinishTime", "cmdFinishTime"]) ?? ""
-        let outcome = VM.controlOutcome(status: status, handleCode: handleCode)
-        guard !finishTime.isEmpty || outcome != nil else { return }
+        let r = await store.controlInfo(carId: pending.carId, taskId: pending.taskId)
+        guard r.hasData else {
+            return
+        }
+        let outcome = VM.controlOutcome(status: r.status, handleCode: r.handleCode)
+        guard !r.finishTime.isEmpty || outcome != nil else { return }
         store.control.addCommandHistory(cmd: pending.cmd, name: pending.name,
                                         success: outcome == true,
                                         duration: 0,
@@ -138,14 +137,14 @@ final class CommandCenter: ObservableObject {
             var i = 0
             while !Task.isCancelled {
                 i += 1
-                let r = await APIClient.shared.getControlInfo(carId: store.vehicle.carId, taskId: taskId)
+                let r = await store.controlInfo(carId: store.vehicle.carId, taskId: taskId)
                 // 403 不是瞬时错误：继续轮询 60 秒也只会拿到同一个拒绝（复核 NET-SEC-04）。
                 if r.forbidden {
                     finish(run, ok: false, text: "无权限查询结果", desc: "账号权限不足，结果未确认",
                            neutral: true)
                     return
                 }
-                guard let d = r.data else {
+                guard r.hasData else {
                     running?.progress = "查询异常，重试中…（\(i)/12"
                     if i >= 12 {
                         finish(run, ok: false, text: "结果待确认", desc: "60 秒无终态",
@@ -154,18 +153,14 @@ final class CommandCenter: ObservableObject {
                     }
                     try? await Task.sleep(for: .seconds(5)); continue
                 }
-                let status = ciString(d, ["HandleStatus", "handleStatus", "Status", "status"]) ?? ""
-                let desc = ciString(d, ["HandleStatusDesc", "handleStatusDesc", "Desc"]) ?? ""
-                let handleCode = ciString(d, ["HandleCode", "handleCode"]) ?? ""
-                let finishTime = ciString(d, ["CmdFinishTime", "cmdFinishTime"]) ?? ""
 
-                let outcome = VM.controlOutcome(status: status, handleCode: handleCode)
-                if !finishTime.isEmpty || outcome != nil {
+                let outcome = VM.controlOutcome(status: r.status, handleCode: r.handleCode)
+                if !r.finishTime.isEmpty || outcome != nil {
                     finish(run,
                            ok: outcome == true,
                            text: VM.controlOutcomeText(outcome),
-                           desc: desc.isEmpty ? (status.isEmpty ? "车端已回执" : status) : desc,
-                           handleCode: handleCode, finishTime: finishTime,
+                           desc: r.detail.isEmpty ? (r.status.isEmpty ? "车端已回执" : r.status) : r.detail,
+                           handleCode: r.handleCode, finishTime: r.finishTime,
                            neutral: outcome == nil)
                     return
                 }
@@ -205,10 +200,7 @@ final class CommandCenter: ObservableObject {
                                 confirmed: !neutral)
 
         Task { @MainActor in
-            let gen = store.currentGeneration
-            if let ctrl = try? await APIClient.shared.getControl(carId: store.vehicle.carId) {
-                store.saveCache(["control": ctrl], generation: gen)
-            }
+            try? await store.refreshControl()
         }
 
         // Round 18: this used to be a plain `.result(ok)` - a timed-out,

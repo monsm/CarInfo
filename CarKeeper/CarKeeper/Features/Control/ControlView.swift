@@ -354,9 +354,6 @@ struct ControlView: View {
     }
 
     private func refreshControlCache() async {
-        let gen = store.currentGeneration
-        if let ctrl = try? await APIClient.shared.getControl(carId: store.vehicle.carId) {
-            store.saveCache(["control": ctrl], generation: gen)
-        }
+        try? await store.refreshControl()
     }
 }

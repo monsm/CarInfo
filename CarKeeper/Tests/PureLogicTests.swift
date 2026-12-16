@@ -256,7 +256,7 @@ final class MessageWindowTests: XCTestCase {
 
     func testWindowsTileBackwardsWithoutGaps() {
         let now = at("2026-09-24 12:00:00")
-        let w = APIClient.messageWindows(days: 30, sliceDays: 7, now: now)
+        let w = MessagePolicy.windows(days: 30, sliceDays: 7, now: now)
         XCTAssertEqual(w.count, 5)
         XCTAssertEqual(w[0].end, now)
         for seg in w.prefix(4) {
@@ -268,10 +268,10 @@ final class MessageWindowTests: XCTestCase {
     }
 
     func testTinyOrNegativeSpanStillReturnsOneWindow() {
-        XCTAssertEqual(APIClient.messageWindows(days: 0, now: Date()).count, 1)
-        XCTAssertEqual(APIClient.messageWindows(days: -30, now: Date()).count, 1)
-        XCTAssertEqual(APIClient.messageWindows(days: 3, now: Date()).count, 1)
-        let w = APIClient.messageWindows(days: 3, now: Date())
+        XCTAssertEqual(MessagePolicy.windows(days: 0, now: Date()).count, 1)
+        XCTAssertEqual(MessagePolicy.windows(days: -30, now: Date()).count, 1)
+        XCTAssertEqual(MessagePolicy.windows(days: 3, now: Date()).count, 1)
+        let w = MessagePolicy.windows(days: 3, now: Date())
         XCTAssertGreaterThanOrEqual(w[0].start, Date().addingTimeInterval(-3 * 24 * 3600 - 1))
     }
 
@@ -295,11 +295,11 @@ final class MessageWindowTests: XCTestCase {
     }
 
     func testMergeCapsTheResult() {
-        let many: [[String: Any]] = (0..<(APIClient.messageCap + 50)).map {
+        let many: [[String: Any]] = (0..<(MessagePolicy.cap + 50)).map {
             ["stubId": "s\($0)",
              "createdAt": String(format: "2026-09-%02d 00:00:00", ($0 % 28) + 1)]
         }
-        XCTAssertEqual(APIClient.mergeMessages([many]).count, APIClient.messageCap)
+        XCTAssertEqual(APIClient.mergeMessages([many]).count, MessagePolicy.cap)
     }
 }
 
@@ -775,14 +775,14 @@ final class ChartDownsampleTests: XCTestCase {
 final class MessageMergeTests: XCTestCase {
 
     func testMergeCapsTripEventsAtMessageCap() {
-        let n = APIClient.messageCap + 10
+        let n = MessagePolicy.cap + 10
         var batch: [[String: Any]] = []
         for i in 0..<n {
             let stamp = String(format: "2026-01-01 %02d:%02d:%02d", i / 3600, (i / 60) % 60, i % 60)
             batch.append(["InfoTypeId": "IGNITION", "CreatedAt": stamp])
         }
         let merged = APIClient.mergeMessages([batch])
-        XCTAssertEqual(merged.count, APIClient.messageCap)
+        XCTAssertEqual(merged.count, MessagePolicy.cap)
         let newest = String(format: "2026-01-01 %02d:%02d:%02d",
                             (n - 1) / 3600, ((n - 1) / 60) % 60, (n - 1) % 60)
         XCTAssertEqual(ciString(merged.first, ["CreatedAt"]), newest)

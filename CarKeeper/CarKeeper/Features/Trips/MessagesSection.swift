@@ -150,7 +150,7 @@ struct MessagesSection: View {
         if !searchText.isEmpty { return "没有找到匹配「\(searchText)」的消息" }
         if showUnreadOnly { return "所有消息都已读" }
         if let tag = filterTag { return "「\(tag)」标签下没有消息" }
-        return "近 \(APIClient.messageDays) 天没有事件"
+        return "近 \(MessagePolicy.days) 天没有事件"
     }
 
 
@@ -406,8 +406,9 @@ struct MessagesSection: View {
             return
         }
         guard loadTask == nil || loadTask!.isCancelled else { return }
-        if let last = store.caches["messages"] as? [[String: Any]], !last.isEmpty {
-            apply(last)
+        let cached = store.trip.messages
+        if !cached.isEmpty {
+            items = cached
         }
         loadTask = Task { await load() }
     }
@@ -420,16 +421,12 @@ struct MessagesSection: View {
             return
         }
         loading = true
-        let gen = store.currentGeneration
         do {
-            let list = try await APIClient.shared.getMessages()
-            apply(list)
+            let decoded = try await store.refreshMessages()
+            items = decoded
             lastError = ""
-            if list.isEmpty {
-                Log.notice("loadMessages: 区间内 0 条（近 \(APIClient.messageDays) 天）", .messages)
-            }
-            if !list.isEmpty {
-                store.saveCache(["messages": list], generation: gen)
+            if decoded.isEmpty {
+                Log.notice("loadMessages: 区间内 0 条（近 \(MessagePolicy.days) 天）", .messages)
             }
         } catch {
             lastError = error.localizedDescription
@@ -438,9 +435,5 @@ struct MessagesSection: View {
             ToastManager.shared.show("消息获取失败", icon: "wifi.exclamationmark")
         }
         loading = false
-    }
-
-    private func apply(_ list: [[String: Any]]) {
-        items = MessageDecoder.decode(list, readSet: MessageReadState.load())
     }
 }
