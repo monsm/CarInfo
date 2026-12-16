@@ -40,8 +40,9 @@ struct MaintenanceMoneyView: View {
     }
 
     var avgAnnualCost: Double {
-        guard let first = entries.first?.date,
-              let last = entries.last?.date,
+        let dates = entries.map(\.date).sorted()
+        guard let first = dates.first,
+              let last = dates.last,
               last.timeIntervalSince(first) > 0 else { return 0 }
         let years = max(last.timeIntervalSince(first) / (365 * 24 * 3600), 1)
         return totalCost / years
