@@ -151,8 +151,8 @@
   },
   "scorecard": {
     "dimensions": {
-      "UI 与设计一致性": 8.39,
-      "可访问性": 8.93,
+      "UI 与设计一致性": 8.42,
+      "可访问性": 8.94,
       "工程化配置": 8.18,
       "性能": 9.72,
       "数据层与网络": 6.78,
@@ -162,14 +162,14 @@
     },
     "metrics": {
       "a11y_adr": 3,
-      "a11y_uses": 207,
-      "adr_count": 18,
+      "a11y_uses": 210,
+      "adr_count": 19,
       "caches_uses": 23,
       "ci_timeout": 25,
       "color_literals": 0,
       "command_callsites": 3,
       "command_paths": 1,
-      "contrast_helper": 2,
+      "contrast_helper": 3,
       "credentials_in_url": 2,
       "docs_tracked": 1,
       "ds_files": 17,
@@ -180,7 +180,7 @@
       "fixed_heights": 10,
       "font_literals": 0,
       "gate_count": 49,
-      "inline_cn": 55,
+      "inline_cn": 54,
       "max_sleep_ms": 0,
       "models_coordinator": 0,
       "nslog": 0,
@@ -201,7 +201,7 @@
       "typedict_total": 168,
       "zero_a11y_files": 0
     },
-    "total": 67.13
+    "total": 67.17
   },
   "spec": {
     "a11y_adr": {
