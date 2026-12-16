@@ -661,11 +661,14 @@ final class TripBuilderEdgeTests: XCTestCase {
         XCTAssertEqual(TripBuilder.displayTrips(from: TripBuilder.events(from: msgs)).count, 1)
     }
 
-    /// 日分组标签按本机时区解析同一个日期串，今天必须判成今天。
+    /// 日分组标签按服务端东八区解析日期键：消息的 CreatedAt 是东八区，
+    /// "今天"必须按同一时区判断，与本机时区无关。
     func testDayLabelTodayUsesConsistentTimeZone() {
+        let tz = DateText.serverTimeZone
         let now = Date()
-        let key = DateText.shared.string(now, "yyyy-MM-dd")
+        let key = DateText.shared.string(now, "yyyy-MM-dd", timeZone: tz)
         XCTAssertEqual(MessageGrouping.dayLabel(key, now: now), "今天")
+        XCTAssertEqual(MessageGrouping.dayLabel("2026/9/2", now: now), "更早")
     }
 }
 

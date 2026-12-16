@@ -151,9 +151,10 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
         }
     }
     private func picksFor(_ kind: WallpaperSource, index: Data, stamp: Int) -> [RemotePick] {
-        kind == .bing
-            ? (Self.bingPick(from: index).map { [$0] } ?? [])
-            : Self.spotlightPicks(from: index, stamp: stamp)
+        if kind == .bing {
+            return Self.bingPick(from: index).map { [$0] } ?? []
+        }
+        return Self.spotlightPicks(from: index, stamp: stamp)
     }
     private func apply(_ kind: WallpaperSource, picks: [RemotePick], stamp: Int) async {
         var success = false
@@ -161,7 +162,9 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
             guard let imgURL = URL(string: pick.url) else { continue }
             guard let bytes = try? await Self.fetch(imgURL, timeout: Self.imageTimeout),
                   let decoded = Self.downsample(bytes) else { continue }
-            guard kind == source else { return }
+            if kind != source {
+                return
+            }
             Self.writeDisk(bytes)
             image = decoded
             credit = pick.credit
