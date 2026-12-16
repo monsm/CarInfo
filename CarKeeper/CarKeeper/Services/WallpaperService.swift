@@ -140,7 +140,7 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
         if kind == .bing { indexURL = Self.bingIndex }
         do {
             let index = try await Self.fetch(URL(string: indexURL), timeout: Self.indexTimeout)
-            let picks = Self.picksFor(kind, index: index, stamp: today)
+            let picks = picksFor(kind, index: index, stamp: today)
             guard !picks.isEmpty else {
                 failed = true
                 return
