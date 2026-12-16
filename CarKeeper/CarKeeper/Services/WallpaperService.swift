@@ -140,6 +140,9 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
         if kind == .bing { indexURL = Self.bingIndex }
         do {
             let index = try await Self.fetch(URL(string: indexURL), timeout: Self.indexTimeout)
+            guard kind == source else {
+                return
+            }
             let picks: [RemotePick]
             if kind == .bing {
                 picks = Self.bingPick(from: index).map { [$0] } ?? []
@@ -155,6 +158,9 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
                 guard let imgURL = URL(string: pick.url) else { continue }
                 guard let bytes = try? await Self.fetch(imgURL, timeout: Self.imageTimeout),
                       let decoded = Self.downsample(bytes) else { continue }
+                guard kind == source else {
+                    return
+                }
                 Self.writeDisk(bytes)
                 image = decoded
                 credit = pick.credit
