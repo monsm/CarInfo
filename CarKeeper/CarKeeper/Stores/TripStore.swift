@@ -54,9 +54,12 @@ final class TripStore {
     /// unreachable code wearing an `Int?` parameter.
     func startTrip(_ location: CLLocation? = nil, soc: Int = 0,
                    at time: Date? = nil, mileage: Int? = nil, addr: String = "") {
-        currentTrip = AppStore.OpenTrip(startTime: time ?? Date(), startSoc: soc,
+        let start = time ?? Date()
+        currentTrip = AppStore.OpenTrip(startTime: start, startSoc: soc,
                                         startLocation: location, startMileage: mileage, startAddr: addr)
-        DriveTrace.shared.begin()
+        if abs(start.timeIntervalSinceNow) < 180 {
+            DriveTrace.shared.begin()
+        }
     }
 
     @discardableResult
@@ -64,13 +67,16 @@ final class TripStore {
                  endLocation: CLLocation? = nil, at time: Date? = nil,
                  endAddr: String = "") -> AppStore.TripRecord? {
         guard let trip = currentTrip else { return nil }
+        let endedAt = time ?? Date()
         let record = TripTracker.makeRecord(trip, distanceKm: distanceKm, endSoc: endSoc,
-                                            endLocation: endLocation, at: time ?? Date(),
+                                            endLocation: endLocation, at: endedAt,
                                             endAddr: endAddr)
         tripHistory.insert(record, at: 0)
         if tripHistory.count > 50 { tripHistory = Array(tripHistory.prefix(50)) }
         currentTrip = nil
-        DriveTrace.shared.end()
+        if abs(endedAt.timeIntervalSinceNow) < 180 {
+            DriveTrace.shared.end()
+        }
         return record
     }
 

@@ -544,13 +544,13 @@ final class APIClient: @unchecked Sendable {
         }
     }
 
-    private func messagesWindow(_ w: (start: Date, end: Date)) async -> Result<[String], APIError> {
+    private func messagesWindow(_ window: (start: Date, end: Date)) async -> Result<[String], APIError> {
         for attempt in 0..<2 {
             do {
-                return .success(try await messagesPages(from: w.start, to: w.end))
-            } catch let e as APIError {
-                if e.expired || e.forbidden || attempt == 1 {
-                    return .failure(e)
+                return .success(try await messagesPages(from: window.start, to: window.end))
+            } catch let apiError as APIError {
+                if apiError.expired || apiError.forbidden || attempt == 1 {
+                    return .failure(apiError)
                 }
             } catch {
                 if attempt == 1 {
