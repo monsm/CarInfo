@@ -151,7 +151,7 @@
   },
   "scorecard": {
     "dimensions": {
-      "UI 与设计一致性": 8.42,
+      "UI 与设计一致性": 8.48,
       "可访问性": 8.94,
       "工程化配置": 8.18,
       "性能": 9.72,
@@ -180,7 +180,7 @@
       "fixed_heights": 10,
       "font_literals": 0,
       "gate_count": 49,
-      "inline_cn": 54,
+      "inline_cn": 52,
       "max_sleep_ms": 0,
       "models_coordinator": 0,
       "nslog": 0,
@@ -201,7 +201,7 @@
       "typedict_total": 168,
       "zero_a11y_files": 0
     },
-    "total": 67.19
+    "total": 67.25
   },
   "spec": {
     "a11y_adr": {
