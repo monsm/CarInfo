@@ -152,7 +152,9 @@ struct MapSpineView: View {
             drawerOpen = true
             if new == .charge { Task { await searchChargersIfNeeded() } }
         }
-        .onChange(of: store.location.currentLocation?.coordinate.latitude) { _, _ in centerOnCar(force: false) }
+        .onChange(of: store.location.currentLocation?.coordinate.latitude) { _, _ in centerOnCar(force: false)
+            if layer == .charge { Task { await searchChargersIfNeeded() } }
+        }
         .onChange(of: store.location.mapFocus) { _, f in if let f { focusOn(f) } }
         .onReceive(NotificationCenter.default.publisher(for: .locationUpdated)) { _ in
             centerOnCar(force: false)
@@ -464,6 +466,9 @@ struct MapSpineView: View {
         guard !isRefreshing else { return }
         isRefreshing = true
         await store.fetchCore()
+        if layer == .charge {
+            await searchChargersIfNeeded()
+        }
         isRefreshing = false
     }
 
