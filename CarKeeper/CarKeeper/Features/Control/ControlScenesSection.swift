@@ -37,9 +37,6 @@ struct ControlScenesCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: TokensSpacing.md) {
-            DSSectionHeader(title: "一键场景",
-                            trailing: disabled ? "执行中" : nil,
-                            trailingCls: "acc")
             LazyVGrid(columns: columns, spacing: TokensSpacing.md) {
                 ForEach(scenes, id: \.key) { scene in
                     sceneTile(scene)

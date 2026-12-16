@@ -158,6 +158,7 @@ struct ChargeView: View {
 
             DSBatteryGauge(progress: fraction, tint: tint)
                 .padding(.top, TokensSpacing.md)
+                .accessibilityHidden(true)
 
             if hasEnergyLine(e) {
                 HStack(alignment: .firstTextBaseline, spacing: TokensSpacing.sm) {

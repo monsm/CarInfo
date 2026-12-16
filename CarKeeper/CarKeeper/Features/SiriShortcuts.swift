@@ -94,7 +94,7 @@ enum SiriCarController {
         // 不会立刻看手机确认结果（声音/灯光本身就是反馈），所以不记录
         // SiriActionFeedback——不是漏做，是诚实评估后排除，详见
         // REFACTOR_SUMMARY.md 第三十二轮。
-        await Self.send(cmd: "RemoteSearchCar", name: "寻车", notifyOnReturn: false)
+        await Self.send(cmd: "RemoteSearchCar", name: "远程寻车", notifyOnReturn: false)
     }
 
     // `notifyOnReturn`：是否在成功/失败后落一份 SiriActionFeedback 标记。

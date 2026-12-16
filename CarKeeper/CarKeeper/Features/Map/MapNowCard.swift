@@ -42,6 +42,7 @@ struct MapNowDrawer<Head: View, Content: View>: View {
                     .background(alignment: .top) { measure }
                     .frame(height: max(0, bodyHeight * reveal), alignment: .top)
                     .clipped()
+                    .accessibilityHidden(reveal < 0.5)
             }
         }
         .anchorPreference(key: DrawerTopKey.self, value: .bounds) { [$0] }

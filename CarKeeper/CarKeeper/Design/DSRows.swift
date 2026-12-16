@@ -21,7 +21,9 @@ struct DSKeyValueRow: View {
             Spacer(minLength: TokensSpacing.sm)
             Text(value)
                 .font(mono ? TokensTypo.dataSmall : TokensTypo.subheadline)
-                .foregroundStyle(valueCls == "na" ? TokensPalette.secondary : TokensPalette.statusColor(valueCls))
+                .foregroundStyle(valueCls == "na"
+                                 ? TokensPalette.secondary
+                                 : TokensPalette.onColor(TokensPalette.statusColor(valueCls)))
                 .multilineTextAlignment(.trailing)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -288,7 +290,8 @@ struct DSPrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(TokensPalette.labelOnTint)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .padding(.horizontal, fullWidth ? 0 : TokensSpacing.xl)
-            .frame(height: TokensSize.button)
+            .padding(.vertical, TokensSpacing.sm)
+            .frame(minHeight: TokensSize.button)
             .background(Capsule().fill(tint))
             .opacity(configuration.isPressed ? 0.82 : 1)
             .animation(TokensMotion.press, value: configuration.isPressed)
@@ -301,7 +304,8 @@ struct DSSecondaryButtonStyle: ButtonStyle {
             .font(TokensTypo.headline)
             .foregroundStyle(TokensInk.primary)
             .frame(maxWidth: .infinity)
-            .frame(height: TokensSize.button)
+            .padding(.vertical, TokensSpacing.sm)
+            .frame(minHeight: TokensSize.button)
             .dsGlassCapsule(interactive: true, tier: .thin)
             .animation(TokensMotion.press, value: configuration.isPressed)
     }

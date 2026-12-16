@@ -118,6 +118,7 @@ struct ControlView: View {
                              value: running == nil ? nil : "执行中", cls: "acc",
                              content: AnyView(commandCard)))
         out.append(StackCard(id: "scenes", title: "一键场景",
+                             value: (busy || running != nil) ? "执行中" : nil, cls: "acc",
                              content: AnyView(ControlScenesCard(
                                 scenes: presetScenes, busy: busy, running: running,
                                 onSelect: onPresetScene))))

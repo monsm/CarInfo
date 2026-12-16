@@ -90,7 +90,7 @@ struct PrivacySection: View {
             DSGroup(title: "安全",
                     footer: store.control.canUseBiometric()
                         ? "控车指令确认：可用 Face ID 代替控车码。"
-                        + "打开 App 时需要验证：冷启动或切回时先验证"
+                        + "打开 App 时需要验证：冷启动或切回时先验证。"
                         + "设备生物识别关闭后自动失效，不会把人锁住。"
                         : "此设备不支持生物识别，暂不能开启。") {
                 DSGroupRow(showsSeparator: false) {
