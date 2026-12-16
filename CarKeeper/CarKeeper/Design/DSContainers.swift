@@ -98,6 +98,7 @@ struct DSExpandGroup<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     @State private var expanded: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(title: String,
          trailing: String? = nil,
@@ -120,7 +121,7 @@ struct DSExpandGroup<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 TokensHaptic.select()
-                withAnimation(TokensMotion.value) { expanded.toggle() }
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.value) { expanded.toggle() }
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: TokensSpacing.sm) {
                     Text(title.uppercased())

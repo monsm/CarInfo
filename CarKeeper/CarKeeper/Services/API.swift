@@ -524,9 +524,20 @@ final class APIClient: @unchecked Sendable {
             await withTaskGroup(of: Result<[String], APIError>.self) { group in
                 for w in windows {
                     group.addTask {
-                        do { return .success(try await api.messagesPages(from: w.start, to: w.end)) }
-                        catch let e as APIError { return .failure(e) }
-                        catch { return .failure(APIError(message: error.localizedDescription)) }
+                        for attempt in 0..<2 {
+                            do {
+                                return .success(try await api.messagesPages(from: w.start, to: w.end))
+                            } catch let e as APIError {
+                                if e.expired || e.forbidden || attempt == 1 {
+                                    return .failure(e)
+                                }
+                            } catch {
+                                if attempt == 1 {
+                                    return .failure(APIError(message: error.localizedDescription))
+                                }
+                            }
+                        }
+                        return .failure(APIError(message: "消息获取失败"))
                     }
                 }
                 for await r in group {

@@ -14,6 +14,7 @@ struct DSBatteryGauge: View {
     var height: CGFloat = 86
     var segments: Int = 10
     @State private var revealed: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var clamped: Double { max(0, min(1, progress)) }
 
@@ -72,10 +73,10 @@ struct DSBatteryGauge: View {
         }
         .frame(height: height)
         .onAppear {
-            withAnimation(TokensMotion.draw) { revealed = clamped }
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.draw) { revealed = clamped }
         }
         .onChange(of: clamped) { _, newValue in
-            withAnimation(TokensMotion.value) { revealed = newValue }
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : TokensMotion.value) { revealed = newValue }
         }
         .accessibilityElement()
         .accessibilityLabel(Text("电量比例"))
