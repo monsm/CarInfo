@@ -416,15 +416,15 @@ struct LoginView: View {
         }
         Task {
             let r = await store.sendSmsCode(phone: trimmed, picCode: picCode)
-            if r.ok {
-                showStatus(r.msg, isErr: false)
+            if r.succeeded {
+                showStatus(r.message, isErr: false)
                 startCountdown()
             } else if r.noRecord {
                 loadCaptcha()
                 picCode = ""
                 showStatus("验证码已刷新，请重新输入", isErr: false)
             } else {
-                showStatus(r.msg, isErr: true)
+                showStatus(r.message, isErr: true)
             }
         }
     }
@@ -440,8 +440,8 @@ struct LoginView: View {
         Task { [trimmedPhone, smsCode, picCode] in
             do {
                 _ = try await store.login(phone: trimmedPhone,
-                                                   smsCode: smsCode,
-                                                   picCode: picCode)
+                                          smsCode: smsCode,
+                                          picCode: picCode)
                 // Round 7 arbitration: this used to set `isLoggedIn = true`
                 // and fire-and-forget `bootstrap()` right after the SMS
                 // login call succeeded, silently dropping the outcome -

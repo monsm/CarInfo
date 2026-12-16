@@ -1,7 +1,7 @@
 import Foundation
 
 struct ControlTaskStatus {
-    let ok: Bool
+    let succeeded: Bool
     let hasData: Bool
     let status: String
     let detail: String

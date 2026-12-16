@@ -330,7 +330,7 @@ final class AppStore: @unchecked Sendable {
         let result = await APIClient.shared.getControlInfo(carId: carId, taskId: taskId)
         let data = result.data
         return ControlTaskStatus(
-            ok: result.ok,
+            succeeded: result.ok,
             hasData: data != nil,
             status: ciString(data, ["HandleStatus", "handleStatus", "Status", "status"]) ?? "",
             detail: ciString(data, ["HandleStatusDesc", "handleStatusDesc", "Desc"]) ?? "",
@@ -344,8 +344,9 @@ final class AppStore: @unchecked Sendable {
         await APIClient.shared.getPicCode(phone: phone)
     }
 
-    func sendSmsCode(phone: String, picCode: String) async -> (ok: Bool, noRecord: Bool, msg: String) {
-        await APIClient.shared.smsSend(phone: phone, picCode: picCode)
+    func sendSmsCode(phone: String, picCode: String) async -> SmsCodeOutcome {
+        let result = await APIClient.shared.smsSend(phone: phone, picCode: picCode)
+        return SmsCodeOutcome(succeeded: result.ok, noRecord: result.noRecord, message: result.msg)
     }
 
     func login(phone: String, smsCode: String, picCode: String) async throws -> String {

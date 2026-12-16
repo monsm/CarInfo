@@ -513,7 +513,7 @@ final class APIClient: @unchecked Sendable {
         return try await withRefresh {
             let api = APIClient.shared
             let windows = MessagePolicy.windows(days: MessagePolicy.days,
-                                               sliceDays: MessagePolicy.sliceDays)
+                                                sliceDays: MessagePolicy.sliceDays)
 
             var texts: [String] = []
             var firstError: APIError?
