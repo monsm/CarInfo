@@ -54,7 +54,8 @@ final class VehicleStore {
 
     /// Cumulative mileage the app has observed, persisted locally so it
     /// survives a cold start before the first `control` response arrives.
-    var observedTotalMileage: Int = UserDefaults.standard.integer(forKey: "carkeeper_total_mileage")
+    var observedTotalMileage: Int =
+        UserDefaults.standard.integer(forKey: "carkeeper_total_mileage")
     var totalMileage: Int {
         get { observedTotalMileage }
         set {
@@ -66,7 +67,8 @@ final class VehicleStore {
     /// Mileage at the last service, as entered locally by the user.
     /// The key itself lives in the Models layer (MaintenanceConstants),
     /// so neither Models nor this store depends on the coordinator for it.
-    var observedLastServiceMileage: Int = UserDefaults.standard.integer(forKey: MaintenanceConstants.lastServiceMileageKey)
+    var observedLastServiceMileage: Int =
+        UserDefaults.standard.integer(forKey: MaintenanceConstants.lastServiceMileageKey)
     var lastServiceMileage: Int {
         get { observedLastServiceMileage }
         set {
