@@ -98,6 +98,8 @@ struct MessagesSection: View {
                     Image(safeSymbol: "xmark.circle.fill", fallback: "xmark.circle.fill")
                         .font(TokensTypo.fixed(15))
                         .foregroundStyle(TokensPalette.tertiary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("清除搜索"))

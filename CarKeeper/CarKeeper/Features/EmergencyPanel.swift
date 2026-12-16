@@ -183,6 +183,8 @@ struct EmergencyPanel: View {
                     Button(action: saveContact) {
                         Image(safeSymbol: "checkmark.circle.fill", fallback: "checkmark.circle.fill")
                             .foregroundStyle(TokensPalette.success)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel(Text("保存联系人"))
                 }
