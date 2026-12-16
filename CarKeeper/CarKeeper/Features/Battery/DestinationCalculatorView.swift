@@ -64,7 +64,10 @@ struct DestinationCalculatorSection: View {
     private func calculate() {
         guard let dist = Double(distance), dist > 0 else { canReach = nil; return }
         let e = VM.energy(store.caches, store.vehicle.car)
-        let range = Double(Int(e.range) ?? 0)
+        guard e.range != "--", let range = Double(e.range), range > 0 else {
+            canReach = nil
+            return
+        }
         let usable = e.socPct > 0 ? range * 0.85 : 0
         let reach = usable >= dist
         canReach = reach

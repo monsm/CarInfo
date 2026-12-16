@@ -388,7 +388,7 @@ struct TripsEventsView: View {
             Text(String(format: "%.1f km", trip.distanceKm))
                 .font(TokensTypo.digits(17))
                 .foregroundStyle(TokensPalette.primary)
-            Text("直线")
+            Text(trip.distanceLabel)
                 .font(TokensTypo.caption2)
                 .foregroundStyle(TokensPalette.tertiary)
             Spacer(minLength: 0)

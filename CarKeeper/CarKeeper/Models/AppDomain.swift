@@ -62,6 +62,8 @@ struct TripLog: Identifiable {
 
     var startAddr: String = ""
     var endAddr: String = ""
+    var distanceIsStraightLine: Bool = true
+    var distanceLabel: String { distanceIsStraightLine ? "直线" : "表显里程" }
 }
 
 struct ParkingMark: Codable {
@@ -116,7 +118,8 @@ enum TripTracker {
             endSoc: endSoc,
             kmPerPercent: kmPerPercent,
             startAddr: open.startAddr,
-            endAddr: endAddr
+            endAddr: endAddr,
+            distanceIsStraightLine: distanceKm == 0 || open.startMileage == nil
         )
     }
 
