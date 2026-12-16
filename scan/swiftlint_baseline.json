@@ -97,7 +97,7 @@
     "CarKeeper/CarKeeper/Features/Control/ControlCommandFlow.swift|implicit_optional_initialization": 1,
     "CarKeeper/CarKeeper/Features/Control/ControlHeaderSection.swift|closure_body_length": 2,
     "CarKeeper/CarKeeper/Features/Control/ControlHeaderSection.swift|comment_spacing": 1,
-    "CarKeeper/CarKeeper/Features/Control/ControlHeaderSection.swift|conditional_returns_on_newline": 6,
+    "CarKeeper/CarKeeper/Features/Control/ControlHeaderSection.swift|conditional_returns_on_newline": 5,
     "CarKeeper/CarKeeper/Features/Control/ControlHeaderSection.swift|identifier_name": 13,
     "CarKeeper/CarKeeper/Features/Control/ControlHistorySection.swift|closure_body_length": 1,
     "CarKeeper/CarKeeper/Features/Control/ControlHistorySection.swift|conditional_returns_on_newline": 3,
