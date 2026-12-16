@@ -104,7 +104,7 @@
     "CarKeeper/CarKeeper/Features/Control/ControlHistorySection.swift|identifier_name": 6,
     "CarKeeper/CarKeeper/Features/Control/ControlScenesSection.swift|conditional_returns_on_newline": 1,
     "CarKeeper/CarKeeper/Features/Control/ControlView.swift|closure_body_length": 1,
-    "CarKeeper/CarKeeper/Features/Control/ControlView.swift|conditional_returns_on_newline": 5,
+    "CarKeeper/CarKeeper/Features/Control/ControlView.swift|conditional_returns_on_newline": 4,
     "CarKeeper/CarKeeper/Features/Control/ControlView.swift|identifier_name": 2,
     "CarKeeper/CarKeeper/Features/Control/ControlView.swift|large_tuple": 7,
     "CarKeeper/CarKeeper/Features/Control/ControlView.swift|vertical_parameter_alignment_on_call": 7,
