@@ -198,9 +198,12 @@ final class AppStore: @unchecked Sendable {
             let apiErr = error as? APIError
             if apiErr?.isAuthFailure == true || error.localizedDescription.contains("token expired") {
                 Log.notice("bootstrap: token expired — forcing logout")
+                let wasAlive = isLoggedIn
                 logout()
-                Task { @MainActor in
-                    ToastManager.shared.show("登录已过期，请重新登录", icon: "exclamationmark.triangle.fill")
+                if wasAlive {
+                    Task { @MainActor in
+                        ToastManager.shared.show("登录已过期，请重新登录", icon: "exclamationmark.triangle.fill")
+                    }
                 }
                 return .sessionExpired
             }
