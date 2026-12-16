@@ -267,8 +267,11 @@ enum TripBuilder {
             byStart[t.startTime] = winner
         }
         let all = Array(byStart.values)
-        return all.filter { $0.distanceKm > 0 }.sorted { $0.startTime > $1.startTime }
-            + all.filter { $0.distanceKm == 0 }.sorted { $0.startTime > $1.startTime }
+        let openTrips = all.filter { $0.endTime == nil }.sorted { $0.startTime > $1.startTime }
+        let closed = all.filter { $0.endTime != nil }
+        return openTrips
+            + closed.filter { $0.distanceKm > 0 }.sorted { $0.startTime > $1.startTime }
+            + closed.filter { $0.distanceKm == 0 }.sorted { $0.startTime > $1.startTime }
     }
 
     private static func straightLineKm(_ a: CLLocationCoordinate2D?, _ b: CLLocationCoordinate2D?) -> Double {
