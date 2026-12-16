@@ -175,6 +175,9 @@ final class AppStore: @unchecked Sendable {
         do {
             let carsRes = try await api.getCars()
             let userRes = try await api.getUser()
+            guard isLoggedIn, !Task.isCancelled else {
+                return .networkFailure
+            }
             vehicle.cars = carsRes
             if let u = userRes { user = u }
             let savedCarId = UserDefaults.standard.string(forKey: Self.selectedCarIdKey) ?? ""
@@ -600,6 +603,7 @@ final class AppStore: @unchecked Sendable {
     // MARK: - Logout (coordinator-level: touches every sub-store)
     func logout() {
         cancelPreload()
+        bootstrapTask?.cancel()
         bootstrapTask = nil
         selectCarTask?.cancel()
         selectCarTask = nil

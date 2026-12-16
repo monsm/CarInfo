@@ -73,6 +73,10 @@ final class RefreshLoop {
     func stop() {
         task?.cancel()
         task = nil
+        zeroStreak = 0
+        motionTicks = 0
+        lastHeavyAt = nil
+        lastModeRaw = nil
     }
 
 
