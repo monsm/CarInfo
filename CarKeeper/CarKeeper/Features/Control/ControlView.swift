@@ -66,7 +66,7 @@ struct ControlView: View {
 
     @State private var showMoreCommands = true
     @State private var request: ControlRequest?
-    @State private var pendingQuickAction: NavState.QuickActionKind?
+    @State private var pendingQuickAction: QuickActionKind?
     @State private var doorPart: CarPart?
 
     private var bodyDetail: BodyState? {
