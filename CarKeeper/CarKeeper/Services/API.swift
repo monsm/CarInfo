@@ -813,10 +813,13 @@ final class APIClient: @unchecked Sendable {
         } catch let err as APIError where err.expired {
             do {
                 try await refreshOnce()
-            } catch {
-                if let e = error as? APIError, (e.noRefresh || e.expired) && !e.stale {
+            } catch let refreshErr as APIError {
+                let transient = refreshErr.statusCode.map { (500..<600).contains($0) } ?? false
+                if !transient && (refreshErr.noRefresh || refreshErr.expired) && !refreshErr.stale {
                     invalidateSession()
                 }
+                throw refreshErr
+            } catch {
                 throw error
             }
             do {
