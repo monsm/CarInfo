@@ -662,9 +662,9 @@ final class TripBuilderEdgeTests: XCTestCase {
     }
 
     func testDayLabelTodayUsesConsistentTimeZone() {
-        let tz = DateText.serverTimeZone
+        let serverTZ = DateText.serverTimeZone
         let now = Date()
-        let key = DateText.shared.string(now, "yyyy-MM-dd", timeZone: tz)
+        let key = DateText.shared.string(now, "yyyy-MM-dd", timeZone: serverTZ)
         XCTAssertEqual(MessageGrouping.dayLabel(key, now: now), "今天")
         XCTAssertEqual(MessageGrouping.dayLabel("2026/9/2", now: now), "更早")
     }

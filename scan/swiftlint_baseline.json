@@ -293,7 +293,7 @@
     "CarKeeper/CarKeeper/Models/DisplayModels.swift|sorted_imports": 1,
     "CarKeeper/CarKeeper/Models/DriveScore.swift|conditional_returns_on_newline": 2,
     "CarKeeper/CarKeeper/Models/DriveScore.swift|identifier_name": 3,
-    "CarKeeper/CarKeeper/Models/MessageFeed.swift|conditional_returns_on_newline": 3,
+    "CarKeeper/CarKeeper/Models/MessageFeed.swift|conditional_returns_on_newline": 2,
     "CarKeeper/CarKeeper/Models/MessageFeed.swift|identifier_name": 11,
     "CarKeeper/CarKeeper/Models/MessageFeed.swift|implicit_optional_initialization": 1,
     "CarKeeper/CarKeeper/Models/ViewModels+Charge.swift|conditional_returns_on_newline": 1,
