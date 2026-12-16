@@ -572,6 +572,17 @@ final class TripBuilderTests: XCTestCase {
         XCTAssertEqual(merged[0].startAddr, "S")
         XCTAssertEqual(merged[0].endAddr, "E")
     }
+    func testMergePutsOpenTripsBeforeClosedOnes() {
+        let closed = TripLog(startTime: Date(timeIntervalSince1970: 50), endTime: Date(timeIntervalSince1970: 60),
+                             startLocation: nil, endLocation: nil, distanceKm: 3,
+                             startSoc: 0, endSoc: 0, kmPerPercent: nil)
+        let open = TripLog(startTime: Date(timeIntervalSince1970: 100), endTime: nil,
+                           startLocation: nil, endLocation: nil, distanceKm: 0,
+                           startSoc: 0, endSoc: 0, kmPerPercent: nil)
+        let merged = TripBuilder.merge(fromMessages: [open], stored: [closed])
+        XCTAssertEqual(merged.first?.startTime.timeIntervalSince1970, 100)
+        XCTAssertNil(merged.first?.endTime)
+    }
 }
 
 
