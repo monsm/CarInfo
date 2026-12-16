@@ -76,16 +76,16 @@ extension AN {
                                      radiusMeters: Double = 80) -> [[Int]] {
         var used = Array(repeating: false, count: records.count)
         var out: [[Int]] = []
-        for i in records.indices where !used[i] {
-            if let p = latest, p.distance(from: records[i].location) < 25 {
-                used[i] = true
+        for seedIdx in records.indices where !used[seedIdx] {
+            if let todaySpot = latest, todaySpot.distance(from: records[seedIdx].location) < 25 {
+                used[seedIdx] = true
                 continue
             }
-            used[i] = true
-            var group: [Int] = [i]
-            for j in records.indices where j != i && !used[j] {
-                if let p = latest, p.distance(from: records[j].location) < 25 { continue }
-                if records[j].location.distance(from: records[i].location) <= radiusMeters {
+            used[seedIdx] = true
+            var group: [Int] = [seedIdx]
+            for j in records.indices where j != seedIdx && !used[j] {
+                if let todaySpot = latest, todaySpot.distance(from: records[j].location) < 25 { continue }
+                if records[j].location.distance(from: records[seedIdx].location) <= radiusMeters {
                     used[j] = true
                     group.append(j)
                 }
