@@ -60,7 +60,7 @@ final class PhoneLocation: NSObject, ObservableObject, CLLocationManagerDelegate
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch manager.authorizationStatus {
         case .authorizedWhenInUse, .authorizedAlways:
-            if status == .asking { request() }
+            if status == .asking || status == .denied { request() }
         case .denied, .restricted:
             status = .denied
         case .notDetermined:
@@ -71,7 +71,10 @@ final class PhoneLocation: NSObject, ObservableObject, CLLocationManagerDelegate
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let valid = locations.filter { $0.horizontalAccuracy >= 0 }
+        let now = Date()
+        let valid = locations.filter {
+            $0.horizontalAccuracy >= 0 && now.timeIntervalSince($0.timestamp) <= 15
+        }
         guard let best = valid.min(by: { $0.horizontalAccuracy < $1.horizontalAccuracy }) else { return }
 
         if best.horizontalAccuracy <= Self.goodAccuracy {
@@ -84,7 +87,12 @@ final class PhoneLocation: NSObject, ObservableObject, CLLocationManagerDelegate
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        status = coordinate == nil ? .failed : status
+        guard coordinate == nil else {
+            return
+        }
+        status = .failed
+        settleToken += 1
+        manager.stopUpdatingLocation()
     }
 
 

@@ -101,8 +101,10 @@ extension MapSpineView {
         switch phone.status {
         case .denied:
             ToastManager.shared.show("定位权限没开，去「设置 → 隐私」里允许", icon: "location.slash")
+            phone.request()
         case .failed:
-            ToastManager.shared.show("取不到手机的位置", icon: "location.slash")
+            ToastManager.shared.show("取不到手机的位置，正在重试", icon: "location.slash")
+            phone.request()
         case .idle, .asking, .locating:
             phone.request()
         case .coarse:

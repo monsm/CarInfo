@@ -331,7 +331,7 @@ final class AppStore: @unchecked Sendable {
         let data = result.data
         return ControlTaskStatus(
             succeeded: result.ok,
-            hasData: data != nil,
+            hasData: result.ok && data != nil,
             status: ciString(data, ["HandleStatus", "handleStatus", "Status", "status"]) ?? "",
             detail: ciString(data, ["HandleStatusDesc", "handleStatusDesc", "Desc"]) ?? "",
             handleCode: ciString(data, ["HandleCode", "handleCode"]) ?? "",
@@ -683,7 +683,7 @@ final class AppStore: @unchecked Sendable {
         let count = trip.tripHistory.count + charge.energyHistory.count
             + control.commandHistory.count
         trip.tripHistory = []
-        trip.resetOpenTrip()
+        trip.resetIngestion()
         DriveTrace.shared.reset()
         charge.energyHistory = []
         control.commandHistory = []
@@ -699,6 +699,7 @@ final class AppStore: @unchecked Sendable {
     func selectCar(_ idx: Int) {
         guard vehicle.select(idx) != nil else { return }
         clearCache()
+        trip.resetOpenTrip()
         selectCarTask?.cancel()
         selectCarTask = Task { await fetchVehicleData() }
     }

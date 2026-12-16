@@ -163,10 +163,10 @@ struct ControlView: View {
         // onAppear 不会重新触发——这里补一路 onReceive 兜底，覆盖"已经停在
         // 车控页，再次长按图标点同一个/另一个快捷操作"的场景。
         .onReceive(NavState.shared.$pendingQuickAction) { _ in
-            consumePendingQuickAction()
+            Task { @MainActor in consumePendingQuickAction() }
         }
         .onDisappear {
-            commands.abandon()
+            commands.showResult = false
         }
         .sheet(isPresented: Binding(get: { commands.showResult },
                                     set: { commands.showResult = $0 })) {

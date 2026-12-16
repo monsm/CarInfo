@@ -38,7 +38,8 @@ struct MileageJournalSection: View {
             }
         }
         .sheet(isPresented: $showAddSheet) {
-            AddCostEntrySheet(selectedType: $selectedType, amountText: $amountText, noteText: $noteText)
+            AddCostEntrySheet(tracker: tracker, selectedType: $selectedType,
+                              amountText: $amountText, noteText: $noteText)
                 .onAppear { amountText = "" ; noteText = "" }
         }
         .confirmationDialog("清空全部里程记账？",
@@ -166,7 +167,7 @@ struct MileageJournalSection: View {
 }
 
 struct AddCostEntrySheet: View {
-    @State private var tracker = MileageTracker()
+    let tracker: MileageTracker
     @Binding var selectedType: TripCostType
     @Binding var amountText: String
     @Binding var noteText: String

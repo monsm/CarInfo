@@ -34,6 +34,7 @@ struct PINKeypadView: View {
     @State private var wrongPin = false
     @State private var setupStage: SetupStage = .enterNew
     @State private var firstEntry = ""
+    @State private var confirmToken = 0
     private let keys = ["1","2","3","4","5","6","7","8","9","","0","del"]
 
     private enum SetupStage { case verifyOld, enterNew, confirmNew }
@@ -126,6 +127,9 @@ struct PINKeypadView: View {
             setupStage = (mode == .setup && AppStore.shared.control.readPin() != nil)
                 ? .verifyOld : .enterNew
         }
+        .onDisappear {
+            confirmToken += 1
+        }
     }
 
     private var titleText: String {
@@ -154,7 +158,14 @@ struct PINKeypadView: View {
         if k == "del" { if !pin.isEmpty { pin.removeLast() } }
         else if !k.isEmpty { pin = String((pin + k).prefix(6)) }
         if pin.count == 6 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { confirm() }
+            confirmToken += 1
+            let token = confirmToken
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                guard token == confirmToken else {
+                    return
+                }
+                confirm()
+            }
         }
     }
 

@@ -71,6 +71,7 @@ final class CommandCenter: ObservableObject {
 
     func send(cmd: String, temperature: Int, pin: String, displayName: String) {
         guard !cmd.isEmpty, !busy, running == nil, !store.vehicle.carId.isEmpty else { return }
+        let carId = store.vehicle.carId
         busy = true
         runStartedAt = Date()
         let run = ControlRun(id: Self.seq(), cmd: cmd, name: displayName,
@@ -83,7 +84,7 @@ final class CommandCenter: ObservableObject {
         sendTask = Task { @MainActor in
             do {
                 let receipt = try await CommandService.submit(
-                    cmd: cmd, carId: store.vehicle.carId,
+                    cmd: cmd, carId: carId,
                     pin: pin, temperature: temperature)
                 if Task.isCancelled || store.isLoggedIn == false {
                     if sendToken == token { sendTask = nil; sendToken = nil }
@@ -94,15 +95,17 @@ final class CommandCenter: ObservableObject {
                     running?.taskId = taskId
                     savePending(PendingCommand(taskId: taskId, cmd: cmd, name: displayName,
                                                startedAt: run.startedAt,
-                                               carId: store.vehicle.carId))
-                    startPolling(taskId: taskId, run: run)
+                                               carId: carId))
+                    startPolling(taskId: taskId, run: run, carId: carId)
                 } else {
                     finish(run, ok: false, text: "已提交",
                            desc: "服务端已受理，未收到车端确认", neutral: true)
                 }
             } catch {
                 if Task.isCancelled { if sendToken == token { sendTask = nil; sendToken = nil }; return }
-                finish(run, ok: false, text: "执行失败", desc: error.localizedDescription)
+                let unknown = Retryable.isNetworkError(error)
+                finish(run, ok: false, text: unknown ? "结果待确认" : "执行失败",
+                       desc: error.localizedDescription, neutral: unknown)
             }
             if sendToken == token { sendTask = nil; sendToken = nil }
         }
@@ -116,9 +119,15 @@ final class CommandCenter: ObservableObject {
     /// 记录）就直接清掉这条记录，不让它永久卡住。
     func resumePendingIfAny() async {
         guard let pending = loadPending() else { return }
-        defer { clearPending() }
-        guard !pending.carId.isEmpty else { return }
+        guard !pending.carId.isEmpty else {
+            clearPending()
+            return
+        }
         let r = await store.controlInfo(carId: pending.carId, taskId: pending.taskId)
+        guard r.succeeded || r.forbidden else {
+            return
+        }
+        clearPending()
         guard r.hasData else {
             return
         }
@@ -131,13 +140,13 @@ final class CommandCenter: ObservableObject {
     }
 
 
-    private func startPolling(taskId: String, run: ControlRun) {
+    private func startPolling(taskId: String, run: ControlRun, carId: String) {
         pollTask?.cancel()
         pollTask = Task { @MainActor in
             var i = 0
             while !Task.isCancelled {
                 i += 1
-                let r = await store.controlInfo(carId: store.vehicle.carId, taskId: taskId)
+                let r = await store.controlInfo(carId: carId, taskId: taskId)
                 // 403 不是瞬时错误：继续轮询 60 秒也只会拿到同一个拒绝（复核 NET-SEC-04）。
                 if r.forbidden {
                     finish(run, ok: false, text: "无权限查询结果", desc: "账号权限不足，结果未确认",
@@ -215,8 +224,16 @@ final class CommandCenter: ObservableObject {
         } else {
             TokensHaptic.result(ok)
         }
-        ToastManager.shared.show(ok ? "\(run.name)已完成" : "\(run.name)失败",
-                                        icon: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+        let toastIcon: String
+        if ok {
+            toastIcon = "checkmark.circle.fill"
+        } else if neutral {
+            toastIcon = "exclamationmark.triangle.fill"
+        } else {
+            toastIcon = "xmark.circle.fill"
+        }
+        ToastManager.shared.show(ok ? "\(run.name)已完成" : (neutral ? "\(run.name)结果待确认" : "\(run.name)失败"),
+                                 icon: toastIcon)
         // Round 4：这里原来对每一次指令——包括最常见的"锁车一下就成功"——都强制弹出
         // 这张详情 sheet（名称/错误码/发起时间/完成时间/任务 ID），用户必须多点一次
         // "完成"才能关掉，哪怕上面的 toast 已经说清楚了结果。这些字段在"执行记录"里
@@ -228,7 +245,7 @@ final class CommandCenter: ObservableObject {
 
 
     func clearIfIdle() {
-        if running != nil && pollTask == nil {
+        if running != nil && pollTask == nil && sendTask == nil {
             running = nil
             busy = false
         }

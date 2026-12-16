@@ -135,6 +135,7 @@ final class CarRig {
             lamp.name = CarPart.headLight.rawValue
             makeTappable(lamp, size: (0.40, 0.18, 0.14))
             headLights.append(lamp)
+            parts[CarPart.headLight.rawValue] = CarPart.headLight
             body.addChild(lamp)
         }
 

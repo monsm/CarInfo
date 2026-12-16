@@ -126,11 +126,15 @@ struct APIError: LocalizedError {
     let message: String
     var expired: Bool = false
     var noRefresh: Bool = false
+    var stale: Bool = false
     var statusCode: Int? = nil
 
     var errorDescription: String? { message }
 
     var isAuthFailure: Bool {
+        if stale {
+            return false
+        }
         if expired || noRefresh { return true }
         // 403 是「这个账号没有这个能力」或服务端功能闸门，不代表会话死了。
         // 旧逻辑把 403 也当登录失效，会把用户直接踢回登录页（2026-12 审计 NET-4）。
@@ -776,7 +780,7 @@ final class APIClient: @unchecked Sendable {
             }
             guard TokenStore.sessionGeneration() == generation else {
                 var e = APIError(message: "登录状态已变更")
-                e.noRefresh = true
+                e.stale = true
                 throw e
             }
             let newRefresh = ciString(d, ["refresh_token", "refreshToken"]) ?? cfg.refreshToken
@@ -796,7 +800,7 @@ final class APIClient: @unchecked Sendable {
             do {
                 try await refreshOnce()
             } catch {
-                if let e = error as? APIError, e.noRefresh || e.expired {
+                if let e = error as? APIError, (e.noRefresh || e.expired) && !e.stale {
                     invalidateSession()
                 }
                 throw error

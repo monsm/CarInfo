@@ -37,8 +37,8 @@ final class TripStore {
 
     private var currentTrip: AppStore.OpenTrip? = nil
 
-    private var processedEventIds: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: "carkeeper_processed_event_ids") ?? []) }
+    private var processedEventOrder: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "carkeeper_processed_event_ids") ?? [] }
         set { UserDefaults.standard.set(Array(newValue.suffix(2000)),
                                         forKey: "carkeeper_processed_event_ids") }
     }
@@ -81,6 +81,12 @@ final class TripStore {
     /// this one extra accessor).
     func resetOpenTrip() { currentTrip = nil }
 
+    func resetIngestion() {
+        currentTrip = nil
+        messagesCache = nil
+        processedEventOrder = []
+    }
+
     /// Same body as the old `AppStore.ingestEvents(_:)`. `carId`, `soc`,
     /// `mileage` replace reads of `self.carId`/`self.caches`; `fallbackSoc`
     /// replaces the old `energyHistory.last?.soc ?? 0` fallback (now
@@ -90,14 +96,18 @@ final class TripStore {
     func ingestEvents(_ messages: [[String: Any]], carId: String, soc: Int?, mileage: Int?,
                       fallbackSoc: Int, onParked: (CLLocation?, Date, String) -> Void) {
         guard !carId.isEmpty else { return }
-        var seen = processedEventIds
-        let ordered = TripBuilder.events(from: messages)
+        var order = processedEventOrder
+        var seen = Set(order)
+        let mine = messages.filter { (ciString($0, ["realReceiverId"]) ?? carId) == carId }
+        let ordered = TripBuilder.events(from: mine)
             .filter { !seen.contains($0.id) }
         guard !ordered.isEmpty else { return }
 
         let resolvedSoc = soc ?? fallbackSoc
         for e in ordered {
-            seen.insert(e.id)
+            if seen.insert(e.id).inserted {
+                order.append(e.id)
+            }
             if e.ignition {
                 startTrip(e.location, soc: resolvedSoc, at: e.at, mileage: mileage, addr: e.addr)
             } else {
@@ -107,6 +117,6 @@ final class TripStore {
                 onParked(e.location, e.at, e.addr)
             }
         }
-        processedEventIds = seen
+        processedEventOrder = order
     }
 }
