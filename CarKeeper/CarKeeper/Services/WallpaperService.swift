@@ -140,39 +140,37 @@ final class WallpaperService: ObservableObject, @unchecked Sendable {
         if kind == .bing { indexURL = Self.bingIndex }
         do {
             let index = try await Self.fetch(URL(string: indexURL), timeout: Self.indexTimeout)
-            guard kind == source else {
-                return
-            }
-            let picks: [RemotePick]
-            if kind == .bing {
-                picks = Self.bingPick(from: index).map { [$0] } ?? []
-            } else {
-                picks = Self.spotlightPicks(from: index, stamp: today)
-            }
+            let picks = Self.picksFor(kind, index: index, stamp: today)
             guard !picks.isEmpty else {
                 failed = true
                 return
             }
-            var success = false
-            for pick in picks.prefix(3) {
-                guard let imgURL = URL(string: pick.url) else { continue }
-                guard let bytes = try? await Self.fetch(imgURL, timeout: Self.imageTimeout),
-                      let decoded = Self.downsample(bytes) else { continue }
-                guard kind == source else {
-                    return
-                }
-                Self.writeDisk(bytes)
-                image = decoded
-                credit = pick.credit
-                UserDefaults.standard.set(today, forKey: Key.stamp)
-                UserDefaults.standard.set(pick.credit, forKey: Key.credit)
-                success = true
-                break
-            }
-            failed = !success
+            await apply(kind, picks: picks, stamp: today)
         } catch {
             failed = true
         }
+    }
+    private func picksFor(_ kind: WallpaperSource, index: Data, stamp: Int) -> [RemotePick] {
+        kind == .bing
+            ? (Self.bingPick(from: index).map { [$0] } ?? [])
+            : Self.spotlightPicks(from: index, stamp: stamp)
+    }
+    private func apply(_ kind: WallpaperSource, picks: [RemotePick], stamp: Int) async {
+        var success = false
+        for pick in picks.prefix(3) {
+            guard let imgURL = URL(string: pick.url) else { continue }
+            guard let bytes = try? await Self.fetch(imgURL, timeout: Self.imageTimeout),
+                  let decoded = Self.downsample(bytes) else { continue }
+            guard kind == source else { return }
+            Self.writeDisk(bytes)
+            image = decoded
+            credit = pick.credit
+            UserDefaults.standard.set(stamp, forKey: Key.stamp)
+            UserDefaults.standard.set(pick.credit, forKey: Key.credit)
+            success = true
+            break
+        }
+        failed = !success
     }
 
     private static func dayStamp() -> Int {
