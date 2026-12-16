@@ -157,7 +157,7 @@
       "性能": 9.72,
       "数据层与网络": 6.78,
       "架构分层": 8.72,
-      "测试与 CI": 9.28,
+      "测试与 CI": 9.3,
       "状态管理": 7.13
     },
     "metrics": {
@@ -196,12 +196,12 @@
       "store_files": 7,
       "store_network_tests": 40,
       "swiftlint_in_ci": 0,
-      "test_count": 181,
+      "test_count": 182,
       "tests_on_push": 1,
       "typedict_total": 168,
       "zero_a11y_files": 0
     },
-    "total": 67.17
+    "total": 67.19
   },
   "spec": {
     "a11y_adr": {
