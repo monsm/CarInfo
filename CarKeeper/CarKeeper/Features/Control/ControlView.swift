@@ -66,6 +66,7 @@ struct ControlView: View {
 
     @State private var showMoreCommands = true
     @State private var request: ControlRequest?
+    @State private var pendingQuickAction: NavState.QuickActionKind?
     @State private var doorPart: CarPart?
 
     private var bodyDetail: BodyState? {
@@ -144,9 +145,7 @@ struct ControlView: View {
             Text("没有单独开一扇门的指令，只有整车上锁与解锁。")
         }
         .refreshable {
-            Task {
-                await refreshControlCache()
-            }
+            await refreshControlCache()
         }
         .dsPageTitle("车控")
             .accessibilityLabel(Text("车控"))
@@ -166,6 +165,13 @@ struct ControlView: View {
         .onReceive(NavState.shared.$pendingQuickAction) { _ in
             Task { @MainActor in consumePendingQuickAction() }
         }
+        .onChange(of: commands.running == nil) { oldValue, newValue in
+            if oldValue == false, newValue, !busy, let kind = pendingQuickAction {
+                pendingQuickAction = nil
+                request = ControlRequest(key: kind.cmdKey, name: kind.displayName,
+                                         temp: kind.temp, skipTempConfirm: kind.skipTempConfirm)
+            }
+        }
         .onDisappear {
             commands.showResult = false
         }
@@ -181,7 +187,10 @@ struct ControlView: View {
     private func consumePendingQuickAction() {
         guard let kind = NavState.shared.pendingQuickAction else { return }
         NavState.shared.pendingQuickAction = nil
-        guard !busy, running == nil else { return }
+        guard !busy, running == nil else {
+            pendingQuickAction = kind
+            return
+        }
         request = ControlRequest(key: kind.cmdKey, name: kind.displayName,
                                  temp: kind.temp, skipTempConfirm: kind.skipTempConfirm)
     }
