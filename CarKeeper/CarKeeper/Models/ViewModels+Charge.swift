@@ -104,7 +104,7 @@ extension VM {
             // the concrete mismatch this caused. `socWarn`'s own 15/30
             // trigger window (when to show the "电量较低" text at all)
             // is untouched - only which color class backs it changed.
-            socCls: TokensPalette.socCls(socPct), socWarn: (socPct < 30 && socPct >= 15) ? "low" : "",
+            socCls: TokensPalette.socCls(socPct), socWarn: (socPct < 30 && socPct >= 15) ? "电量偏低" : "",
             range: range, chargeText: chargeText, chargeCls: chargeCls,
             chargePct: socStr == "--" ? "--" : socStr,
             charging: charging, volt: volt, amp: amp, battTemp: battTemp, insulate: insulate,

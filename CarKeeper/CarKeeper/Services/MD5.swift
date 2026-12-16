@@ -16,7 +16,7 @@ enum MD5 {
         }
         let bitLen = UInt64(n) * 8
         for i in 0..<8 {
-            padded.append(UInt8(truncatingIfNeeded: bitLen >> UInt64(i) * 8))
+            padded.append(UInt8(truncatingIfNeeded: bitLen >> (UInt64(i) * 8)))
         }
 
         var a0: UInt32 = 0x67452301, b0: UInt32 = 0xefcdab89, c0: UInt32 = 0x98badcfe, d0: UInt32 = 0x10325476

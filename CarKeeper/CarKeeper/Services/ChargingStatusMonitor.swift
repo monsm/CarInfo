@@ -34,6 +34,19 @@ final class ChargingStatusMonitor: ObservableObject {
         lastCharging = nil
     }
 
+    func reset() {
+        isCharging = false
+        soc = 0
+        powerKW = 0
+        sessionStartSOC = nil
+        sessionStartAt = nil
+        lastEvent = nil
+        lastEventAt = nil
+        completedSessions = 0
+        lastCharging = nil
+        notifiedFullSOC = -1
+    }
+
     @discardableResult
     func requestAuthorization() async -> Bool {
         let center = UNUserNotificationCenter.current()

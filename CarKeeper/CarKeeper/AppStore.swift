@@ -629,6 +629,7 @@ final class AppStore: @unchecked Sendable {
         RouteService.shared.reset()
         WeatherService.shared.reset()
         DriveTrace.shared.reset()
+        ChargingStatusMonitor.shared.reset()
         CommandCenter.shared.abandon()
         NavState.shared.currentToast = nil
         NavState.shared.pendingDeeplink = nil
@@ -702,6 +703,7 @@ final class AppStore: @unchecked Sendable {
         clearCache()
         trip.tripHistory = []
         trip.resetOpenTrip()
+        ChargingStatusMonitor.shared.reset()
         selectCarTask?.cancel()
         selectCarTask = Task { await fetchVehicleData() }
     }
