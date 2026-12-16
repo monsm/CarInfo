@@ -429,6 +429,9 @@ struct MessagesSection: View {
                 Log.notice("loadMessages: 区间内 0 条（近 \(MessagePolicy.days) 天）", .messages)
             }
         } catch {
+            if Task.isCancelled {
+                return
+            }
             lastError = error.localizedDescription
             Log.error("loadMessages: \(error.localizedDescription)", .messages)
             TokensHaptic.warning()

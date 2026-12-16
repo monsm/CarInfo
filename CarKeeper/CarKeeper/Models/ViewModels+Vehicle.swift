@@ -96,7 +96,7 @@ extension VM {
         let genderCN: [String: String] = ["m": "男", "f": "女"]
         let gender = genderCN[genderRaw] ?? genderRaw
         let lastLogin = u?.lastLoginTime ?? ""
-        let lastLoginClean = lastLogin.replacingOccurrences(of: "\\.0$", with: "")
+        let lastLoginClean = lastLogin.hasSuffix(".0") ? String(lastLogin.dropLast(2)) : lastLogin
         let source = u?.source ?? ""
         return UserVM(
             name: nameFinal,

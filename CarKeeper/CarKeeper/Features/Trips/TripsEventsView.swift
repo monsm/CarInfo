@@ -468,9 +468,14 @@ struct MiniTripMap: View {
                                 pointsOfInterest: .excludingAll, showsTraffic: false))
             .allowsHitTesting(false)
             .task(id: routeKey(a, b)) {
+                road = []
                 tried = false
                 camera = fit(a, b)
-                road = await RouteService.shared.route(from: a, to: b)?.points ?? []
+                let points = await RouteService.shared.route(from: a, to: b)?.points ?? []
+                guard !Task.isCancelled else {
+                    return
+                }
+                road = points
                 tried = true
                 camera = fit(a, b)
             }

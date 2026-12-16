@@ -252,8 +252,13 @@ enum TripBuilder {
             }
             var winner: TripLog
             var loser: TripLog
-            if t.distanceKm > 0 && cand.distanceKm <= 0 { winner = t; loser = cand }
-            else { winner = cand; loser = t }
+            if t.distanceKm > 0 || cand.distanceKm <= 0 {
+                winner = t
+                loser = cand
+            } else {
+                winner = cand
+                loser = t
+            }
             if winner.startAddr.isEmpty { winner.startAddr = loser.startAddr }
             if winner.endAddr.isEmpty { winner.endAddr = loser.endAddr }
             byStart[t.startTime] = winner

@@ -83,7 +83,7 @@ struct CarKeeperApp: App {
         // 手机单窗口，没有 iPad 分屏/Stage Manager 要考虑，不会有多 Scene 干扰）。
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background, appLockEnabled, store.isLoggedIn,
-                  store.control.canUseBiometric() else { return }
+                  AppLock.isAvailable() else { return }
             isAppUnlocked = false
         }
     }
@@ -208,8 +208,8 @@ struct CarKeeperApp: App {
         // `BiometricLock.swift` 自带的 canEvaluatePolicy 失败分支是同一个原则）。
         .overlay {
             if !showSplash, store.isLoggedIn, appLockEnabled, !isAppUnlocked,
-               store.control.canUseBiometric() {
-                BiometricLockOverlay(isAuthenticated: $isAppUnlocked)
+               AppLock.isAvailable() {
+                BiometricLockOverlay(isAuthenticated: $isAppUnlocked, allowPasscode: true)
             }
         }
         // 后台快照隐私遮罩：iOS 在 App 进入后台时会截一张图放进任务
@@ -315,7 +315,9 @@ struct MapShellView: View {
         mapStack
         .tint(TokensPalette.ambient)
         .task {
-            await store.bootstrap()
+            if store.vehicle.cars.isEmpty {
+                await store.bootstrap()
+            }
             RefreshLoop.shared.start()
             KeepAwake.shared.start()
         }

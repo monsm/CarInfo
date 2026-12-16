@@ -23,7 +23,9 @@ final class RawLogStore: @unchecked Sendable {
         "carnum", "carid", "userfullname", "username", "name", "nickname",
         "lastname", "sidname", "sendername", "senderid", "trackuserid",
         "sysuid", "cycuid", "cycid", "sid", "registrationid", "smskey",
-        "carauthcode", "bindtoken", "bind_token"
+        "carauthcode", "bindtoken", "bind_token",
+        "uid", "openid", "open_id", "userid", "user_id", "uuid",
+        "cardnum", "card_no", "impassword", "im_password"
     ]
 
     private static let locationKeys = [

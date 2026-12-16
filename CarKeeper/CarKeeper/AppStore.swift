@@ -591,7 +591,8 @@ final class AppStore: @unchecked Sendable {
 
     nonisolated static func normalizeCardOrder(_ saved: [String]?, known: [String]) -> [String] {
         guard let saved else { return known }
-        let kept = saved.filter { known.contains($0) }
+        var seen = Set<String>()
+        let kept = saved.filter { known.contains($0) && seen.insert($0).inserted }
         let missing = known.filter { !kept.contains($0) }
         return kept + missing
     }

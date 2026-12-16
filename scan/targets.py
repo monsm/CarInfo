@@ -76,6 +76,7 @@ def main():
 
     sdk = build_whitelist()
     print(f"项目内声明的类型/函数共 {len(global_declared)} 个\n")
+    problems = 0
     for tname, (paths, (declared, extended, refs, where)) in sets.items():
         print(f"===== {tname}  ({len(paths)} 文件) =====")
         bad_ext = sorted(n for n in extended
@@ -84,16 +85,19 @@ def main():
         missing = sorted(n for n in refs
                          if n in global_declared and n not in declared and n not in sdk)
         if bad_ext:
+            problems += 1
             print("  ⚠️ extension 了本 target 未声明的类型：")
             for n in bad_ext:
                 print(f"      {n}  ({where.get(n, '?')})")
         if missing:
+            problems += 1
             print("  ⚠️ 引用了本项目其他 target 才有的符号：")
             for n in missing:
                 print(f"      {n}  ← {where.get(n, '?')}")
         if not bad_ext and not missing:
             print("  ✅ 自洽")
         print()
+    return 1 if problems else 0
 
 
-main()
+sys.exit(main())

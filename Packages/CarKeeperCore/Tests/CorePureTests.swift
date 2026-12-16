@@ -502,14 +502,12 @@ final class TelemetryViewModelTests: XCTestCase {
 final class MD5Tests: XCTestCase {
 
     func testMD5MatchesRFC1321Vectors() {
-        let empty = MD5.hash("")
-        XCTAssertEqual(empty.count, 32)
-        XCTAssertEqual(empty, empty.uppercased())
-        XCTAssertTrue(empty.allSatisfy { $0.isHexDigit })
-        XCTAssertEqual(MD5.hash("abc"), MD5.hash("abc"))
+        XCTAssertEqual(MD5.hash(""), "D41D8CD98F00B204E9800998ECF8427E")
+        XCTAssertEqual(MD5.hash("abc"), "900150983CD24FB0D6963F7D28E17F72")
+        XCTAssertEqual(MD5.hash("message digest"), "F96B697D7CB7938D525A2F31AAF161D0")
+        XCTAssertEqual(MD5.hash("abcdefghijklmnopqrstuvwxyz"), "C3FCD3D76192E4007DFB496CCA67E13B")
         XCTAssertEqual(MD5.hash(data: Data("abc".utf8)), MD5.hash("abc"))
         XCTAssertNotEqual(MD5.hash("abc"), MD5.hash("abd"))
-        XCTAssertNotEqual(MD5.hash(""), MD5.hash("a"))
     }
 }
 

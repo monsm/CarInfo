@@ -582,7 +582,7 @@ final class APIClient: @unchecked Sendable {
                                    timeZone: DateText.serverTimeZone)
         }
         let enc: (String) -> String = { s in s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? s }
-        let pageParam = page <= 1 ? "" : String(page)
+        let pageParam = page <= 1 ? "" : String(page - 1)
         var url = "\(APIConfig.baseURL)\(CAEndpoint.messages)?actionType=2"
         url += "&page=\(pageParam)&limit=2000"
         url += "&startTime=\(enc(f(start)))&endTime=\(enc(f(end)))"

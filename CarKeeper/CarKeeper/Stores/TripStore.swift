@@ -111,8 +111,11 @@ final class TripStore {
             if e.ignition {
                 startTrip(e.location, soc: resolvedSoc, at: e.at, mileage: mileage, addr: e.addr)
             } else {
-                let km = TripTracker.tripKm(open: currentTrip, endMileage: mileage)
-                _ = endTrip(distanceKm: km, endSoc: resolvedSoc, endLocation: e.location, at: e.at,
+                var distance = TripTracker.tripKm(open: currentTrip, endMileage: mileage)
+                if distance == 0, let start = currentTrip?.startLocation, let end = e.location {
+                    distance = start.distance(from: end) / 1000
+                }
+                _ = endTrip(distanceKm: distance, endSoc: resolvedSoc, endLocation: e.location, at: e.at,
                             endAddr: e.addr)
                 onParked(e.location, e.at, e.addr)
             }

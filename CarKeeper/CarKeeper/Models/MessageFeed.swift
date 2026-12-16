@@ -16,8 +16,16 @@ struct MessageItem: Identifiable {
 enum MessageDecoder {
     static func decode(_ list: [[String: Any]], readSet: Set<String>) -> [MessageItem] {
         list.enumerated().compactMap { idx, m in
-            let id = ciString(m, ["StubId", "stubId"])
-                ?? ciString(m, ["Id", "id"]) ?? "row-\(idx)"
+            let id: String
+            if let stub = ciString(m, ["StubId", "stubId"]) ?? ciString(m, ["Id", "id"]) {
+                id = stub
+            } else {
+                let stamp = ciString(m, ["CreatedAt", "createdAt"]) ?? ""
+                let kind = ciString(m, ["InfoTypeId", "infoTypeId"]) ?? ""
+                let digest = String(MessageClassifier.resolveBody(m).prefix(24))
+                id = stamp.isEmpty && kind.isEmpty && digest.isEmpty
+                    ? "row-\(idx)" : "noId-\(stamp)-\(kind)-\(digest)"
+            }
             let title = ciString(m, ["Title", "title"]) ?? "车辆通知"
             let body = MessageClassifier.resolveBody(m)
             let rawLoc = ciString(m, ["Content", "content"]) ?? ""
@@ -43,7 +51,7 @@ enum MessageDecoder {
             return MessageItem(
                 id: id, title: title, body: body, location: location,
                 time: ciString(m, ["CreatedAt", "createdAt"]) ?? "",
-                plate: ciString(m, ["receiverPlate"]) ?? ciString(m, ["realReceiverId"]) ?? "",
+                plate: ciString(m, ["receiverPlate"]) ?? "",
                 read: serverRead || readSet.contains(id), tag: cat.tag, tagCls: cat.cls,
                 coordinate: coord
             )

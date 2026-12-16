@@ -6,6 +6,7 @@ Swift 不会为 return 之后的不可达代码报警（BatteryView 的 `return 
 """
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(".")
@@ -54,6 +55,7 @@ print(f"扫描 {len(files)} 个 Swift 文件")
 if not hits:
     print("✅ 无『return 之后仍有同缩进语句』")
 else:
-    print(f"⚠️ {len(hits)} 处（逐条人工确认）：")
+    print(f"❌ {len(hits)} 处『return 之后仍有同缩进语句』：")
     for f, i, s, j, n in hits:
         print(f"  {f}:{i}  {s}\n       ↓ 第 {j} 行: {n}")
+    sys.exit(1)

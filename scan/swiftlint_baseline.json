@@ -415,7 +415,7 @@
     "CarKeeper/CarKeeper/Stores/LocationStore.swift|sorted_imports": 1,
     "CarKeeper/CarKeeper/Stores/TripStore.swift|conditional_returns_on_newline": 3,
     "CarKeeper/CarKeeper/Stores/TripStore.swift|function_parameter_count": 1,
-    "CarKeeper/CarKeeper/Stores/TripStore.swift|identifier_name": 2,
+    "CarKeeper/CarKeeper/Stores/TripStore.swift|identifier_name": 1,
     "CarKeeper/CarKeeper/Stores/TripStore.swift|implicit_optional_initialization": 2,
     "CarKeeper/CarKeeper/Stores/TripStore.swift|sorted_imports": 1,
     "CarKeeper/CarKeeper/Stores/VehicleStore.swift|conditional_returns_on_newline": 1,
