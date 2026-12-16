@@ -49,7 +49,7 @@ enum QuickActionKind: String, CaseIterable {
         case .lockCar: return "锁车"
         case .unlockCar: return "解锁"
         case .openAir: return "开空调"
-        case .findCar: return "寻车"
+        case .findCar: return "远程寻车"
         }
     }
 
