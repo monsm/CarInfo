@@ -707,7 +707,16 @@ final class AppStore: @unchecked Sendable {
         clearCache()
         trip.tripHistory = []
         trip.resetOpenTrip()
+        charge.energyHistory = []
+        control.commandHistory = []
+        HistoryStore.shared.clear()
+        CellHealthHistoryStore.shared.clear()
+        TyreHistoryStore.shared.clear()
         ChargingStatusMonitor.shared.reset()
+        DriveTrace.shared.reset()
+        location.parkingLocation = nil
+        location.lastParkingTime = nil
+        location.parkingPoints = []
         selectCarTask?.cancel()
         selectCarTask = Task { await fetchVehicleData() }
     }
