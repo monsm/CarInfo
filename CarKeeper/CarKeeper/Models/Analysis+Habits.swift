@@ -77,6 +77,10 @@ extension AN {
         var used = Array(repeating: false, count: records.count)
         var out: [[Int]] = []
         for i in records.indices where !used[i] {
+            if let p = latest, p.distance(from: records[i].location) < 25 {
+                used[i] = true
+                continue
+            }
             used[i] = true
             var group: [Int] = [i]
             for j in records.indices where j != i && !used[j] {
