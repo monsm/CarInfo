@@ -45,6 +45,7 @@ final class ControlStore {
         let pin = readPin() ?? ""
         do {
             _ = try await CommandService.submit(cmd: cmd, carId: carId, pin: pin)
+            guard isLoggedIn, carId == AppStore.shared.vehicle.carId else { return false }
             // Round 5 arbitration：这里只确认了"HTTP 请求没有抛错"（即指令已被
             // 服务端受理），并没有像 CommandCenter.send 那样轮询
             // getControlInfo 的 HandleStatus/CmdFinishTime 来确认车端真实执行
