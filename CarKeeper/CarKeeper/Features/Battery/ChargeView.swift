@@ -236,10 +236,11 @@ struct ChargeView: View {
         // gives the expanded content its own internal rhythm instead of
         // one flat list.
         var nowRows: [Row] = []
+        let sessionPrefix = c.cls == "ok" ? "" : "上次充电·"
         if c.power != "--" { nowRows.append(Row("充电功率", c.power)) }
-        if c.durMin != "--" { nowRows.append(Row("已充时长", "\(c.durMin) 分钟")) }
-        if c.start != "--" { nowRows.append(Row("开始", c.start)) }
-        if c.end != "--" { nowRows.append(Row("结束", c.end)) }
+        if c.durMin != "--" { nowRows.append(Row("\(sessionPrefix)已充时长", "\(c.durMin) 分钟")) }
+        if c.start != "--" { nowRows.append(Row("\(sessionPrefix)开始", c.start)) }
+        if c.end != "--" { nowRows.append(Row("\(sessionPrefix)结束", c.end)) }
         if c.powerLine != "--" { nowRows.append(Row("电源线路", c.powerLine)) }
         if c.heating != "--" { nowRows.append(Row("电池加热", c.heating)) }
         var reservationRows: [Row] = []
