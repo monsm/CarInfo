@@ -26,9 +26,9 @@ final class MessagePolicyTests: XCTestCase {
     func testWindowsAreContiguous() {
         let windows = MessagePolicy.windows(days: 30, sliceDays: 7, now: now)
         for index in 1..<windows.count {
-            let previousEnd = windows[index - 1].start.timeIntervalSince1970
-            let currentStart = windows[index].start.timeIntervalSince1970
-            XCTAssertEqual(currentStart, previousEnd, accuracy: 0.001)
+            let previousStart = windows[index - 1].start.timeIntervalSince1970
+            let currentEnd = windows[index].end.timeIntervalSince1970
+            XCTAssertEqual(currentEnd, previousStart, accuracy: 0.001)
         }
     }
 
