@@ -15,7 +15,8 @@ struct MessageItem: Identifiable {
 
 enum MessageDecoder {
     static func decode(_ list: [[String: Any]], readSet: Set<String>) -> [MessageItem] {
-        list.enumerated().compactMap { idx, m in
+        var items: [MessageItem] = []
+        for (idx, m) in list.enumerated() {
             let id: String
             if let stub = ciString(m, ["StubId", "stubId"]) ?? ciString(m, ["Id", "id"]) {
                 id = stub
@@ -48,14 +49,15 @@ enum MessageDecoder {
             let p = JumpParam.params(m)
             var coord: (lat: Double, lng: Double)? = nil
             if let lat = VM.vnum(p["lat"]), let lng = VM.vnum(p["lng"]) { coord = (lat, lng) }
-            return MessageItem(
+            items.append(MessageItem(
                 id: id, title: title, body: body, location: location,
                 time: ciString(m, ["CreatedAt", "createdAt"]) ?? "",
                 plate: ciString(m, ["receiverPlate"]) ?? "",
                 read: serverRead || readSet.contains(id), tag: cat.tag, tagCls: cat.cls,
                 coordinate: coord
-            )
+            ))
         }
+        return items
     }
 }
 

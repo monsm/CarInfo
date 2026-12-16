@@ -700,6 +700,7 @@ final class AppStore: @unchecked Sendable {
     func selectCar(_ idx: Int) {
         guard vehicle.select(idx) != nil else { return }
         clearCache()
+        trip.tripHistory = []
         trip.resetOpenTrip()
         selectCarTask?.cancel()
         selectCarTask = Task { await fetchVehicleData() }
