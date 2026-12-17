@@ -152,18 +152,18 @@
   "scorecard": {
     "dimensions": {
       "UI 与设计一致性": 8.54,
-      "可访问性": 8.94,
+      "可访问性": 8.95,
       "工程化配置": 8.18,
       "性能": 9.72,
       "数据层与网络": 6.78,
       "架构分层": 8.72,
-      "测试与 CI": 9.3,
+      "测试与 CI": 9.34,
       "状态管理": 7.13
     },
     "metrics": {
       "a11y_adr": 3,
-      "a11y_uses": 210,
-      "adr_count": 19,
+      "a11y_uses": 211,
+      "adr_count": 20,
       "caches_uses": 23,
       "ci_timeout": 25,
       "color_literals": 0,
@@ -194,14 +194,14 @@
       "singletons_feats_stores": 1,
       "source_roots": 1,
       "store_files": 7,
-      "store_network_tests": 40,
+      "store_network_tests": 41,
       "swiftlint_in_ci": 0,
-      "test_count": 182,
+      "test_count": 185,
       "tests_on_push": 1,
       "typedict_total": 168,
       "zero_a11y_files": 0
     },
-    "total": 67.31
+    "total": 67.36
   },
   "spec": {
     "a11y_adr": {
