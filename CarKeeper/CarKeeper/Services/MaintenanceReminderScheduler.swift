@@ -13,7 +13,7 @@ class MaintenanceReminderScheduler {
 
     func scheduleMaintenanceReminder(lastServiceMileage: Int,
                                      currentMileage: Int,
-                                     interval: Int = MaintenanceConstants.defaultServiceInterval) async {
+                                     interval: Int) async {
         let center = UNUserNotificationCenter.current()
         let nextMileage = lastServiceMileage + interval
         let remainingMileage = nextMileage - currentMileage

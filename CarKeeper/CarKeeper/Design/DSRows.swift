@@ -271,7 +271,9 @@ struct DSRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? TokensPalette.fillSubtle : Color.clear)
-            .animation(TokensMotion.press, value: configuration.isPressed)
+            .animation(TokensMotion.resolved(TokensMotion.press,
+                                             reduceMotion: UIAccessibility.isReduceMotionEnabled),
+                       value: configuration.isPressed)
     }
 }
 
@@ -294,7 +296,9 @@ struct DSPrimaryButtonStyle: ButtonStyle {
             .frame(minHeight: TokensSize.button)
             .background(Capsule().fill(tint))
             .opacity(configuration.isPressed ? 0.82 : 1)
-            .animation(TokensMotion.press, value: configuration.isPressed)
+            .animation(TokensMotion.resolved(TokensMotion.press,
+                                             reduceMotion: UIAccessibility.isReduceMotionEnabled),
+                       value: configuration.isPressed)
     }
 }
 
@@ -307,6 +311,8 @@ struct DSSecondaryButtonStyle: ButtonStyle {
             .padding(.vertical, TokensSpacing.sm)
             .frame(minHeight: TokensSize.button)
             .dsGlassCapsule(interactive: true, tier: .thin)
-            .animation(TokensMotion.press, value: configuration.isPressed)
+            .animation(TokensMotion.resolved(TokensMotion.press,
+                                             reduceMotion: UIAccessibility.isReduceMotionEnabled),
+                       value: configuration.isPressed)
     }
 }

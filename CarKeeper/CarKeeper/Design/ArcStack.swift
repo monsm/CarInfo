@@ -13,6 +13,8 @@ struct ArcStack: View {
 
     @Environment(\.stackBottomInset) private var bottomInset
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         GeometryReader { geo in
             ScrollViewReader { proxy in
@@ -59,7 +61,7 @@ struct ArcStack: View {
         guard next != current, cards.indices.contains(next) else { return }
         current = next
         TokensHaptic.select()
-        withAnimation(StackSpec.settle) {
+        withAnimation(TokensMotion.resolved(StackSpec.settle, reduceMotion: reduceMotion)) {
             proxy.scrollTo(cards[next].id, anchor: next == last ? .bottom : .top)
         }
     }

@@ -541,8 +541,7 @@ final class AppInfoAndConstantsTests: XCTestCase {
         XCTAssertEqual(AppInfo.versionLine, "\(AppInfo.version) (\(AppInfo.build))")
     }
 
-    func testMaintenanceConstantsKeysAndIntervalAreStable() {
+    func testMaintenanceConstantsKeyIsStable() {
         XCTAssertEqual(MaintenanceConstants.lastServiceMileageKey, "carkeeper_last_service_mileage")
-        XCTAssertEqual(MaintenanceConstants.defaultServiceInterval, 10000)
     }
 }

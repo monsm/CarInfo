@@ -24,10 +24,27 @@ final class ChargingStatusMonitor: ObservableObject {
     private var lastCharging: Bool?
     private var notifiedFullSOC = -1
 
+    private static let sessionActiveKey = "carkeeper_charge_session_active"
+    private static let sessionSocKey = "carkeeper_charge_session_soc"
+    private static let sessionAtKey = "carkeeper_charge_session_at"
+
+    private func persistSession(active: Bool) {
+        let defaults = UserDefaults.standard
+        defaults.set(active, forKey: Self.sessionActiveKey)
+        defaults.set(sessionStartSOC ?? -1, forKey: Self.sessionSocKey)
+        defaults.set(sessionStartAt?.timeIntervalSince1970 ?? 0, forKey: Self.sessionAtKey)
+    }
+
 
     func startMonitoring() {
         lastCharging = nil
         notifiedFullSOC = -1
+        if UserDefaults.standard.bool(forKey: Self.sessionActiveKey) {
+            let storedSOC = UserDefaults.standard.integer(forKey: Self.sessionSocKey)
+            if storedSOC >= 0 { self.sessionStartSOC = storedSOC }
+            let startedAt = UserDefaults.standard.double(forKey: Self.sessionAtKey)
+            if startedAt > 0 { self.sessionStartAt = Date(timeIntervalSince1970: startedAt) }
+        }
     }
 
     func stopMonitoring() {
@@ -45,6 +62,9 @@ final class ChargingStatusMonitor: ObservableObject {
         completedSessions = 0
         lastCharging = nil
         notifiedFullSOC = -1
+        UserDefaults.standard.removeObject(forKey: Self.sessionActiveKey)
+        UserDefaults.standard.removeObject(forKey: Self.sessionSocKey)
+        UserDefaults.standard.removeObject(forKey: Self.sessionAtKey)
     }
 
     @discardableResult
@@ -56,6 +76,10 @@ final class ChargingStatusMonitor: ObservableObject {
     }
 
 
+    private func socText(_ soc: Int) -> String {
+        soc >= 0 ? "\(soc)%" : "电量未上报"
+    }
+
     func observe(soc: Int, charging: Bool, powerKW: Double?) {
         self.isCharging = charging
         self.soc = soc
@@ -64,9 +88,25 @@ final class ChargingStatusMonitor: ObservableObject {
         guard let previous = lastCharging else {
             lastCharging = charging
             if charging {
+                if sessionStartSOC == nil {
+                    sessionStartSOC = soc >= 0 ? soc : nil
+                    sessionStartAt = Date()
+                    mark("已连接到充电桩（中途启动）")
+                } else {
+                    mark("充电中（恢复前台）")
+                }
+                persistSession(active: true)
+            } else if UserDefaults.standard.bool(forKey: Self.sessionActiveKey) {
+                let gained = sessionStartSOC.map { soc - $0 }
+                completedSessions += 1
+                var body = "当前\(socText(soc))"
+                if let g = gained, g > 0 { body += "，离开前台期间充进去 \(g)%" }
+                mark("充电结束（恢复前台时补发）· \(body)")
+                notify(title: "充电结束", body: body + "。")
                 sessionStartSOC = nil
-                sessionStartAt = Date()
-                mark("已连接到充电桩（中途启动）")
+                sessionStartAt = nil
+                notifiedFullSOC = -1
+                persistSession(active: false)
             }
             return
         }
@@ -74,20 +114,21 @@ final class ChargingStatusMonitor: ObservableObject {
         guard previous != charging else {
             if charging && soc >= 100 && notifiedFullSOC != soc {
                 notifiedFullSOC = soc
-                mark("电量已满（\(soc)%）")
+                mark("电量已满（\(socText(soc))）")
                 notify(title: "充电完成",
-                       body: "电量已达 \(soc)%，可以拔枪了。")
+                       body: "电量已达 \(socText(soc))，可以拔枪了。")
             }
             return
         }
 
         lastCharging = charging
         if charging {
-            sessionStartSOC = soc
+            sessionStartSOC = soc >= 0 ? soc : nil
             sessionStartAt = Date()
             mark("开始充电 · 起始 \(soc)%")
             notify(title: "已开始充电",
-                   body: "当前电量 \(soc)%\(powerKW.map { String(format: " · %.1f kW", $0) } ?? "")。")
+                   body: "当前\(socText(soc))\(powerKW.map { String(format: " · %.1f kW", $0) } ?? "")。")
+            persistSession(active: true)
         } else {
             let gained = sessionStartSOC.map { soc - $0 }
             completedSessions += 1
@@ -98,6 +139,7 @@ final class ChargingStatusMonitor: ObservableObject {
             sessionStartSOC = nil
             sessionStartAt = nil
             notifiedFullSOC = -1
+            persistSession(active: false)
         }
     }
 
@@ -123,7 +165,7 @@ final class ChargingStatusMonitor: ObservableObject {
     var summary: String {
         if isCharging {
             let from = sessionStartSOC.map { "\($0)% → " } ?? ""
-            return "充电中 · \(from)\(soc)%\(powerKW > 0 ? String(format: " · %.1f kW", powerKW) : "")"
+            return "充电中 · \(from)\(socText(soc))\(powerKW > 0 ? String(format: " · %.1f kW", powerKW) : "")"
         }
         return lastEvent ?? "未充电"
     }

@@ -77,6 +77,8 @@ CLEARERS = [
      "年检记录有 `@Published` 内存副本，只删键的话同一次运行里照样看得见"),
     ("clearAll", os.path.join(SERVICES, "MileageTracker.swift"),
      "里程账本有 `@Published` 内存副本，`clearAll()` 同步清内存与 `carkeeper_mileage_entries`"),
+    ("reset", os.path.join(SERVICES, "ChargingStatusMonitor.swift"),
+     "充电会话状态有 `@Published` 内存副本，`reset()` 同步清内存与三个会话持久化键"),
 ]
 
 SYMBOL_DECL = re.compile(r"(?:static\s+)?(?:let|var)\s+(\w*Key)\s*(?::[^=]+)?=\s*\"(carkeeper_[a-z0-9_]+)\"")

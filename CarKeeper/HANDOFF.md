@@ -779,7 +779,7 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 
 ---
 
-## 6. 本机持久化清单（35 个本机键：30 个 `carkeeper_*` + 5 个历史遗留名）
+## 6. 本机持久化清单（38 个本机键：33 个 `carkeeper_*` + 5 个历史遗留名）
 
 > 判据：**服务端有这个字段吗？** 有 → 不落盘；没有（只能本机攒）→ 落盘，并在文档与界面上说清它是本机的。
 >
@@ -800,6 +800,9 @@ Tokens（静态令牌，唯一来源） → DS 原语（唯一容器/分组形�
 | `carkeeper_hist_soc_v1` | SOC 曲线（5 分钟一个 ≈ 7 天） | 账号 | ✅ |
 | `carkeeper_hist_power_v1` | 充电功率曲线（1 分钟一个 ≈ 25 小时） | 账号 | ✅ |
 | `carkeeper_processed_event_ids` | 行程去重台账（服务端每次返回同一个 7 天窗口） | 账号 | ✅ |
+| `carkeeper_charge_session_active` | 充电会话是否在持续（恢复前台时据此补发结束通知） | 账号 | ✅ |
+| `carkeeper_charge_session_soc` | 充电会话起始 SOC（补发通知里「充进去多少」的基线） | 账号 | ✅ |
+| `carkeeper_charge_session_at` | 充电会话开始时刻 | 账号 | ✅ |
 | `carkeeper_parking_loc` | 最近一次停车位置 | 账号 | ✅ |
 | `carkeeper_parking_time` | 最近一次停车时刻 | 账号 | ✅ |
 | `carkeeper_parking_points` | 停车点序列（≥2 次成「常停热区」） | 账号 | ✅ |

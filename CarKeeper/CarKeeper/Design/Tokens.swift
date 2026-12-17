@@ -322,6 +322,9 @@ enum TokensMotion {
     static let value = Animation.spring(response: 0.36, dampingFraction: 0.88)
     static let fade = Animation.easeOut(duration: 0.20)
     static let draw = Animation.easeOut(duration: 1.1)
+    static func resolved(_ base: Animation, reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : base
+    }
 }
 
 // Round 18 audit: `.warning()`/`.error()` were defined from early on but

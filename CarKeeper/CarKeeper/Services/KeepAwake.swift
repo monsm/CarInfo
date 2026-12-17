@@ -1,3 +1,4 @@
+import Combine
 import UIKit
 
 
@@ -10,15 +11,22 @@ final class KeepAwake {
 
     private var applied: Bool? = nil
     private var started = false
+    private var chargingSink: AnyCancellable?
 
     func start() {
         guard !started else { return }
         started = true
+        chargingSink = ChargingStatusMonitor.shared.$isCharging
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.apply() }
+            }
         apply()
         arm()
     }
 
     func stop() {
+        chargingSink?.cancel()
+        chargingSink = nil
         started = false
         applied = nil
         UIApplication.shared.isIdleTimerDisabled = false
@@ -39,8 +47,10 @@ final class KeepAwake {
 
     private func apply() {
         let moving = AppStore.shared.location.isCarMoving
-        guard applied != moving else { return }
-        applied = moving
-        UIApplication.shared.isIdleTimerDisabled = moving
+        let charging = ChargingStatusMonitor.shared.isCharging
+        let keepOn = moving || charging
+        guard applied != keepOn else { return }
+        applied = keepOn
+        UIApplication.shared.isIdleTimerDisabled = keepOn
     }
 }

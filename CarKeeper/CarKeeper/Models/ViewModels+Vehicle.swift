@@ -31,10 +31,13 @@ extension VM {
         let srvInterval = typedCar?.maintainSpaceMileage.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
         let localLast = UserDefaults.standard.integer(forKey: MaintenanceConstants.lastServiceMileageKey)
         guard let last = srvLast ?? (localLast > 0 ? localLast : nil) else { return nil }
+        guard let interval = srvInterval else {
+            return nil
+        }
         return MaintenancePlan(current: Int(cur.rounded()),
                                last: last,
-                               interval: srvInterval ?? MaintenanceConstants.defaultServiceInterval,
-                               fromServer: srvLast != nil && srvInterval != nil)
+                               interval: interval,
+                               fromServer: srvLast != nil)
     }
 
     static func vehicleSummary(_ carRaw: [String: Any]?, _ control: [String: Any]? = nil) -> VehicleSummary? {
