@@ -23,7 +23,9 @@ final class HistoryStore {
     private var activeCarId = ""
 
     func bind(carId: String) {
-        guard carId != activeCarId else { return }
+        guard carId != activeCarId else {
+            return
+        }
         flush()
         activeCarId = carId
         load()
@@ -113,7 +115,9 @@ final class HistoryStore {
     }
 
     private func flush() {
-        guard dirty else { return }
+        guard dirty else {
+            return
+        }
         let socSnapshot = soc
         let powerSnapshot = power
         let carId = activeCarId
@@ -141,9 +145,15 @@ final class HistoryStore {
     }
 
     private static func curveDict(_ key: String, decoder: JSONDecoder) -> [String: [Point]] {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return [:] }
-        if let dict = try? decoder.decode([String: [Point]].self, from: data) { return dict }
-        if let legacy = try? decoder.decode([Point].self, from: data) { return ["": legacy] }
+        guard let data = UserDefaults.standard.data(forKey: key) else {
+            return [:]
+        }
+        if let dict = try? decoder.decode([String: [Point]].self, from: data) {
+            return dict
+        }
+        if let legacy = try? decoder.decode([Point].self, from: data) {
+            return ["": legacy]
+        }
         return [:]
     }
 
@@ -155,13 +165,21 @@ final class HistoryStore {
     }
 
     private func curve(_ key: String, decoder: JSONDecoder) -> [Point] {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
-        if let dict = try? decoder.decode([String: [Point]].self, from: data) {
-            if let mine = dict[activeCarId] { return mine }
-            if let legacy = dict[""], !activeCarId.isEmpty { return legacy }
+        guard let data = UserDefaults.standard.data(forKey: key) else {
             return []
         }
-        if let legacy = try? decoder.decode([Point].self, from: data) { return legacy }
+        if let dict = try? decoder.decode([String: [Point]].self, from: data) {
+            if let mine = dict[activeCarId] {
+                return mine
+            }
+            if let legacy = dict[""], !activeCarId.isEmpty {
+                return legacy
+            }
+            return []
+        }
+        if let legacy = try? decoder.decode([Point].self, from: data) {
+            return legacy
+        }
         return []
     }
 }

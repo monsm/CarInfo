@@ -514,8 +514,8 @@ final class AppStore: @unchecked Sendable {
 
         HistoryStore.shared.record(socPct: e.socPct, charging: charge.isCharging, powerKW: pow)
 
-        ChargingStatusMonitor.shared.observe(soc: e.socKnown ? e.socPct : -1,
-                                                 charging: charge.isCharging, powerKW: pow)
+        let monitorSOC = e.socKnown ? e.socPct : -1
+        ChargingStatusMonitor.shared.observe(soc: monitorSOC, charging: charge.isCharging, powerKW: pow)
 
         // Round 11 addition: the same battery/control cache already used
         // above also drives the new cell-consistency and tyre-asymmetry
@@ -658,6 +658,7 @@ final class AppStore: @unchecked Sendable {
                     "carkeeper_current_mileage", "carkeeper_total_mileage",
                     "carkeeper_hist_cellhealth_v1", "carkeeper_hist_tyrediff_v1",
                     "carkeeper_pending_control_task",
+                    "carkeeper_pin_fail_count", "carkeeper_pin_lock_until",
                     "serviceHistory", "emergency_contact",
                     "changan_read_message_ids",
                     "car_token_config", "car_data_cache",

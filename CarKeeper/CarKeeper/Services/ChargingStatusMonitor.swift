@@ -100,7 +100,7 @@ final class ChargingStatusMonitor: ObservableObject {
                 let gained = sessionStartSOC.map { soc - $0 }
                 completedSessions += 1
                 var body = "当前\(socText(soc))"
-                if let g = gained, g > 0 { body += "，离开前台期间充进去 \(g)%" }
+                if let gain = gained, gain > 0 { body += "，离开前台期间充进去 \(gain)%" }
                 mark("充电结束（恢复前台时补发）· \(body)")
                 notify(title: "充电结束", body: body + "。")
                 sessionStartSOC = nil
@@ -133,7 +133,7 @@ final class ChargingStatusMonitor: ObservableObject {
             let gained = sessionStartSOC.map { soc - $0 }
             completedSessions += 1
             var body = "当前电量 \(soc)%"
-            if let g = gained, g > 0 { body += "，这次充进去 \(g)%" }
+            if let gain = gained, gain > 0 { body += "，这次充进去 \(gain)%" }
             mark("充电结束 · \(body)")
             notify(title: "充电结束", body: body + "。")
             sessionStartSOC = nil

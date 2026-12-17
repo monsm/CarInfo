@@ -28,7 +28,9 @@ final class TyreHistoryStore {
     private init() { load() }
 
     func bind(carId: String) {
-        guard carId != activeCarId else { return }
+        guard carId != activeCarId else {
+            return
+        }
         saveQueue.sync {}
         activeCarId = carId
         load()
@@ -72,9 +74,15 @@ final class TyreHistoryStore {
     }
 
     private static func curveDict(_ key: String, decoder: JSONDecoder) -> [String: [Point]] {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return [:] }
-        if let dict = try? decoder.decode([String: [Point]].self, from: data) { return dict }
-        if let legacy = try? decoder.decode([Point].self, from: data) { return ["": legacy] }
+        guard let data = UserDefaults.standard.data(forKey: key) else {
+            return [:]
+        }
+        if let dict = try? decoder.decode([String: [Point]].self, from: data) {
+            return dict
+        }
+        if let legacy = try? decoder.decode([Point].self, from: data) {
+            return ["": legacy]
+        }
         return [:]
     }
 
