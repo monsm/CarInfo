@@ -4,6 +4,11 @@ import Security
 enum PinStore {
     private static let service = "com.carkeeper.pin"
     private static let account = "car_pin"
+    private static let failKey = "carkeeper_pin_fail_count"
+    private static let lockKey = "carkeeper_pin_lock_until"
+    private static let maxAttempts = 5
+    private static let baseLockSeconds = 30
+    private static let maxLockSeconds = 300
 
     private static func query() -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -38,5 +43,32 @@ enum PinStore {
 
     static func delete() {
         SecItemDelete(query() as CFDictionary)
+    }
+
+    static var failedAttempts: Int {
+        get { UserDefaults.standard.integer(forKey: failKey) }
+        set { UserDefaults.standard.set(newValue, forKey: failKey) }
+    }
+
+    static func lockSecondsRemaining(now: Date = Date()) -> Int {
+        let until = UserDefaults.standard.double(forKey: lockKey)
+        guard until > 0 else { return 0 }
+        return max(0, Int(until - now.timeIntervalSince1970))
+    }
+
+    @discardableResult
+    static func recordFailure(now: Date = Date()) -> Int {
+        let next = failedAttempts + 1
+        failedAttempts = next
+        guard next >= maxAttempts else { return 0 }
+        let over = next - maxAttempts
+        let seconds = min(baseLockSeconds << min(over, 4), maxLockSeconds)
+        UserDefaults.standard.set(now.timeIntervalSince1970 + Double(seconds), forKey: lockKey)
+        return seconds
+    }
+
+    static func clearFailures() {
+        failedAttempts = 0
+        UserDefaults.standard.removeObject(forKey: lockKey)
     }
 }

@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -35,6 +36,7 @@ struct PINKeypadView: View {
     @State private var setupStage: SetupStage = .enterNew
     @State private var firstEntry = ""
     @State private var confirmToken = 0
+    @State private var lockRemaining = 0
     private let keys = ["1","2","3","4","5","6","7","8","9","","0","del"]
 
     private enum SetupStage { case verifyOld, enterNew, confirmNew }
@@ -112,6 +114,7 @@ struct PINKeypadView: View {
                     }
                 }
             }
+            .disabled(lockRemaining > 0)
             Button("取消") {
                 onCancel?()
                 dismiss()
@@ -126,6 +129,12 @@ struct PINKeypadView: View {
         .onAppear {
             setupStage = (mode == .setup && AppStore.shared.control.readPin() != nil)
                 ? .verifyOld : .enterNew
+            lockRemaining = PinStore.lockSecondsRemaining()
+        }
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+            if lockRemaining > 0 {
+                lockRemaining = PinStore.lockSecondsRemaining()
+            }
         }
         .onDisappear {
             confirmToken += 1
@@ -142,6 +151,9 @@ struct PINKeypadView: View {
     }
 
     private var subtitleText: String {
+        if lockRemaining > 0 {
+            return "尝试次数过多，请 \(lockRemaining) 秒后再试"
+        }
         if wrongPin {
             return "控车码不正确，请重新输入"
         }
@@ -154,6 +166,9 @@ struct PINKeypadView: View {
     }
 
     private func onKey(_ k: String) {
+        guard lockRemaining == 0 else {
+            return
+        }
         if wrongPin { wrongPin = false }
         if k == "del" { if !pin.isEmpty { pin.removeLast() } }
         else if !k.isEmpty { pin = String((pin + k).prefix(6)) }
@@ -173,7 +188,13 @@ struct PINKeypadView: View {
         TokensHaptic.result(false)
         withAnimation(TokensMotion.tap) { wrongPin = true }
         pin = ""
-        announce("控车码不正确，请重新输入")
+        let lockSeconds = PinStore.recordFailure()
+        if lockSeconds > 0 {
+            lockRemaining = lockSeconds
+            announce("尝试次数过多，请稍后再试")
+        } else {
+            announce("控车码不正确，请重新输入")
+        }
     }
 
     private func announce(_ text: String) {
@@ -188,6 +209,7 @@ struct PINKeypadView: View {
                 fail()
                 return
             }
+            PinStore.clearFailures()
             NotificationCenter.default.post(name: .pinConfirmed, object: pin)
             dismiss()
         case .setup:
@@ -197,6 +219,7 @@ struct PINKeypadView: View {
                     fail()
                     return
                 }
+                PinStore.clearFailures()
                 pin = ""
                 setupStage = .enterNew
                 announce(titleText)
@@ -212,6 +235,7 @@ struct PINKeypadView: View {
                     setupStage = .enterNew
                     return
                 }
+                PinStore.clearFailures()
                 NotificationCenter.default.post(name: .pinConfirmed, object: pin)
                 dismiss()
             }

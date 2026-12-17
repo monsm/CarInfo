@@ -876,6 +876,23 @@ final class EnergyModelTests: XCTestCase {
     }
 }
 
+final class PinLockoutTests: XCTestCase {
+
+    func testPinFailuresLockWithDoublingBackoffAndReset() {
+        PinStore.clearFailures()
+        XCTAssertEqual(PinStore.lockSecondsRemaining(), 0)
+        for _ in 0..<4 {
+            XCTAssertEqual(PinStore.recordFailure(), 0)
+        }
+        XCTAssertEqual(PinStore.recordFailure(), 30)
+        XCTAssertGreaterThan(PinStore.lockSecondsRemaining(), 0)
+        XCTAssertEqual(PinStore.recordFailure(), 60)
+        PinStore.clearFailures()
+        XCTAssertEqual(PinStore.failedAttempts, 0)
+        XCTAssertEqual(PinStore.lockSecondsRemaining(), 0)
+    }
+}
+
 final class StoreFeatureTests: XCTestCase {
 
     func testHistoryStoreSharedRecordsFirstSocAndPowerThenThrottles() {

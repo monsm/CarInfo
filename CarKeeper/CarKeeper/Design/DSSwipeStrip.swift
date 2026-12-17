@@ -189,7 +189,7 @@ struct DSSwipeStrip: View {
                 // the system size category like every other nav-adjacent
                 // label in the app.
                 Text(item.title)
-                    .font(TokensTypo.caption.weight(.semibold))
+                    .font(.system(size: TokensTypo.scaledSize(12), weight: .semibold))
                     .tracking(TokensTracking.label)
                     .foregroundStyle(i == index ? TokensPalette.accent
                                                 : TokensPalette.primary)

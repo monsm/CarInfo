@@ -284,7 +284,7 @@ enum TokensTypo {
     // 在"完全不响应"和"等比缩放到可能撑爆布局"之间取一个风险可控、仍有真实
     // 无障碍收益的中间点。`fixed` 保持不变（主要用于纯装饰性图标尺寸，语义上
     // 本来就该是"固定"的）。
-    private static func scaledSize(_ base: CGFloat, maxScale: CGFloat = 1.3) -> CGFloat {
+    static func scaledSize(_ base: CGFloat, maxScale: CGFloat = 1.3) -> CGFloat {
         let scaled = UIFontMetrics.default.scaledValue(for: base)
         return min(max(scaled, base), base * maxScale)
     }
