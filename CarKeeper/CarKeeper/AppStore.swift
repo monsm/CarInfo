@@ -186,6 +186,9 @@ final class AppStore: @unchecked Sendable {
                 let id = CACar(FlexObject(first))?.carId ?? ""
                 vehicle.car = first
                 vehicle.carId = id
+                HistoryStore.shared.bind(carId: id)
+                CellHealthHistoryStore.shared.bind(carId: id)
+                TyreHistoryStore.shared.bind(carId: id)
                 if !savedCarId.isEmpty { UserDefaults.standard.set(id, forKey: Self.selectedCarIdKey) }
                 preloadTask?.cancel()
                 preloadTask = Task {
@@ -511,7 +514,8 @@ final class AppStore: @unchecked Sendable {
 
         HistoryStore.shared.record(socPct: e.socPct, charging: charge.isCharging, powerKW: pow)
 
-        ChargingStatusMonitor.shared.observe(soc: e.socPct, charging: charge.isCharging, powerKW: pow)
+        ChargingStatusMonitor.shared.observe(soc: e.socKnown ? e.socPct : -1,
+                                                 charging: charge.isCharging, powerKW: pow)
 
         // Round 11 addition: the same battery/control cache already used
         // above also drives the new cell-consistency and tyre-asymmetry
@@ -712,9 +716,9 @@ final class AppStore: @unchecked Sendable {
         trip.resetOpenTrip()
         charge.energyHistory = []
         control.commandHistory = []
-        HistoryStore.shared.clear()
-        CellHealthHistoryStore.shared.clear()
-        TyreHistoryStore.shared.clear()
+        HistoryStore.shared.bind(carId: vehicle.carId)
+        CellHealthHistoryStore.shared.bind(carId: vehicle.carId)
+        TyreHistoryStore.shared.bind(carId: vehicle.carId)
         ChargingStatusMonitor.shared.reset()
         DriveTrace.shared.reset()
         location.parkingLocation = nil

@@ -855,6 +855,27 @@ final class PaletteContrastTests: XCTestCase {
 }
 
 
+final class EnergyModelTests: XCTestCase {
+
+    func testEnergyDistinguishesMissingSocFromRealZero() {
+        let known = VM.energy(["control": ["soc": 0.0, "remainedPowerMile": 100.0]], nil)
+        XCTAssertTrue(known.socKnown)
+        XCTAssertEqual(known.socPct, 0)
+        XCTAssertEqual(known.soc, "0")
+        XCTAssertNotEqual(known.socCls, "na")
+
+        let missing = VM.energy([String: Any?](), nil)
+        XCTAssertFalse(missing.socKnown)
+        XCTAssertEqual(missing.soc, "--")
+        XCTAssertEqual(missing.socCls, "na")
+        XCTAssertTrue(missing.socWarn.isEmpty)
+
+        let fromCharge = VM.energy(["charge": ["remainPower": "66"]], nil)
+        XCTAssertTrue(fromCharge.socKnown)
+        XCTAssertEqual(fromCharge.socPct, 66)
+    }
+}
+
 final class StoreFeatureTests: XCTestCase {
 
     func testHistoryStoreSharedRecordsFirstSocAndPowerThenThrottles() {
@@ -871,6 +892,20 @@ final class StoreFeatureTests: XCTestCase {
         store.clear()
         XCTAssertTrue(store.soc.isEmpty)
         XCTAssertTrue(store.power.isEmpty)
+    }
+
+    func testHistoryStoreKeepsCurvesPerCarAcrossBinds() {
+        let store = HistoryStore.shared
+        store.clear()
+        store.bind(carId: "car-a")
+        store.record(socPct: 60, charging: false, powerKW: nil)
+        XCTAssertEqual(store.soc.count, 1)
+        store.bind(carId: "car-b")
+        XCTAssertTrue(store.soc.isEmpty)
+        store.record(socPct: 40, charging: false, powerKW: nil)
+        store.bind(carId: "car-a")
+        XCTAssertEqual(Int(store.soc.first?.v ?? 0), 60)
+        store.clear()
     }
 
     func testCellHealthHistoryStoreSharedRecordsFirstPointThenThrottlesUntilClear() {

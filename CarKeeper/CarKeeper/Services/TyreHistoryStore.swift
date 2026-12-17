@@ -19,12 +19,20 @@ final class TyreHistoryStore {
     static let interval: TimeInterval = 15 * 60
     private let cap = 600
     private let key = "carkeeper_hist_tyrediff_v1"
+    private var activeCarId = ""
 
     private(set) var points: [Point] = []
 
     private let saveQueue = DispatchQueue(label: "carkeeper.tyrehistory.save", qos: .utility)
 
     private init() { load() }
+
+    func bind(carId: String) {
+        guard carId != activeCarId else { return }
+        saveQueue.sync {}
+        activeCarId = carId
+        load()
+    }
 
     func record(diffC: Double) {
         let now = Date()
@@ -44,24 +52,53 @@ final class TyreHistoryStore {
 
     func clear() {
         points = []
+        activeCarId = ""
         saveQueue.sync { UserDefaults.standard.removeObject(forKey: key) }
     }
 
     private func save() {
         let snapshot = points
+        let carId = activeCarId
         let key = self.key
         saveQueue.async {
             let enc = JSONEncoder()
             enc.dateEncodingStrategy = .secondsSince1970
-            if let d = try? enc.encode(snapshot) { UserDefaults.standard.set(d, forKey: key) }
+            let dec = JSONDecoder()
+            dec.dateDecodingStrategy = .secondsSince1970
+            var dict = Self.curveDict(key, decoder: dec)
+            dict[carId] = snapshot
+            if let d = try? enc.encode(dict) { UserDefaults.standard.set(d, forKey: key) }
         }
+    }
+
+    private static func curveDict(_ key: String, decoder: JSONDecoder) -> [String: [Point]] {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [:] }
+        if let dict = try? decoder.decode([String: [Point]].self, from: data) { return dict }
+        if let legacy = try? decoder.decode([Point].self, from: data) { return ["": legacy] }
+        return [:]
     }
 
     private func load() {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .secondsSince1970
-        if let d = UserDefaults.standard.data(forKey: key), let v = try? dec.decode([Point].self, from: d) {
-            points = v
+        guard let data = UserDefaults.standard.data(forKey: key) else {
+            points = []
+            return
         }
+        if let dict = try? dec.decode([String: [Point]].self, from: data) {
+            if let mine = dict[activeCarId] {
+                points = mine
+            } else if let legacy = dict[""], !activeCarId.isEmpty {
+                points = legacy
+            } else {
+                points = []
+            }
+            return
+        }
+        if let legacy = try? dec.decode([Point].self, from: data) {
+            points = legacy
+            return
+        }
+        points = []
     }
 }

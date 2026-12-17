@@ -68,6 +68,10 @@ struct DestinationCalculatorSection: View {
             canReach = nil
             return
         }
+        guard e.socKnown else {
+            canReach = nil
+            return
+        }
         let usable = e.socPct > 0 ? range * 0.85 : 0
         let reach = usable >= dist
         canReach = reach

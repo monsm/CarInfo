@@ -97,7 +97,8 @@ struct ChargeView: View {
                           at: chargeAt,
                           content: AnyView(chargeDetail(b))),
                 StackCard(id: "battery", title: "电池",
-                          value: "\(e.socPct)%", cls: "ok",
+                          value: e.socKnown ? "\(e.socPct)%" : "--",
+                          cls: e.socKnown ? "ok" : "na",
                           at: chargeAt,
                           content: AnyView(batterySection(b))),
                 StackCard(id: "trend", title: "趋势", value: "车端采样",
@@ -130,8 +131,8 @@ struct ChargeView: View {
     // single most-checked number sits inside a form that reads as the
     // thing it represents.
     private func chargeHero(_ e: EnergyModel) -> some View {
-        let tint = TokensPalette.socTint(e.socPct)
-        let fraction = max(0, min(1, Double(e.socPct) / 100.0))
+        let tint = e.socKnown ? TokensPalette.socTint(e.socPct) : TokensPalette.secondary
+        let fraction = e.socKnown ? max(0, min(1, Double(e.socPct) / 100.0)) : 0
         let power = chargePowerText
 
         return VStack(alignment: .leading, spacing: 0) {
@@ -143,18 +144,16 @@ struct ChargeView: View {
             }
 
             HStack(alignment: .firstTextBaseline, spacing: TokensSpacing.xs) {
-                Text("\(e.socPct)")
+                Text(e.socKnown ? "\(e.socPct)" : "--")
                     .font(TokensTypo.display(64, weight: .semibold))
                     .foregroundStyle(tint)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text("%")
-                    .font(TokensTypo.metric(26))
-                    .foregroundStyle(TokensPalette.secondary)
+                if e.socKnown { Text("%").font(TokensTypo.metric(26)).foregroundStyle(TokensPalette.secondary) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("电量"))
-            .accessibilityValue(Text("\(e.socPct)%"))
+            .accessibilityValue(Text(e.socKnown ? "\(e.socPct)%" : "电量未上报"))
 
             DSBatteryGauge(progress: fraction, tint: tint)
                 .padding(.top, TokensSpacing.md)
@@ -254,7 +253,8 @@ struct ChargeView: View {
         if c.reserveTime != "--" { reservationRows.append(Row("预约用车", c.reserveTime)) }
         let rows = nowRows + reservationRows
 
-        return DSSection(title: "充电", trailing: c.text, trailingCls: cls) {
+        return DSSection(title: "充电", trailing: c.text, trailingCls: cls,
+                         footer: c.cls == "ok" ? "锁屏后无法在后台监控充电，请保持屏幕常亮" : nil) {
             if rows.isEmpty {
                 DSGroupRow(showsSeparator: false) {
                     Text("充电状态未上报")
@@ -446,14 +446,14 @@ struct ChargeView: View {
                         .font(TokensTypo.subheadline.weight(.semibold))
                         .foregroundStyle(TokensPalette.primary)
                     Spacer(minLength: TokensSpacing.sm)
-                    Text("当前 \(e.socPct)%")
+                    Text(e.socKnown ? "当前 \(e.socPct)%" : "当前电量未上报")
                         .font(TokensTypo.digits(13))
                         .foregroundStyle(TokensPalette.secondary)
                 }
                 if socPoints.count >= 2 {
                     DSTrendChart(points: socPoints,
                                  unit: "%",
-                                 tint: TokensPalette.socTint(e.socPct),
+                                 tint: e.socKnown ? TokensPalette.socTint(e.socPct) : TokensPalette.secondary,
                                  yDomain: 0...100,
                                  valueText: { String(format: "%.0f", $0) })
                 } else {

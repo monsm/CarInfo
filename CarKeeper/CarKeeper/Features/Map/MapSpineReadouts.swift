@@ -28,7 +28,9 @@ extension MapSpineView {
             Readout(id: "range", key: "续航",
                     value: d.rangeText == "--" ? "无数据" : d.rangeText,
                     unit: d.rangeText == "--" ? nil : "km"),
-            Readout(id: "soc", key: "电量", value: "\(d.socPct)", unit: "%", cls: d.socCls),
+            Readout(id: "soc", key: "电量",
+                    value: d.socKnown ? "\(d.socPct)" : "--",
+                    unit: d.socKnown ? "%" : nil, cls: d.socCls),
             Readout(id: "speed", key: "车速",
                     value: speed == "--" ? "无数据" : speed,
                     unit: speed == "--" ? nil : "km/h")
@@ -132,7 +134,7 @@ extension MapSpineView {
         let speedItem = items[2]
         let socTint = soc.cls == "na" ? TokensPalette.primary : TokensPalette.statusColor(soc.cls)
         return HStack(alignment: .center, spacing: TokensSpacing.lg) {
-            DSRing(progress: Double(d.socPct) / 100.0, tint: socTint,
+            DSRing(progress: d.socKnown ? Double(d.socPct) / 100.0 : 0, tint: socTint,
                    size: 92, lineWidth: 10, gapDegrees: 112, showsTicks: true, tickCount: 20) {
                 VStack(spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 1) {

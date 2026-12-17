@@ -302,10 +302,10 @@ struct MapShellView: View {
         }
             .onReceive(NotificationCenter.default.publisher(for: .locationUpdated)) { _ in
                 let energy = VM.energy(store.caches, store.vehicle.car)
-                if energy.socPct < 20, lowBatteryArmed {
+                if energy.socKnown, energy.socPct < 20, lowBatteryArmed {
                     lowBatteryArmed = false
                     ToastManager.shared.show("电量低于 20%", icon: "battery.25")
-                } else if energy.socPct >= 20 {
+                } else if energy.socKnown, energy.socPct >= 20 {
                     lowBatteryArmed = true
                 }
             }

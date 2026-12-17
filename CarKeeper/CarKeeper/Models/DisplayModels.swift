@@ -7,6 +7,7 @@ struct EnergyModel {
     var socPct: Int
     var socCls: String
     var socWarn: String
+    var socKnown: Bool
     var range: String
     var chargeText: String
     var chargeCls: String

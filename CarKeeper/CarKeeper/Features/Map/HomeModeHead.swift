@@ -58,9 +58,10 @@ struct HomeModeHead: View {
             // red/amber/green semantic the Charge page's own bar already
             // uses means a driver can read "battery is low" from the mode
             // strip itself without opening the page.
-            return Hero(value: "\(e.socPct)", unit: "%",
+            return Hero(value: e.socKnown ? "\(e.socPct)" : "--",
+                        unit: e.socKnown ? "%" : nil,
                         caption: Self.line([e.range.isEmpty ? nil : "续航 \(e.range)", e.carName]),
-                        tint: TokensPalette.socTint(e.socPct))
+                        tint: e.socKnown ? TokensPalette.socTint(e.socPct) : TokensPalette.secondary)
         case .control:
             let c = VM.comfortStatus(store.caches)
             return Hero(value: c.cabinTemp, unit: "°C",

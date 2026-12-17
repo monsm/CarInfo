@@ -126,7 +126,7 @@ extension MapSpineView {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel(Text("当前位置：\(d.address)"))
         }
-        DSLightBar(progress: Double(d.socPct) / 100,
+        DSLightBar(progress: d.socKnown ? Double(d.socPct) / 100 : 0,
                    height: 5,
                    tint: TokensPalette.lightBar)
     }

@@ -111,6 +111,7 @@ struct MapSpineData {
 
     var socPct: Int
     var socCls: String
+    var socKnown: Bool
     var rangeText: String
     let rangeMeters: Double?
     var chargeText: String
@@ -183,6 +184,7 @@ struct MapSpineData {
             satAlt: loc.satAlt,
             socPct: e.socPct,
             socCls: e.socCls,
+            socKnown: e.socKnown,
             rangeText: e.range,
             rangeMeters: rangeMeters,
             chargeText: e.chargeText,

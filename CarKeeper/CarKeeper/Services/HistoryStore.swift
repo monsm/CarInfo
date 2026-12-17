@@ -20,6 +20,14 @@ final class HistoryStore {
 
     private let socKey = "carkeeper_hist_soc_v1"
     private let powerKey = "carkeeper_hist_power_v1"
+    private var activeCarId = ""
+
+    func bind(carId: String) {
+        guard carId != activeCarId else { return }
+        flush()
+        activeCarId = carId
+        load()
+    }
 
 
     private(set) var soc: [Point] = []
@@ -73,6 +81,7 @@ final class HistoryStore {
     func clear() {
         soc = []
         power = []
+        activeCarId = ""
         saveQueue.sync {
             UserDefaults.standard.removeObject(forKey: socKey)
             UserDefaults.standard.removeObject(forKey: powerKey)
@@ -94,22 +103,65 @@ final class HistoryStore {
     private func save() {
         let socSnapshot = soc
         let powerSnapshot = power
+        let carId = activeCarId
         let socKey = self.socKey
         let powerKey = self.powerKey
         saveQueue.async {
-            let enc = JSONEncoder()
-            enc.dateEncodingStrategy = .secondsSince1970
-            if let d = try? enc.encode(socSnapshot) { UserDefaults.standard.set(d, forKey: socKey) }
-            if let d = try? enc.encode(powerSnapshot) { UserDefaults.standard.set(d, forKey: powerKey) }
+            Self.write(socKey: socKey, powerKey: powerKey,
+                       socSnapshot: socSnapshot, powerSnapshot: powerSnapshot, carId: carId)
         }
+    }
+
+    private func flush() {
+        guard dirty else { return }
+        let socSnapshot = soc
+        let powerSnapshot = power
+        let carId = activeCarId
+        let socKey = self.socKey
+        let powerKey = self.powerKey
+        saveQueue.sync {
+            Self.write(socKey: socKey, powerKey: powerKey,
+                       socSnapshot: socSnapshot, powerSnapshot: powerSnapshot, carId: carId)
+        }
+        dirty = false
+    }
+
+    private static func write(socKey: String, powerKey: String,
+                              socSnapshot: [Point], powerSnapshot: [Point], carId: String) {
+        let enc = JSONEncoder()
+        enc.dateEncodingStrategy = .secondsSince1970
+        let dec = JSONDecoder()
+        dec.dateDecodingStrategy = .secondsSince1970
+        var socDict = curveDict(socKey, decoder: dec)
+        socDict[carId] = socSnapshot
+        if let d = try? enc.encode(socDict) { UserDefaults.standard.set(d, forKey: socKey) }
+        var powerDict = curveDict(powerKey, decoder: dec)
+        powerDict[carId] = powerSnapshot
+        if let d = try? enc.encode(powerDict) { UserDefaults.standard.set(d, forKey: powerKey) }
+    }
+
+    private static func curveDict(_ key: String, decoder: JSONDecoder) -> [String: [Point]] {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [:] }
+        if let dict = try? decoder.decode([String: [Point]].self, from: data) { return dict }
+        if let legacy = try? decoder.decode([Point].self, from: data) { return ["": legacy] }
+        return [:]
     }
 
     private func load() {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .secondsSince1970
-        if let d = UserDefaults.standard.data(forKey: socKey),
-           let v = try? dec.decode([Point].self, from: d) { soc = v }
-        if let d = UserDefaults.standard.data(forKey: powerKey),
-           let v = try? dec.decode([Point].self, from: d) { power = v }
+        soc = curve(socKey, decoder: dec)
+        power = curve(powerKey, decoder: dec)
+    }
+
+    private func curve(_ key: String, decoder: JSONDecoder) -> [Point] {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+        if let dict = try? decoder.decode([String: [Point]].self, from: data) {
+            if let mine = dict[activeCarId] { return mine }
+            if let legacy = dict[""], !activeCarId.isEmpty { return legacy }
+            return []
+        }
+        if let legacy = try? decoder.decode([Point].self, from: data) { return legacy }
+        return []
     }
 }

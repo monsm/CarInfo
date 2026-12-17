@@ -21,11 +21,10 @@ extension VM {
         let typedCharge = CAChargeInfo(FlexObject(charge))
         let hasCtrl = control != nil
 
-        let socStr = typedCharge?.remainPower.map { String(Int($0.rounded())) }
-            ?? typedControl?.soc.map { String(Int($0.rounded())) }
-            ?? "--"
-        let socNum = Double(socStr) ?? 0
-        let socPct = max(0, min(100, Int(socNum)))
+        let socValue = typedCharge?.remainPower ?? typedControl?.soc
+        let socKnown = socValue != nil
+        let socPct = socValue.map { max(0, min(100, Int($0.rounded()))) } ?? 0
+        let socStr = socKnown ? String(socPct) : "--"
         let chargeState = ChargingState(raw: typedCharge?.chrgStatus)
         let chargeText = chargeState.text
         let chargeCls = chargeState.cls
@@ -92,7 +91,9 @@ extension VM {
             // the concrete mismatch this caused. `socWarn`'s own 15/30
             // trigger window (when to show the "电量较低" text at all)
             // is untouched - only which color class backs it changed.
-            socCls: TokensPalette.socCls(socPct), socWarn: (socPct < 30 && socPct >= 15) ? "电量偏低" : "",
+            socCls: socKnown ? TokensPalette.socCls(socPct) : "na",
+            socWarn: (socKnown && socPct < 30 && socPct >= 15) ? "电量偏低" : "",
+            socKnown: socKnown,
             range: range, chargeText: chargeText, chargeCls: chargeCls,
             chargePct: socStr == "--" ? "--" : socStr,
             charging: charging, volt: volt, amp: amp, battTemp: battTemp, insulate: insulate,
