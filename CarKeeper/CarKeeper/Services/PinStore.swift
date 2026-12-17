@@ -52,7 +52,9 @@ enum PinStore {
 
     static func lockSecondsRemaining(now: Date = Date()) -> Int {
         let until = UserDefaults.standard.double(forKey: lockKey)
-        guard until > 0 else { return 0 }
+        guard until > 0 else {
+            return 0
+        }
         return max(0, Int(until - now.timeIntervalSince1970))
     }
 
@@ -60,7 +62,9 @@ enum PinStore {
     static func recordFailure(now: Date = Date()) -> Int {
         let next = failedAttempts + 1
         failedAttempts = next
-        guard next >= maxAttempts else { return 0 }
+        guard next >= maxAttempts else {
+            return 0
+        }
         let over = next - maxAttempts
         let seconds = min(baseLockSeconds << min(over, 4), maxLockSeconds)
         UserDefaults.standard.set(now.timeIntervalSince1970 + Double(seconds), forKey: lockKey)
