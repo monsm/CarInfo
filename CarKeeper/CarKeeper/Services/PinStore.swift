@@ -60,6 +60,10 @@ enum PinStore {
 
     @discardableResult
     static func recordFailure(now: Date = Date()) -> Int {
+        let until = UserDefaults.standard.double(forKey: lockKey)
+        if until > 0, until <= now.timeIntervalSince1970 {
+            failedAttempts = 0
+        }
         let next = failedAttempts + 1
         failedAttempts = next
         guard next >= maxAttempts else {
