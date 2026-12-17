@@ -74,18 +74,6 @@ extension VM {
             carName = "未绑定车辆"
         }
 
-        var timeToFull: String? = nil
-        if chargeState.isCharging {
-            if let powerKw = chargePowerKW(charge, control), powerKw > 0.1, socPct < 100 {
-                let minutes = Int(Double(100 - socPct) / powerKw * 60)
-                if minutes > 0 {
-                    let h = minutes / 60
-                    let m = minutes % 60
-                    timeToFull = h > 0 ? "约\(h)小时\(m)分钟" : "约\(m)分钟"
-                    charging?.timeToFull = timeToFull
-                }
-            }
-        }
         var timeToEmpty: String? = nil
         if let r = Double(range), r > 0, socPct > 0 {
             let hoursToEmpty = Int(r / 40.0)
@@ -109,7 +97,6 @@ extension VM {
             chargePct: socStr == "--" ? "--" : socStr,
             charging: charging, volt: volt, amp: amp, battTemp: battTemp, insulate: insulate,
             online: online, updated: updated, carName: carName,
-            timeToFull: timeToFull,
             timeToEmpty: timeToEmpty
         )
     }

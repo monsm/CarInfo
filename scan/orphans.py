@@ -77,8 +77,6 @@ WHITELIST = {
     "CarKeeper/CarKeeper/Design/DSGlass.swift":
         "DSGlassTier 是 dsGlass 系列修饰符的参数类型：调用点只写默认值或枚举 case，"
         "从不显式命名类型名；它由本文件的公开方法签名消费，不是死代码",
-    "CarKeeper/CarKeeper/Models/FlexObject.swift":
-        "FlexObject 是 B6② 的前置容器：本批只有定义与 Package 测试，调用点随 DTO 迁移批接入",
 }
 
 TOP_TYPE_RE = re.compile(
