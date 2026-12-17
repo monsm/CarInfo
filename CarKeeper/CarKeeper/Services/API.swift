@@ -537,8 +537,11 @@ final class APIClient: @unchecked Sendable {
                     }
                 }
             }
-            if let e = firstError, e.expired { throw e }
-            if texts.isEmpty, let e = firstError { throw e }
+            if let e = firstError {
+                Log.error("getMessages: \(windows.count) 个窗口中有失败，整体失败以免用部分结果覆盖完整缓存：\(e.message)",
+                          .messages)
+                throw e
+            }
             let batches = texts.map { Self.parseMessages($0, cars: cars) }
             return Self.mergeMessages(batches)
         }
